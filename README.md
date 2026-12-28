@@ -1,0 +1,52 @@
+# Library Street
+
+[Watch Library Street](https://dills122.github.io/library-street/)
+
+A living painting of Detroit, seen from an imagined perch on Hudson’s Tower. Across the copper roof is the white and green corner of 1274 Library. Watch for the lamp in the window just right of the door.
+
+## Leave it running
+
+Open the [live painting](https://dills122.github.io/library-street/) or open `index.html` locally beside the scripts and assets. The painting works offline. It uses the Detroit clock on your device. Weather and street activity are simulated.
+
+With no saved moment in the address, the painting follows Detroit local time. The first seed is 1274. Choose the sliders to enter another seed or shuffle, then apply it. The browser remembers the seed when local storage is available. The date, seed and clock determine the scene, so you can return after closing the window without leaving a process running.
+
+Choose fullscreen to fill the available frame. The art keeps its original proportions. Let the pointer rest for about five seconds to fade the controls. Move the pointer or tap the canvas to bring them back. Click the artwork or press H to keep the controls hidden until you click or press H again. Space pauses playback. With reduced motion enabled, playback starts paused.
+
+## A few places to start
+
+- **Daybook (D)** opens six visits for the date you are watching. Look for the night watch, a dog scattering pigeons by the park bench, the green-coated courier at 1274, the walk home, the final office window and a cat settling under a shop lamp. The list is drawn from the same schedule that runs the street. A visit can start a few seconds into an event to put the action in view. The cat is one continuous visitor through midnight.
+- **Now (N)** returns to the current Detroit time and seeded weather. The screen says Live while it follows the clock. A sleeping or hidden tab rejoins the current moment. The clock uses Detroit civil dates, so during the autumn time change the repeated local hour has the same events. The spring clock change skips the missing hour.
+- **Seasons (Y)** includes a date picker, four seasonal stops, opening the patio and switching on the garlands. The two detailed scenes use clear and snowy weather respectively. Use the date arrows to move one day and the keyboard arrows to move ten seconds.
+- **Watch a year** takes 72 seconds from December 15 to the following December 15. The calendar advances while a single evening plays at street level. The weather is composed for this view. **Stay here** loads the seeded activity for the date shown. **Exit year** returns to the previous view.
+- **Save this moment** in the sliders menu pauses the painting and stores the date, seed, weather and playback position in the address. Bookmark it to revisit. A bookmarked local file needs to stay in the same location.
+
+## The curb outside the restaurant
+
+Try [a winter evening at the curb](https://dills122.github.io/library-street/#at=3432352&seed=1274). A gold coupe pulls out after about four seconds and a small blue car takes the space near the 57-second mark. Five spaces run on different parking schedules. The middle one has a short stay of about four minutes. The others typically last 15 to 25 minutes. Fewer cars stay overnight.
+
+Leftbound and parked vehicles use the painted collection. The near lane uses curved projected body panels with fixed brush texture, changing reflections, rolling wheels and gentle suspension movement. The angle changes as each car passes. All turns use the existing signal cycle. Cars in the garage remain part of the painting.
+
+## The calendar
+
+Six paintings cover snow, thaw, blossom, green leaves, peak color and bare autumn. Each seed chooses dates within bounded windows. Seven gradual transitions per year use the same calendar in real time, while seeking and in Watch a year. The image does not depend on how long the browser has been open. A spatial mask changes each patch of the painting at a different point, with different timing for the roof, park and sidewalks. The camera stays fixed. Away from snow the upper masonry comes from the original painting. There can be slight changes to brushwork as the backgrounds mix.
+
+The restaurant has three independent tables. A lunch or dinner visit uses a stable arrival, order time and length. Open tables move indoors in wet weather. Individual patio umbrellas rise in sequence, with seeded opening time and direction. Holiday greenery appears in stages after the fourth Thursday in November and comes down over several days in early January. Switching the lights each evening is a separate event. Daylight uses monthly art direction and weather varies gradually across half-hour intervals. The piece uses illustrative seasonal snow cover, independent of measured snowfall.
+
+## Development
+
+Run from the extracted directory with modern Node.js. No package installation is required. The build produces one self-contained file, `Library-Street.html`. On pushes to main, GitHub Actions runs the tests and deploys that file as the Pages index.
+
+```sh
+node test.cjs
+node parking.test.cjs
+node road.test.cjs
+node daybook.test.cjs
+node build.mjs
+```
+
+- calendar.js holds annual windows and continuously varying amounts. world.js schedules traffic, passing figures, service and host appearances through the bundled Living Timeline 0.3.0-alpha.3 browser runtime.
+- scenery.js composites registered backgrounds. patio.js draws diners, canopies, garlands and reflections. detroit.js handles the offices, traffic and sidewalk. vehicles.js draws the painted leftbound and parked cars. road.js handles the near lane projection and travel. motor.js draws original three-dimensional vehicle bodies, wheels, lights and shadows with projected Canvas paths. routines.js draws the residents, animals, light and rooftop air. brush.js supplies drawing tools. app.js handles time, ambient light and interaction.
+- ART.md contains the architectural references and art notes. The engine and Cormorant licenses are in assets and in the standalone HTML.
+- test.cjs checks five years of daily boundaries across four seeds, daily restaurant activity for one year per seed, replay, traffic and the passage of street time through the accelerated calendar. parking.test.cjs checks spacing, signal timing, motion, the opening scene and replay across four seeds. road.test.cjs checks tire contact, perspective, acceleration, clearance, signal timing and repeatability in the near lane. daybook.test.cjs tests every featured visit over a year per seed and overnight continuity.
+
+The green trim, white piers and four Library Street arches use the revised 1274 painting. The building layout is an artistic approximation.

@@ -1,0 +1,6 @@
+.DS_Store
+node_modules/
+dist/
+Library-Street.html
+captures/
+.serena/
