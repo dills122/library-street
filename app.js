@@ -300,11 +300,12 @@ function weatherLayer(f){
     box(0,0,W,H,'rgba(6,16,40,'+night*(.65-.12*f.cal.snow)+')')
     c.save();c.globalAlpha=night;c.globalCompositeOperation='screen'
     for(const x of [319,451,553,756,853,1000,1145,1287,1404,1541]){
+      c.globalAlpha=night*shopSpill(f,x)
       glow(x,556-x*.082,88,'#f295403d')
       oval(x,532-.08*x,13,10,'#f7983324')
     }
     const office=smooth(7.58,7.61,h)*(1-smooth(f.rec.off-3,f.rec.off+3,f.sec))
-    if(office>0){c.globalAlpha*=office;lastOfficeLight(f.rec.window)}
+    if(office>0){c.globalAlpha=night*office;lastOfficeLight(f.rec.window)}
     done()
   }
   streetAtmosphere(f,night)

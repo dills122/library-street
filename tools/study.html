@@ -38,6 +38,7 @@ body>main,#restore,dialog{display:none!important}
   <div class="row">
     <button data-stop="dusk">Dusk</button><button data-stop="office">Last light</button>
     <button data-stop="cat">Shop cat</button><button data-stop="round">Night watch</button><button data-stop="dawn">Dawn</button>
+    <select id="shopStudy" aria-label="Replay a shop closing"></select>
     <select id="doorStudy" aria-label="Door to inspect">
       <option value="329">1274 Library</option><option value="550">Brick storefront</option>
       <option value="760">Beside the patio</option><option value="1000">Restaurant</option>
@@ -108,6 +109,21 @@ body>main,#restore,dialog{display:none!important}
   }
   function night(day){
     d=day;date.value=dayISO(d);jump('dusk')
+    const names={corner:'1274 Library',brick:'Brick storefront',bistro:'Restaurant',west:'Garage · west',east:'Garage · east'}
+    const menu=$('shopStudy')
+    menu.replaceChildren(new Option('Shop lights…',''))
+    for(const e of world.program(d).filter(e=>e.kind==='shop')){
+      menu.add(new Option(timeFmt(e.at-d*daySec)+' · '+names[e.data.shop],e.at))
+    }
+  }
+  $('shopStudy').onchange=e=>{
+    const at=Number(e.target.value)
+    if(!e.target.value)return
+    e.target.selectedIndex=0
+    stop();zoom=null
+    if(+rate.value>1)rate.value='1'
+    show(at-2)
+    if(!reduced())play(at+13)
   }
   function crossing(exit){
     stop()

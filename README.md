@@ -32,11 +32,17 @@ Six paintings cover snow, thaw, blossom, green leaves, peak color and bare autum
 
 The restaurant has three independent tables. A lunch or dinner visit uses a stable arrival, order time and length. Open tables move indoors in wet weather. Individual patio umbrellas rise in sequence, with seeded opening time and direction. Holiday greenery appears in stages after the fourth Thursday in November and comes down over several days in early January. Switching the lights each evening is a separate event. Daylight uses monthly art direction and weather varies gradually across half-hour intervals. The piece uses illustrative seasonal snow cover, independent of measured snowfall.
 
+## After dark
+
+Five storefronts dim individually over six to ten seconds. Their hours vary with the seed and date. The restaurant waits until after service and the lamp above the cat at 1274 stays warm. Each closing carries through midnight to a two-minute fade up the next morning. The watchman carries a small pool of light across the pavement on three nightly rounds.
+
 ## A local night study
 
 Run `node tools/night-study.mjs` from the repository root, then open `Night-Study.html` in a browser. This separate viewer runs offline with seed 1274. It uses the same renderer and schedule as the live painting. It leaves your saved seed alone.
 
 Pick winter, summer or a date of your own. The slider covers 4 pm through 9 am the next morning in Detroit. Choose **Last light**, then **Play** to watch the final office close. **Entry** and **Exit** find a real six-second visit at the selected entrance and zoom in. Choose ¼× to slow down or use the tenths-of-a-second buttons. With reduced motion, press **Play** to start a visit. Use **Full view** to pull back, **Save PNG** to keep the current framing, or **Open moment online** to revisit the instant in the full painting.
+
+Use **Shop lights** to replay a closing from two seconds before the lights start to fade. The menu follows the schedule for the selected evening.
 
 ## Development
 
@@ -47,6 +53,7 @@ node test.cjs
 node parking.test.cjs
 node road.test.cjs
 node daybook.test.cjs
+node night.test.cjs
 node architecture.test.cjs
 node build.mjs
 ```

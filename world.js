@@ -55,6 +55,20 @@ function streets(engine, seed) {
     }
     cue('pickup','parcel','The courier at 1274',collection-8+Math.floor(10*rec.sha),57,0)
     cue('closing','office','The last office light',rec.off-23,31,2,{window:rec.window})
+    // Each shop owns one overnight interval. Use the same spill into the next
+    // day as the cat so midnight and cold seeks preserve the evening's choices.
+    function shop(name,close,open){
+      const id='shop-'+name
+      const start=Math.round(close*3600)
+      const morning=Math.round((open+.35*roll(id+'/open'))*3600)
+      const fade=6+Math.floor(5*roll(id+'/fade'))
+      cue('shop',id,'',start,DAY-start+morning,0,{shop:name,fade})
+    }
+    shop('brick',Math.max(20.1,cal.sunset-.32)+.36*roll('brick'),7.6)
+    shop('corner',21.38+.32*roll('corner'),6.1)
+    shop('bistro',cal.close+.22+.16*roll('bistro'),8.4)
+    shop('east',22.44+.27*roll('east'),7.1)
+    shop('west',23.45+.32*roll('west'),5.8)
     const roost=21*3600+Math.floor(roll('sill')*5400)
     cue('sill','sill','The shop cat',roost,DAY-roost+Math.floor((5.4+roll('wake'))*3600),0,
       {look:roll('look')<.5?1:-1})
@@ -193,7 +207,7 @@ function streets(engine, seed) {
             style:Math.floor(r(4)*900),course:200+Math.floor(r(5)*370)})
         }
       }
-      // A visit to the shop window can span the civil midnight boundary.
+      // Shop lights and the cat both span the civil midnight boundary.
       for(let d=Math.floor(lower/DAY)-1;d<=Math.floor((lower+CHUNK)/DAY);d++){
         for(const e of program(d))add(e.kind,e.at,e.length,e.data)
       }
@@ -202,7 +216,7 @@ function streets(engine, seed) {
     // hundreds of journeys. Living Timeline owns event ordering and lifetimes.
     const world=engine.createWorld({
       epoch,seed:seed+'/'+city+'/'+slot,
-      rules:Object.fromEntries(['car','curb','side','run','pickup','meal','setup','switch','round','walk','closing','sill'].map(k=>[k,{}])),
+      rules:Object.fromEntries(['car','curb','side','run','pickup','meal','setup','switch','round','walk','closing','shop','sill'].map(k=>[k,{}])),
       plan({after}){
         for (const {type,s,e,data} of events){
           const a=Math.max(lower*1000,s)
@@ -265,8 +279,15 @@ function streets(engine, seed) {
       return ramp(lift,lift+4,sec)*fold*ramp(.26*lane,.48+.26*lane,dry*service)
     })
     const terrace=(openings[0]+openings[1]+openings[2])/3
-    for(const e of active)if(e.kind==='meal')e.outside=openings[e.table]
-    return {rec,active,day:Math.floor(skyTime),sec,hour:sec/3600,time,weather,rain,snow,
+    const shops={brick:1,corner:1,bistro:1,east:1,west:1}
+    for(const e of active){
+      if(e.kind==='meal')e.outside=openings[e.table]
+      if(e.kind==='shop'){
+        // Dim over a few seconds. In the morning, lights return more gradually.
+        shops[e.shop]=1-ramp(0,e.fade,e.age)*ramp(0,120,e.length-e.age)
+      }
+    }
+    return {rec,active,shops,day:Math.floor(skyTime),sec,hour:sec/3600,time,weather,rain,snow,
       cal,terrace,openings,reverse,dry,city,study:studyDay!==null}
   }
   return {at,calendar:calendar.at,day:d=>daily.at(d),program,seed,collection}

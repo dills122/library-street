@@ -126,6 +126,7 @@ function detroit(f,img,bare){
   const {time:t,hour:h,rec}=f
   const rain=f.weather==='rain'&&!f.study
   const dark=streetNight(f)
+  closedShops(f,dark)
   rooftopAir(f)
   for(const [i,pane] of libraryGlass.entries()){
     const lamp=rec.window===i
@@ -210,7 +211,12 @@ function detroit(f,img,bare){
     oval(x,y,2+noise(i)*2,1.4,'#d88134bb',i+t*2.5)
   }
   done()
-  if(dark>.1){
-    for (const x of [287,338,442,544,641,785,851,995,1159,1291,1462,1573])light(x,579-.076*x,78,'#ffac4440')
+  if(dark>0){
+    c.save()
+    for(const x of [287,338,442,544,641,785,851,995,1159,1291,1462,1573]){
+      c.globalAlpha=smooth(0,.2,dark)*shopSpill(f,x)
+      light(x,579-.076*x,78,'#ffac4440')
+    }
+    done()
   }
 }
