@@ -33,6 +33,7 @@ jobs:
           node daybook.test.cjs
           node night.test.cjs
           node finish.test.cjs
+          node sound.test.cjs
           node architecture.test.cjs
           node parking.test.cjs
           node road.test.cjs

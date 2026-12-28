@@ -207,6 +207,26 @@ body:not(.quiet) header,body:not(.quiet) footer{transition-duration:.24s}
 }
 @media(max-width:345px){.brand{font-size:19px}header{gap:2px;padding-inline:6px}.tools{gap:0}}
 @media(max-width:420px) and (orientation:portrait){body.study #clock{display:none}}
+#listen{flex:none;display:flex;align-items:center;position:relative}
+#listen button{display:grid;place-items:center;border-radius:5px;color:#eddcc2;height:36px}
+#listen button:hover,#speaker[aria-pressed=true]{color:#ffd492}
+#speaker{width:33px}
+#speaker[aria-pressed=false] .waves,#speaker[aria-pressed=true] .slash{display:none}
+#speaker[aria-busy=true]{cursor:progress;opacity:.7}
+#soundMenu{width:28px}
+#soundMenu svg{width:14px;height:14px}
+#soundMenu[aria-expanded=true] svg{transform:rotate(180deg)}
+#mixer{position:absolute;bottom:calc(100% + 12px);right:0;width:265px;padding:11px 16px 12px;background:#111b1bf2;border:1px solid #c5ae8257;box-shadow:0 12px 36px #090c0d57;border-radius:11px;text-shadow:none}
+#mixer label{display:flex;align-items:center;gap:10px;height:36px;color:#ebe1d0;font-size:13px}
+#mixer label span{width:56px}
+#mixer input{min-width:0;flex:1;margin:0;cursor:pointer;height:20px}
+#mixer output{width:32px;font-size:12px;text-align:right;color:#d5cab8}
+#track{display:flex;align-items:center;justify-content:space-between;padding:0 0 5px;border-bottom:1px solid #e3c88b33;margin-bottom:6px}
+#trackName{font:23px/1 Gallery,Georgia,serif;color:#ffd290}
+#nextTrack{width:32px}#nextTrack svg{width:17px}#nextTrack:disabled{opacity:.3;cursor:default}
+@media(max-width:920px){#speaker{width:32px}#soundMenu{width:26px}#speed{min-width:44px;padding-left:3px}.controls{gap:4px}}
+@media(max-width:765px) and (orientation:portrait){#mixer{right:-5px;bottom:calc(100% + 55px)}#mixer label{height:42px}}
+@media(max-height:480px) and (orientation:landscape){#mixer{bottom:calc(100% + 3px)}}
 @media(prefers-reduced-motion:reduce){*,body:not(.quiet) header,body:not(.quiet) footer{transition:none!important}}
 </style>
 </head>
@@ -242,6 +262,15 @@ body:not(.quiet) header,body:not(.quiet) footer{transition-duration:.24s}
 <div class="times"><input aria-label="Time of day" type="range" id="scrub" min="0" max="86399" value="60605"></div>
 <button class="icon" id="next" title="Next day" aria-label="Next day"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
 <select id="speed" aria-label="Playback speed"><option value="1">1×</option><option value="3">3×</option><option value="15">15×</option><option value="60">60×</option><option value="300">300×</option></select>
+<div id="listen">
+<button id="speaker" type="button" aria-label="Turn on sound" aria-pressed="false" title="Turn on sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path class="waves" d="M16 8q4 4 0 8m3-11q6 7 0 14"/><path class="slash" d="m17 10 5 5m0-5-5 5"/></svg></button>
+<button id="soundMenu" type="button" aria-label="Sound settings" title="Music and street volume" aria-controls="mixer" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 10 5-5 5 5"/></svg></button>
+<div id="mixer" role="group" aria-label="Sound settings" hidden>
+<div id="track"><span id="trackName">Sound off</span><button id="nextTrack" type="button" aria-label="Next piece" title="Next piece" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l9 6-9 6zM16 4v12"/></svg></button></div>
+<label><span>Music</span><input id="songLevel" type="range" min="0" max="100" value="30" aria-label="Music volume"><output id="songLevelValue" for="songLevel">30%</output></label>
+<label><span>Street</span><input id="streetLevel" type="range" min="0" max="100" value="33" aria-label="Street volume"><output id="streetLevelValue" for="streetLevel">33%</output></label>
+</div>
+</div>
 </div>
 <button id="now" aria-pressed="false" title="Follow the local clock in this city">Now</button>
 <button id="moment" title="Daybook (D)" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4q5-2 9 1 4-3 9-1v16q-5-2-9 1-4-3-9-1Zm9 1v16M6 8h3m-3 4h3"/></svg><span id="cue">Daybook</span></button>
@@ -284,5 +313,8 @@ body:not(.quiet) header,body:not(.quiet) footer{transition-duration:.24s}
 <script src="detroit.js"></script>
 <script src="scenery.js"></script>
 <script src="finish.js"></script>
+<script src="assets/soundbank.js"></script>
+<script src="sound.js"></script>
 <script src="app.js"></script>
+<script src="listen.js"></script>
 </body></html>
