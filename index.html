@@ -157,7 +157,7 @@ body:not(.quiet) #stage{cursor:pointer}
 #now[aria-pressed=true]:before{content:"";display:inline-block;margin:0 7px 2px 0;background:#b7d8a4;border-radius:50%;width:6px;height:6px;box-shadow:0 0 7px #a5c39270}
 #speed{border-radius:5px;background:#0a12149c;color:var(--ink);padding-left:6px}
 #moment{font-size:14px;color:#ffdda7}
-#phases{bottom:100px;left:50%;transform:translateX(-50%);width:max-content;text-align:center}
+#phases{bottom:100px;left:50%;transform:translateX(-50%);width:max-content;text-align:center;text-wrap:balance}
 #daybook{background:#141d1c;border:1px solid #665b44;padding:24px;width:min(92vw,434px);max-height:91dvh}
 #daybook h2{font-size:36px}
 #todayLine{font-size:13px;color:#c2c1b6;margin:5px 0 18px}
@@ -191,6 +191,22 @@ body:not(.quiet) header,body:not(.quiet) footer{transition-duration:.24s}
 }
 @media(max-width:375px){.brand{font-size:21px}header{padding-inline:9px}footer{padding-inline:8px}.tools{gap:1px}#daybook{padding:16px}#entries button{grid-template-columns:43px 1fr 10px}}
 @media(max-width:630px) and (orientation:landscape){#place,#date,.brand,#moment svg{display:none}header{justify-content:flex-end}footer{gap:9px;padding-inline:8px}#now{font-size:12px}#moment{padding-left:6px}.controls{gap:4px}.icon{min-width:29px}}
+.finish{position:relative;display:flex;align-items:center;color:#eee1ce}
+.finish:before{content:"";position:absolute;pointer-events:none;left:8px;width:17px;height:17px;border-radius:50%;transform:rotate(-24deg);box-shadow:inset 0 0 0 1px #fff4d838,0 1px 4px #08131499;background:linear-gradient(#efac75,#edc491 32%,#ac7d86 56%,#545985)}
+.finish:has([value=gouache]:checked):before{background:linear-gradient(#d77b43 41%,#fabf6e 41% 58%,#398078 59%)}
+.finish:has([value=soft-pastel]:checked):before{background:linear-gradient(#f7bdac,#a98cbb,#465979)}
+.finish svg{position:absolute;right:7px;width:13px;height:13px;pointer-events:none;color:#e6c795}
+#paint{appearance:none;padding:8px 24px 8px 33px;min-height:38px;border:1px solid #edd7ae44;background:#10171794;color:inherit;border-radius:7px;font-size:13px}
+#paint:hover{border-color:#ecc28f99;color:#ffdda7}
+#paint option{background:#172121;color:#f5e9d5}
+@media(max-width:765px),(max-height:420px){
+  .finish:before{left:6px}
+  .finish svg{right:3px;width:11px}
+  #paint{width:39px;min-width:39px;padding:0;color:transparent}
+  #paint:hover{color:transparent}
+}
+@media(max-width:345px){.brand{font-size:19px}header{gap:2px;padding-inline:6px}.tools{gap:0}}
+@media(max-width:420px) and (orientation:portrait){body.study #clock{display:none}}
 @media(prefers-reduced-motion:reduce){*,body:not(.quiet) header,body:not(.quiet) footer{transition:none!important}}
 </style>
 </head>
@@ -199,8 +215,16 @@ body:not(.quiet) header,body:not(.quiet) footer{transition-duration:.24s}
 <header>
 <div class="brand"><svg viewBox="0 0 39 35"><path d="M1 3h37M3 6h33M5 8v23M34 8v23M2 32h35M5 22h29M5 25h29M9 30v-4m9 4v-4m10 4v-4M8 20v-7a2.1 2.1 0 0 1 4.2 0v7m2 0v-7a2.1 2.1 0 0 1 4.2 0v7m2 0v-7a2.1 2.1 0 0 1 4.2 0v7m2 0v-7a2.1 2.1 0 0 1 4.2 0v7"/></svg>Library Street</div>
 <div class="tools">
-<button aria-label="Watch a year" id="watch" aria-pressed="false" title="A year in 72 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8.5 8.5 0 1 1 2 7M1 8l3 4 4-3"/><path d="M11 8l5 4-5 4Z"/></svg><span>Watch a year</span></button>
-<button id="year" title="Seasons and dates (Y)" aria-label="Seasons and dates" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1"/></svg><span>Seasons</span></button>
+<label class="finish" title="Painting style">
+<select id="paint" aria-label="Painting style">
+<option value="afterglow">Afterglow</option>
+<option value="gouache">Gouache</option>
+<option value="soft-pastel">Soft Pastel</option>
+</select>
+<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6"/></svg>
+</label>
+<button aria-label="Library Street Through the Seasons" id="watch" aria-pressed="false" title="Library Street Through the Seasons · 72 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8.5 8.5 0 1 1 2 7M1 8l3 4 4-3"/><path d="M11 8l5 4-5 4Z"/></svg><span>Through the Seasons</span></button>
+<button id="year" title="Calendar and dates (Y)" aria-label="Calendar and dates" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1"/></svg><span>Calendar</span></button>
 <button class="icon" id="notes" title="Scene notes and seed" aria-label="Scene notes and seed"><svg viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg></button>
 <button class="icon" id="expand" title="Fullscreen" aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
 </div>
@@ -233,7 +257,7 @@ body:not(.quiet) header,body:not(.quiet) footer{transition-duration:.24s}
 </dialog>
 <dialog id="calendar" aria-labelledby="calTitle">
 <div class="kicker">Library Street · Detroit</div>
-<div class="hbox"><h2 id="calTitle">A year on the block</h2><button class="icon" id="leaveCal" aria-label="Close calendar"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div>
+<div class="hbox"><h2 id="calTitle">Seasons and dates</h2><button class="icon" id="leaveCal" aria-label="Close calendar"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div>
 <div id="visits"></div>
 <div id="detail"><button id="switchOn">When the lights come on</button><button id="setup">Opening the patio</button></div>
 <form id="dayPick"><label for="when">Visit a date</label><input type="date" required id="when"><button type="submit">Go</button></form>
@@ -245,7 +269,7 @@ body:not(.quiet) header,body:not(.quiet) footer{transition-duration:.24s}
 <div class="hbox"><label for="key">World seed</label><select id="weather" aria-label="Weather"><option value="auto">Seeded weather</option><option value="clear">Clear</option><option value="rain">Rain</option><option value="snow">Snow</option></select></div>
 <div class="hbox"><input id="key" maxlength="60" spellcheck="false"><button id="roll" title="Suggest a fresh seed">Shuffle</button></div>
 <div class="links"><button id="bookmark">Save this moment</button><button id="apply">Apply</button></div>
-<p style="font-size:12px;margin-bottom:0" id="tip">D for Daybook · Y for seasons · N for now · Space to pause · H to hide controls</p>
+<p style="font-size:12px;margin-bottom:0" id="tip">D for Daybook · Y for Calendar · N for now · Space to pause · H to hide controls</p>
 </dialog>
 <script src="assets/living-timeline.global.js"></script>
 <script src="calendar.js"></script>
@@ -259,5 +283,6 @@ body:not(.quiet) header,body:not(.quiet) footer{transition-duration:.24s}
 <script src="routines.js"></script>
 <script src="detroit.js"></script>
 <script src="scenery.js"></script>
+<script src="finish.js"></script>
 <script src="app.js"></script>
 </body></html>

@@ -75,7 +75,7 @@ body>main,#restore,dialog{display:none!important}
     dial.setAttribute('aria-valuetext',$('stampStudy').textContent)
     $('wideStudy').setAttribute('aria-pressed',String(!zoom))
     $('statusStudy').textContent='Detroit  /  Seed 1274  /  '+frame.weather+'  ·  4 pm to 9 am the next day'
-    $('linkStudy').href='https://dills122.github.io/library-street/#at='+time+'&seed=1274&weather='+weather+'&still=1'
+    $('linkStudy').href='https://dills122.github.io/library-street/#at='+time+'&seed=1274&weather='+weather+'&style='+stylePick.value+'&still=1'
   }
   function advance(now){
     if(!playing)return
