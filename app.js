@@ -1,7 +1,8 @@
 'use strict'
 const $=id=>document.getElementById(id)
-const sheet=$('view'),daySec=86400,minDay=-300,maxDay=11999,yearLength=72
-c=sheet.getContext('2d',{alpha:false})
+const sceneCanvas=$('view'),daySec=86400,minDay=-300,maxDay=11999,yearLength=72
+let sheet=sceneCanvas,finish
+c=sceneCanvas.getContext('2d',{alpha:false})
 c.lineJoin=c.lineCap='round'
 const source={fleet:'assets/fleet.webp',empty:'assets/empty.webp',library:'assets/library.webp',winter:'assets/winter.webp',thaw:'assets/thaw.webp',
   spring:'assets/spring.webp',summer:'assets/summer.webp',maples:'assets/maples.webp'}
@@ -11,8 +12,21 @@ const pictures=Object.fromEntries(Object.entries(source).map(([key,url])=>{
 const backdrop=landscape(pictures)
 const qs=new URLSearchParams(location.hash.slice(1))
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
-function saved(){try{return localStorage.getItem('libraryStreet.seed')}catch{return null}}
-let key=(qs.get('seed')||saved()||'1274').slice(0,60).trim()||'1274'
+function saved(name){try{return localStorage.getItem('libraryStreet.'+name)}catch{return null}}
+let key=(qs.get('seed')||saved('seed')||'1274').slice(0,60).trim()||'1274'
+const stylePick=$('paint')
+stylePick.value=paintStyle(qs.get('style'),saved('style'))
+stylePick.onchange=()=>{
+  const style=stylePick.value
+  try{localStorage.setItem('libraryStreet.style',style)}catch{}
+  const link=new URLSearchParams(location.hash.slice(1))
+  if(link.has('style')||link.has('at')||link.has('year')){
+    link.set('style',style)
+    try{history.replaceState(null,'','#'+link)}catch{}
+  }
+  dirty=true
+  showControls()
+}
 let world=streets(LivingTimeline,key)
 const bound=t=>clamp(t,minDay*daySec,(maxDay+1)*daySec-.01)
 const hasMoment=qs.has('at')&&Number.isFinite(+qs.get('at'))
@@ -61,20 +75,23 @@ function message(s){
   $('phases').classList.add('on')
   clearTimeout(message.timer);message.timer=setTimeout(()=>$('phases').classList.remove('on'),3300)
 }
+const tourName='Library Street Through the Seasons'
 function ui(){
+  if(!tour&&document.body.classList.contains('study'))$('phases').classList.remove('on')
   document.body.classList.toggle('study',!!tour)
-  $('place').textContent=tour?'A year on Library':'Detroit, MI'
+  $('place').textContent=tour?'Through the Seasons':'Detroit, MI'
   $('cue').textContent=tour?'Stay here':'Daybook'
   $('moment').title=tour?'Visit this date at normal speed':'Daybook (D)'
   $('now').textContent=follow&&!paused?'Live':'Now'
   $('now').setAttribute('aria-pressed',String(follow&&!paused))
   $('toggle').setAttribute('aria-label',paused?'Play':'Pause')
   $('watch').setAttribute('aria-pressed',String(!!tour))
-  $('watch').querySelector('span').textContent=tour?'Exit year':'Watch a year'
-  $('watch').setAttribute('aria-label',tour?'Exit year':'Watch a year')
+  $('watch').querySelector('span').textContent=tour?'Exit tour':'Through the Seasons'
+  $('watch').setAttribute('aria-label',tour?'Exit tour':tourName)
+  $('watch').title=tour?'Exit tour and return to the previous view':tourName+' · 72 seconds'
   $('scrub').max=tour?yearLength:86399
   $('scrub').step=tour?.01:1
-  $('scrub').setAttribute('aria-label',tour?'Time of year':'Time of day')
+  $('scrub').setAttribute('aria-label',tour?'Seasonal tour date':'Time of day')
   $('toggle').innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor;stroke:none"><path d="'+(paused?'M6 3 21 12 6 21Z':'M5 4h5v16H5ZM14 4h5v16h-5Z')+'"/></svg>'
   $('toggle').setAttribute('aria-label',paused?'Play':'Pause')
   dirty=true;last=performance.now()
@@ -119,7 +136,7 @@ document.addEventListener('focusin',e=>{
 })
 $('restore').onclick=()=>hide(false)
 $('focus').onclick=()=>hide(true)
-sheet.onclick=()=>hide(!document.body.classList.contains('quiet'))
+$('stage').onclick=e=>{if(e.target===sheet)hide(!document.body.classList.contains('quiet'))}
 $('prev').onclick=()=>seek(time-daySec)
 $('next').onclick=()=>seek(time+daySec)
 $('toggle').onclick=toggle
@@ -150,7 +167,7 @@ function stopYear(){
 }
 $('watch').onclick=()=>{
   if(tour)stopYear()
-  else{beginYear(yearOf(Math.floor(time/daySec)));message('A year in 72 seconds. Choose Stay here to visit a date.')}
+  else{beginYear(yearOf(Math.floor(time/daySec)));message('Four seasons unfold over one 72-second evening.')}
 }
 $('moment').onclick=()=>{
   if(tour){$('speed').value='1';weather='auto';seek(frame.day*daySec+frame.sec,true);return}
@@ -203,11 +220,11 @@ document.addEventListener('keydown',e=>{
 })
 $('notes').onclick=()=>{
   if(!frame)return
-  $('sceneTitle').textContent='Library Street'
+  $('sceneTitle').textContent=tour?tourName:'Library Street'
   $('eyebrow').textContent='Detroit   /   '+showDate(frame.day)
   $('note').textContent='From an imagined perch on Hudson’s Tower, look past the copper roof to the white and green corner of 1274 Library. A courier steps out around 16:50. One upstairs window stays bright after the others go dark.'
   const k=frame.cal
-  $('log').textContent=tour?'The calendar moves through a year while one evening unfolds on the street. Choose Stay here to return to local time on this date.':'The last office light goes out at '+timeFmt(frame.rec.off)+'.'+(k.festive?' The first garland lights up around '+timeFmt(k.lightAt*3600)+'.':k.patio?' On fine days the terrace opens at '+timeFmt(k.kitchen*3600)+'.':k.lanterns?' Look for tiny pumpkins by the restaurant.':'')
+  $('log').textContent=tour?'Watch the trees, terrace and storefronts change through four seasons while one evening unfolds on the street. Choose Stay here to visit the date shown.':'The last office light goes out at '+timeFmt(frame.rec.off)+'.'+(k.festive?' The first garland lights up around '+timeFmt(k.lightAt*3600)+'.':k.patio?' On fine days the terrace opens at '+timeFmt(k.kitchen*3600)+'.':k.lanterns?' Look for tiny pumpkins by the restaurant.':'')
   $('key').value=key;$('weather').value=weather;$('weather').disabled=!!tour
   $('book').showModal()
 }
@@ -221,7 +238,7 @@ function apply(){
 $('apply').onclick=()=>{apply();$('book').close();clearLink()}
 $('bookmark').onclick=()=>{
   apply();paused=true;follow=false
-  const data=new URLSearchParams({at:time.toFixed(4),seed:key,weather,still:'1'})
+  const data=new URLSearchParams({at:time.toFixed(4),seed:key,weather,style:stylePick.value,still:'1'})
   if(tour){data.set('year',tour.year);data.set('elapsed',tour.elapsed.toFixed(5))}
   const url=new URL(location);url.hash=data.toString()
   try{history.replaceState(null,'',url)}catch{location.hash=data.toString()}
@@ -343,6 +360,7 @@ function draw(){
   c.drawImage(img,0,0,W,H)
   detroit(frame,img,pictures.thaw)
   weatherLayer(frame)
+  finish(stylePick.value,streetNight(frame))
   $('clock').textContent=timeFmt(frame.sec)
   $('date').textContent=showDate(frame.day)
   $('scrub').value=tour?tour.elapsed:Math.floor(frame.sec)
@@ -369,6 +387,10 @@ if(qs.has('year')&&Number.isInteger(+qs.get('year'))&&+qs.get('year')>=2026&&+qs
 }
 ui()
 Promise.all(Object.values(pictures).map(p=>p.decode())).then(()=>{
+  finish=streetFinish(sceneCanvas,pictures.library,display=>{
+    if(sheet!==display){sheet.replaceWith(display);sheet=display}
+    dirty=true
+  })
   if(follow)time=bound(here())
   draw();last=performance.now();requestAnimationFrame(tick)
 }).catch(e=>{message('Could not open the painting. '+e.message);console.error(e)})
