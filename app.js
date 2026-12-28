@@ -116,6 +116,8 @@ function hide(on,lock=true){
   pinned=on&&lock
   clearTimeout(idleTimer)
   if(on){
+    $('mixer').hidden=true
+    $('soundMenu').setAttribute('aria-expanded','false')
     document.querySelector('header').inert=true
     document.querySelector('footer').inert=true
     document.body.classList.add('quiet')

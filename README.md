@@ -12,6 +12,14 @@ With no saved moment in the address, the painting follows Detroit local time. Th
 
 Choose fullscreen to fill the available frame. The art keeps its original proportions. Let the pointer rest for about five seconds to fade the controls. Move the pointer or tap the canvas to bring them back. Click the artwork or press H to keep the controls hidden until you click or press H again. Space pauses playback. With reduced motion enabled, playback starts paused.
 
+## Listen from the tower
+
+Each visit starts muted. Select the speaker beside playback speed to listen. The small arrow opens the mixer, where you can skip a piece or adjust **Music** (30%) and **Street** (33%) separately. The browser remembers your levels when storage is available. Hide the controls to keep listening. Switching tabs fades the sound out until you return.
+
+The starting piece follows the hour on the painting. **Copper Roof** opens the day with guitar and keys, **The Last Window** brings in brushes and horn at 4 pm, and **Glass & Steel** takes over at 10 pm with soft synth chords. The three rotate with stretches of street sound between them. Music keeps its pace through the tour, pauses in the action and changes in playback speed.
+
+Cars move across the stereo field. Rain changes the sound of tires, snow softens the block and voices follow the patio tables and passersby. Listen for doors, footsteps and an occasional elevated train. The instrumentals and ambient recordings are original, generated with Sound for this imagined view of Detroit. Web Audio mixes them with synthesized effects offline.
+
 ## Choose a painting style
 
 Use the round color swatch in the top bar to switch styles. Pause first to compare the same instant, or leave the street running. The choice stays in this browser when local storage is available, separately from the seed.
@@ -65,6 +73,7 @@ node road.test.cjs
 node daybook.test.cjs
 node night.test.cjs
 node finish.test.cjs
+node sound.test.cjs
 node architecture.test.cjs
 node build.mjs
 ```
@@ -72,6 +81,7 @@ node build.mjs
 - calendar.js holds annual windows and continuously varying amounts. world.js schedules traffic, passing figures, service and host appearances through the bundled Living Timeline 0.3.0-alpha.3 browser runtime.
 - architecture.js aligns rooflines and upper windows with the storefronts and maps the original walking schedules to six entrances. architecture.test.cjs checks the alignment, turns, pair spacing at the door and repeatability in both directions.
 - finish.js applies the selected style after the street and weather are drawn. A brush map built once from the buildings keeps the marks steady during motion. finish.test.cjs checks style selection and the blend through sunrise and sunset.
+- sound.js reads the current frame and mixes the sounds in assets/soundbank.js. listen.js handles the mixer and starts decoding only when the speaker is pressed. sound.test.cjs checks the mix against simulated traffic, weather and the calendar.
 - scenery.js composites registered backgrounds. patio.js draws diners, canopies, garlands and reflections. detroit.js handles the offices, traffic and sidewalk. vehicles.js draws the painted leftbound and parked cars. road.js handles the near lane projection and travel. motor.js draws original three-dimensional vehicle bodies, wheels, lights and shadows with projected Canvas paths. routines.js draws the residents, animals, light and rooftop air. brush.js supplies drawing tools. app.js handles time, ambient light and interaction.
 - ART.md contains the architectural references and art notes. The engine and Cormorant licenses are in assets and in the standalone HTML.
 - test.cjs checks five years of daily boundaries across four seeds, daily restaurant activity for one year per seed, replay, traffic and the passage of street time through the accelerated calendar. parking.test.cjs checks spacing, signal timing, motion, the opening scene and replay across four seeds. road.test.cjs checks tire contact, perspective, acceleration, clearance, signal timing and repeatability in the near lane. daybook.test.cjs tests every featured visit over a year per seed and overnight continuity.
