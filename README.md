@@ -32,6 +32,12 @@ Six paintings cover snow, thaw, blossom, green leaves, peak color and bare autum
 
 The restaurant has three independent tables. A lunch or dinner visit uses a stable arrival, order time and length. Open tables move indoors in wet weather. Individual patio umbrellas rise in sequence, with seeded opening time and direction. Holiday greenery appears in stages after the fourth Thursday in November and comes down over several days in early January. Switching the lights each evening is a separate event. Daylight uses monthly art direction and weather varies gradually across half-hour intervals. The piece uses illustrative seasonal snow cover, independent of measured snowfall.
 
+## A local night study
+
+Run `node tools/night-study.mjs` from the repository root, then open `Night-Study.html` in a browser. This separate viewer runs offline with seed 1274. It uses the same renderer and schedule as the live painting. It leaves your saved seed alone.
+
+Pick winter, summer or a date of your own. The slider covers 4 pm through 9 am the next morning in Detroit. Choose **Last light**, then **Play** to watch the final office close. **Entry** and **Exit** find a real six-second visit at the selected entrance and zoom in. Choose ¼× to slow down or use the tenths-of-a-second buttons. With reduced motion, press **Play** to start a visit. Use **Full view** to pull back, **Save PNG** to keep the current framing, or **Open moment online** to revisit the instant in the full painting.
+
 ## Development
 
 Run from the extracted directory with modern Node.js. No package installation is required. The build produces one self-contained file, `Library-Street.html`. On pushes to main, GitHub Actions runs the tests and deploys that file as the Pages index.
@@ -41,10 +47,12 @@ node test.cjs
 node parking.test.cjs
 node road.test.cjs
 node daybook.test.cjs
+node architecture.test.cjs
 node build.mjs
 ```
 
 - calendar.js holds annual windows and continuously varying amounts. world.js schedules traffic, passing figures, service and host appearances through the bundled Living Timeline 0.3.0-alpha.3 browser runtime.
+- architecture.js aligns rooflines and upper windows with the storefronts and maps the original walking schedules to six entrances. architecture.test.cjs checks the alignment, turns, pair spacing at the door and repeatability in both directions.
 - scenery.js composites registered backgrounds. patio.js draws diners, canopies, garlands and reflections. detroit.js handles the offices, traffic and sidewalk. vehicles.js draws the painted leftbound and parked cars. road.js handles the near lane projection and travel. motor.js draws original three-dimensional vehicle bodies, wheels, lights and shadows with projected Canvas paths. routines.js draws the residents, animals, light and rooftop air. brush.js supplies drawing tools. app.js handles time, ambient light and interaction.
 - ART.md contains the architectural references and art notes. The engine and Cormorant licenses are in assets and in the standalone HTML.
 - test.cjs checks five years of daily boundaries across four seeds, daily restaurant activity for one year per seed, replay, traffic and the passage of street time through the accelerated calendar. parking.test.cjs checks spacing, signal timing, motion, the opening scene and replay across four seeds. road.test.cjs checks tire contact, perspective, acceleration, clearance, signal timing and repeatability in the near lane. daybook.test.cjs tests every featured visit over a year per seed and overnight continuity.

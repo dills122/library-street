@@ -113,14 +113,16 @@ function restaurant(f,bare){
       const i=order[k],[,y,x]=bistroTables[i]
       return [at,x+(f.reverse?10:-10),y+29]
     }
-    const route=setting?[[0,1106,522],[1,1106,550],spot(0,6),spot(0,11),spot(1,14),
-      spot(1,18),spot(2,21),spot(2,25),[30,1106,550],[35,1106,522]]:
-      [[0,1106,522],[3,1078,543],[7,1009,554],[9,1009,554],[13,1067,567],[18,1067,567],[23,1106,545],[26,1106,522]]
+    const door=entrances[1000],threshold=[door.x,door.y-6]
+    const route=setting?[[0,...threshold],[1.6,1128,552],spot(0,6),spot(0,11),spot(1,14),
+      spot(1,18),spot(2,21),spot(2,25),[32.7,1128,552],[35,...threshold]]:
+      [[0,...threshold],[3,1078,543],[7,1009,554],[9,1009,554],[13,1067,567],[18,1067,567],[23,1116,545],[26,...threshold]]
     const q=along(route,a)
     const reach=setting?max(...[7,14,21].map(k=>smooth(k-.36,k+.4,a)*(1-smooth(k+3,k+4,a)))):smooth(7,8,a)*(1-smooth(9,10,a))
-    c.save();c.globalAlpha*=clamp(min(a,e.length-a))* (setting?f.dry*cal.patio:cal.festive)
-    figure(q.x,q.y,50,q.walk?q.dir:setting&&f.reverse?-1:1,t,e.style,
-      {walk:q.walk,job:'host',coat:'#383e3c',reach,back:!setting&&a>13&&a<18})
+    const seconds=min(a,e.length-a)
+    c.save();c.globalAlpha*=setting?f.dry*cal.patio:cal.festive
+    atThreshold(door,seconds,()=>figure(q.x,q.y,50,q.walk?q.dir:setting&&f.reverse?-1:1,t,e.style,
+      {walk:q.walk,shadow:smooth(.4,1.4,seconds),job:'host',coat:'#383e3c',reach,back:q.back||!setting&&a>13&&a<18}))
     done()
   }
   if(f.terrace)bistroTables.forEach(([tx,ty,x,y],i)=>{
@@ -131,7 +133,7 @@ function restaurant(f,bare){
     }
   })
   if(cal.pumpkins){
-    for(const [x,y,z] of [[925,551,.82],[965,546,1],[979,546,.55],[1202,526,.9],[1230,523,.66],[413,600,.8],[430,598,.56]]){
+    for(const [x,y,z] of [[925,551,.82],[940,549,1],[950,548,.55],[1202,526,.9],[1230,523,.66],[413,600,.8],[430,598,.56]]){
       layer(x,y,z);c.globalAlpha*=smooth(0,.88,cal.pumpkins-noise(x)*.12)
       oval(0,0,13,3,'#30172582')
       for(let k=-2;k<=2;k++)oval(k*3,-7,4.9,7.4-abs(k)*.6,['#91451e','#d56b24','#e9892d','#c96922','#91431b'][k+2])

@@ -1,0 +1,153 @@
+<style>
+body,body.quiet{display:grid;align-content:center;overflow:auto;background:#0c1314}
+body>main,#restore,dialog{display:none!important}
+#studyDesk{margin:auto;width:min(96vw,1580px,max(800px,calc((100svh - 212px)*1.777)));padding:12px 0;color:#f2e7d5}
+#studyDesk canvas{width:100%;height:auto;background:#10191a}
+#studyDesk h1{margin:0 auto 0 0;font:30px/1.2 Gallery,Georgia,serif;letter-spacing:0}
+#studyDesk i,#studyDesk a{color:var(--gold)}
+#studyDesk i{font-style:normal}
+#studyDesk .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0}
+#studyDesk button,#studyDesk select,#studyDesk input[type=date]{border:1px solid #384142;border-radius:5px;background:#161f20;padding:6px 10px;min-height:34px;font:inherit}
+#studyDesk button:hover,#studyDesk select:hover{border-color:var(--gold)}
+#studyDesk button[aria-pressed=true],#studyDesk #playStudy{background:#ebc790;color:#191512;border-color:#ebc790}
+#studyDesk #playStudy{min-width:69px}
+#studyDesk #dial{flex:1;min-width:180px;margin:0 6px;cursor:pointer}
+#studyDesk .muted{color:#bbbfba;font-size:13px;letter-spacing:.02em}
+#studyDesk .right{margin-left:auto}
+#studyDesk #stampStudy{font-variant-numeric:tabular-nums;color:var(--gold)}
+@media(max-width:740px){#studyDesk h1,#studyDesk #dial{flex:1 0 95%}#studyDesk .row{gap:6px}#studyDesk{font-size:13px}#studyDesk button{padding:6px 8px}}
+</style>
+<aside id="studyDesk" aria-label="Night study">
+  <div class="row">
+    <h1>Library Street <i> / Night study</i></h1>
+    <button id="winterStudy">Winter</button><button id="summerStudy">Summer</button>
+    <input type="date" id="dateStudy" aria-label="Evening date">
+    <select id="skyStudy" aria-label="Weather"><option value="auto">Seeded weather</option><option value="clear">Clear</option><option value="snow">Snow</option><option value="rain">Rain</option></select>
+  </div>
+  <canvas id="printStudy" width="1672" height="941" aria-label="Preview of the Detroit street"></canvas>
+  <div class="row">
+    <button id="playStudy">Play</button>
+    <select id="rateStudy" aria-label="Playback speed">
+      <option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option>
+      <option value="60">1 min/s</option><option value="300">5 min/s</option><option value="1200">20 min/s</option>
+    </select>
+    <button id="backStudy">−0.1 s</button><button id="nextStudy">+0.1 s</button>
+    <input id="dial" type="range" min="57600" max="118800" step=".001" aria-label="Detroit time from 4 pm to 9 am">
+    <span id="stampStudy"></span>
+  </div>
+  <div class="row">
+    <button data-stop="dusk">Dusk</button><button data-stop="office">Last light</button>
+    <button data-stop="cat">Shop cat</button><button data-stop="round">Night watch</button><button data-stop="dawn">Dawn</button>
+    <select id="doorStudy" aria-label="Door to inspect">
+      <option value="329">1274 Library</option><option value="550">Brick storefront</option>
+      <option value="760">Beside the patio</option><option value="1000">Restaurant</option>
+      <option value="1140">Garage · west</option><option value="1430">Garage · east</option>
+    </select>
+    <button id="arrivalStudy">Entry</button><button id="exitStudy">Exit</button>
+    <button id="wideStudy" aria-pressed="true">Full view</button>
+    <button id="saveStudy" class="right">Save PNG</button>
+  </div>
+  <div class="row muted"><span id="statusStudy">Loading paintings…</span>
+    <a class="right" target="_blank" rel="noopener" id="linkStudy">Open moment online ↗</a>
+  </div>
+</aside>
+<script>
+;(()=>{
+  // The offline desk drives the same draw() and clock as the live painting.
+  // Keep its fixed seed and playback controls separate from gallery settings.
+  paused=true;follow=false;tour=null;pinned=true
+  key='1274';world=streets(LivingTimeline,key)
+  window.addEventListener('keydown',e=>e.stopPropagation(),true)
+  const desk=$('studyDesk'),print=$('printStudy'),pen=print.getContext('2d')
+  const dial=$('dial'),rate=$('rateStudy'),date=$('dateStudy'),sky=$('skyStudy')
+  date.min=dayISO(minDay);date.max=dayISO(maxDay-1)
+  let d=52,zoom=null,playing=false,prev=0,end=null,ready=false,animation
+  function show(t){
+    if(!ready)return
+    const s=clamp(t-d*daySec,+dial.min,+dial.max)
+    time=d*daySec+s;weather=sky.value;draw()
+    if(zoom)pen.drawImage(sheet,clamp(zoom.x-204,0,W-408),zoom.y-141,408,230,0,0,W,H)
+    else pen.drawImage(sheet,0,0)
+    dial.value=s
+    const clock=timeFmt(frame.sec)+':'+String(Math.floor(frame.sec%60)).padStart(2,'0')+'.'+Math.floor(frame.sec*10)%10
+    $('stampStudy').textContent=showDate(frame.day)+' · '+clock
+    dial.setAttribute('aria-valuetext',$('stampStudy').textContent)
+    $('wideStudy').setAttribute('aria-pressed',String(!zoom))
+    $('statusStudy').textContent='Detroit  /  Seed 1274  /  '+frame.weather+'  ·  4 pm to 9 am the next day'
+    $('linkStudy').href='https://dills122.github.io/library-street/#at='+time+'&seed=1274&weather='+weather+'&still=1'
+  }
+  function advance(now){
+    if(!playing)return
+    const next=time+min(.2,(now-prev)/1000)*Number(rate.value)
+    prev=now
+    show(min(next,end))
+    if(next>=end)stop()
+    else animation=requestAnimationFrame(advance)
+  }
+  function stop(){
+    playing=false;cancelAnimationFrame(animation);$('playStudy').textContent='Play'
+  }
+  function play(until=d*daySec+Number(dial.max)){
+    if(time>=until)show(d*daySec+Number(dial.min))
+    playing=true;prev=performance.now();end=until
+    $('playStudy').textContent='Pause'
+    animation=requestAnimationFrame(advance)
+  }
+  function jump(name){
+    stop();zoom=null
+    const cue=(day,kind)=>world.program(day).find(e=>e.kind===kind)
+    const evening=world.calendar(d+.77),morning=world.calendar(d+1.26)
+    const at={
+      dusk:(d*24+evening.sunset)*3600,
+      office:d*daySec+world.day(d).off-7,
+      cat:cue(d,'sill').at+6,
+      round:cue(d+1,'round').at+15,
+      dawn:((d+1)*24+morning.sunrise)*3600
+    }
+    show(at[name])
+  }
+  function night(day){
+    d=day;date.value=dayISO(d);jump('dusk')
+  }
+  function crossing(exit){
+    stop()
+    const id=Number($('doorStudy').value)
+    // Find a real visit from this seed and date, including events that span
+    // a schedule boundary. Do not inject an actor for the close-up.
+    const start=d*daySec+Number(dial.min)
+    for(let t=start;t<start+3*3600;t+=5){
+      const event=world.at(t).active.find(e=>e.toDoor&&e.fromDoor===exit&&(exit?e.a:e.b)===id&&e.t0>=start+1)
+      if(!event)continue
+      zoom=entrances[id]
+      const at=event.t0+(exit?-.5:event.length-5.5)
+      if(+rate.value>1)rate.value='1'
+      show(at)
+      if(!reduced())play(at+6)
+      return
+    }
+    $('statusStudy').textContent='No visit found for this entrance. Try another evening.'
+  }
+  $('winterStudy').onclick=()=>night(52)
+  $('summerStudy').onclick=()=>night(252)
+  date.onchange=()=>{if(date.value&&date.checkValidity())night((date.valueAsNumber-DETROIT_ZERO)/DAY_MS)}
+  sky.onchange=()=>show(time)
+  for(const button of desk.querySelectorAll('[data-stop]'))button.onclick=()=>jump(button.dataset.stop)
+  $('arrivalStudy').onclick=()=>crossing(false)
+  $('exitStudy').onclick=()=>crossing(true)
+  $('wideStudy').onclick=()=>{zoom=null;show(time)}
+  $('playStudy').onclick=()=>playing?stop():play()
+  $('nextStudy').onclick=()=>{stop();show(time+.1)}
+  $('backStudy').onclick=()=>{stop();show(time-.1)}
+  dial.oninput=()=>{stop();show(d*daySec+Number(dial.value))}
+  $('saveStudy').onclick=()=>{
+    const a=document.createElement('a')
+    a.href=print.toDataURL()
+    a.download='Library-Street-1274-'+dayISO(frame.day)+'-'+Math.round(frame.sec*1000)+'-'+weather+'.png'
+    a.click()
+  }
+  desk.inert=true
+  Promise.all(Object.values(pictures).map(p=>p.decode())).then(()=>{
+    ready=true;desk.inert=false;night(52)
+  }).catch(()=>{$('statusStudy').textContent='Could not load the paintings.'})
+})()
+</script>

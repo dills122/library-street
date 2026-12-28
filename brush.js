@@ -1,6 +1,6 @@
 'use strict'
 // Screen coordinates are registered to each painted plate. Moving subjects have
-// independent joints, occlusion and ground contact. No camera or plate transforms.
+// independent joints, occlusion and ground contact. The camera stays fixed.
 const W=1672,H=941,TAU=Math.PI*2,{sin,cos,abs,min,max,sqrt}=Math
 const clamp=(v,a=0,b=1)=>max(a,min(v,b)), mix=(a,b,x)=>a+(b-a)*x
 const ramp=(a,b,v)=>clamp((v-a)/(b-a))
@@ -44,9 +44,12 @@ function figure(x,y,h,facing,t,style,opts={}){
   const stride=(run?29:18)*amp,lean=(run?10:3)*walk
   layer(x,y,h/100,facing)
   if(shadow){
+    c.save()
+    c.globalAlpha*=Number(shadow)
     oval(-2,1,20,3.8,'#2217296e')
     oval(-13,4,32,3.5,'#3726352a',-.12)
     if(!old)oval(-2,13,8,15,'#261f2e28')
+    c.restore()
   }
   const foot = side=>{
     const dx=side*stride+side*3.5
@@ -136,11 +139,16 @@ function figure(x,y,h,facing,t,style,opts={}){
     if(job==='mail')oval(6,-9,1.1,1.3,'#eabb73')
   }
   if(rain){
+    c.save()
+    c.translate(17,30)
+    c.scale(Number(rain),Number(rain))
+    c.translate(-17,-30)
     const top=gloss(-29,-28,27,-11,'#242839',style%7===0?'#964239':'#484655','#211f2d')
     line('#3c2c27',1.25,17,30,13,-25)
     path(top,'M-24 -8 Q-15 -27 10 -27 Q34 -26 44 -6 Q33 -9 25 -5 Q16 -8 6 -5 Q0 -9 -10 -6 Q-15 -9 -24 -8Z')
     line('#e5d6c251',1,-22,-10,-9,-21,10,-27,21,-21,25,-6)
     line('#d6ced33b',1,10,-29,4,-22,6,-6)
+    c.restore()
   }
   done()
 }

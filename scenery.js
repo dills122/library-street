@@ -1,7 +1,7 @@
 'use strict'
 // Seasonal background compositor. A different exposure threshold at each
 // patch of ground keeps a single dissolve from washing across the buildings.
-// Coordinates are stationary. No warping, playback history or frame RNG.
+// Static registration is shared across dates, with no animation history.
 function landscape(plates){
   const surface=(w,h)=>{
     const el=document.createElement('canvas')
@@ -90,10 +90,25 @@ function landscape(plates){
       radius[i]=.5/range
     }
   }
+  // Register the snowy and bare facades once each, then reuse them.
+  const elevations={}
+  function elevation(id){
+    if(elevations[id])return elevations[id]
+    const ctx=surface(W,450),img=plates[id]
+    for(let x=0;x<W;x++){
+      const {sill,source}=facadeColumn(x)
+      ctx.drawImage(img,x,0,1,source,x,0,1,70)
+      ctx.drawImage(img,x,source,1,sill-source,x,70,1,sill-70)
+    }
+    return elevations[id]=ctx.canvas
+  }
   function paint(ctx,id){
     ctx.globalCompositeOperation='source-over'
     ctx.drawImage(plates[id],0,0,W,H)
-    if(id==='winter'||id==='library')return
+    if(id!=='winter'&&id!=='library')master(ctx)
+    ctx.drawImage(elevation(id==='winter'?'winter':'library'),0,0)
+  }
+  function master(ctx){
     // Use one master for the masonry and 1274 windows in snow-free months.
     ctx.save()
     ctx.beginPath()

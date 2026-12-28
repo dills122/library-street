@@ -18,14 +18,16 @@ const libraryGlass=(()=>{
   ]
   function row(columns,n,tilt){
     return columns.map(col=>{
-      const [x,end]=col,y=col[2+2*n],bottom=col[3+2*n],w=end-x,h=bottom-y
+      const [x,end]=col,top=col[2+2*n],bottom=col[3+2*n],w=end-x
+      const left=v=>facadeY(x,v),right=v=>facadeY(end,v+tilt)
+      const y=(left(top)+right(top))/2,h=(left(bottom)+right(bottom))/2-y
       const glass=new Path2D()
       const rise=n===0?Math.min(w*.84,24):0
-      glass.moveTo(x,bottom)
-      glass.lineTo(x,y+rise)
-      if(rise)glass.bezierCurveTo(x,y-rise/3,end,y-rise/3+tilt,end,y+rise+tilt)
-      else glass.lineTo(end,y+tilt)
-      glass.lineTo(end,bottom+tilt)
+      glass.moveTo(x,left(bottom))
+      glass.lineTo(x,left(top+rise))
+      if(rise)glass.bezierCurveTo(x,left(top-rise/3),end,right(top-rise/3),end,right(top+rise))
+      else glass.lineTo(end,right(top))
+      glass.lineTo(end,right(bottom))
       glass.closePath()
       return {glass,x,y,w,h}
     })
@@ -70,6 +72,56 @@ function bareBranches(img,alpha){
   }
   done()
 }
+// Composite the whole silhouette before fading it. Fading individual strokes
+// would reveal a second set of limbs through the coat. The jambs mask the
+// sides of the recess and release the figure as it steps out.
+let thresholdLayer
+function atThreshold(door,seconds,draw){
+  if(seconds<=0)return
+  if(seconds>=1.05){draw();return}
+  if(!thresholdLayer){
+    const el=document.createElement('canvas')
+    el.width=112;el.height=128
+    thresholdLayer=el.getContext('2d')
+    thresholdLayer.lineJoin=thresholdLayer.lineCap='round'
+  }
+  const view=c,left=door.x-56,top=door.y-92
+  c=thresholdLayer
+  c.clearRect(0,0,112,128)
+  c.save()
+  try{
+    c.translate(-left,-top)
+    const w=door.half+42*smooth(.42,1.05,seconds)
+    crop(door.x-w,top,2*w,128)
+    draw()
+  }finally{c.restore();c=view}
+  c.save()
+  c.globalAlpha*=smooth(.04,.98,seconds)
+  c.drawImage(thresholdLayer.canvas,left,top)
+  done()
+}
+function doorWalker(groups,e,f,rain,partner){
+  const {x,y,door,seconds,clear,dir,back}=visitPose(e,f.cal.furniture,partner)
+  const z=52*(1.075-x*.00009)*(partner ? .92 : 1)*mix(.93,1,clear)
+  const umbrella=rain&&(partner?e.style%3===0:e.style%3!==0)
+  groups[0].push({y,draw:()=>atThreshold(door,seconds,()=>{
+    // Pass behind the edge of the open canopy until the head clears it.
+    const behindCanopy=door.aisle&&seconds<1.7&&f.openings[1]>.8
+    if(behindCanopy){
+      c.save()
+      c.beginPath()
+      c.moveTo(0,487);c.lineTo(1100,487)
+      c.quadraticCurveTo(1111,491,1120,484)
+      c.quadraticCurveTo(1130,486,1137,480)
+      c.lineTo(1137,0);c.lineTo(W,0);c.lineTo(W,H);c.lineTo(0,H);c.clip()
+    }
+    figure(x,y,z,dir,f.time+(partner ? .17 : 0),e.style+(partner?41:0),{
+      walk:.42+.58*clear,back,shadow:clear,summer:f.cal.season==='summer',
+      rain:umbrella&&smooth(.7,1.65,seconds),carry:!partner&&e.style%5===2?'bag':''
+    })
+    if(behindCanopy)done()
+  })})
+}
 function detroit(f,img,bare){
   const {time:t,hour:h,rec}=f
   const rain=f.weather==='rain'&&!f.study
@@ -99,9 +151,9 @@ function detroit(f,img,bare){
   for(let i=0;i<6;i++){
     const x=1210+((t*(15+i*2)+i*217)%1100+1100)%1100
     if(x<1640&&x>1260&&abs(x-1440)>28){
-      const y=35+63.4*i-(x-1230)*.027
-      light(x,y-4,20,'#fbd78b66')
-      oval(x,y-4,3,1.3,'#ffdda4')
+      const y=facadeY(x,31+63.4*i-(x-1230)*.027)
+      light(x,y,20,'#fbd78b66')
+      oval(x,y,3,1.3,'#ffdda4')
     }
   }
   for(const [x,y,offset] of [[39,438,0],[93,479,0],[5,331,1]]){
@@ -117,36 +169,27 @@ function detroit(f,img,bare){
     if(e.kind==='round')nightWatch(groups,e)
     if(e.kind==='closing')officeClosing(e)
     if(e.kind==='sill')shopCat(e)
+    if(e.toDoor){
+      doorWalker(groups,e,f,rain,false)
+      if(e.pair)doorWalker(groups,e,f,rain,true)
+      continue
+    }
     if(e.kind==='side'||e.kind==='run'){
       const run=e.kind==='run',front=run||e.side
       const x=run?mix(-60,1740,e.reverse?1-e.u:e.u):mix(e.a,e.b,e.u)
       const dir=run?(e.reverse?-1:1):Math.sign(e.b-e.a)
-      let y=(front?872:660)-.104*x+(e.offset||0)
-      if(!front){
-        if(x<260)y-=max(0,260-x)*.74
-        if(e.toDoor)y-=30*(e.fromDoor?1-smooth(0,1.35,e.age):smooth(e.length-1.35,e.length,e.age))
-        // Allow room for the tables between the shopfront and the curb.
-        if(f.cal.furniture>0){
-          const apron=smooth(893,978,x)*(1-smooth(1190,1265,x))
-          y+=apron*f.cal.furniture*(e.toDoor&&e.a>1000&&e.a<1210?11:16)
-        }
-      }
-      const fade=e.toDoor?min(1,e.age*1.9,(e.length-e.age)*1.9):1
+      const y=front?872-.104*x+(e.offset||0):sidewalkY(x,e.offset,f.cal.furniture)
       groups[+!!front].push({y,draw:()=>{
         const z=(front?61:52)*(1.075-x*.00009)
-        c.save();c.globalAlpha*=fade
         figure(x,y,z,dir,t,e.style,{walk:1,rain:rain&&!run&&e.style%3!==0,run,summer:f.cal.season==='summer',carry:!run&&e.style%5===2?'bag':''})
         if(e.pair)figure(x-dir*17,y+7,z*.92,dir,t+.17,e.style+41,{walk:1,summer:f.cal.season==='summer',rain:rain&&e.style%3===0})
-        done()
       }})
     }
     if(e.kind==='pickup'){
-      const q=along([[0,328,594],[.035,325,623],[.12,350,623],[.62,350,623],[.72,240,620],[1,-35,427]],e.u)
-      groups[0].push({y:q.y,draw:()=>{
-        c.save();c.globalAlpha*=min(1,e.age*2)
-        figure(q.x,q.y,55,q.dir,t,73,{walk:q.walk,coat:'#25614e',carry:'parcel'})
-        done()
-      }})
+      const q=along([[0,332,590],[.035,330,623],[.12,350,623],[.62,350,623],[.72,240,620],[1,-35,427]],e.u)
+      groups[0].push({y:q.y,draw:()=>atThreshold(entrances[329],e.age,()=>{
+        figure(q.x,q.y,55,q.dir,t,73,{walk:q.walk,shadow:smooth(.35,1.5,e.age),coat:'#25614e',carry:'parcel'})
+      })})
     }
   }
   function group(i){groups[i].sort((a,b)=>a.y-b.y).forEach(v=>v.draw())}

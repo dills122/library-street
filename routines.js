@@ -116,7 +116,7 @@ function rooftopAir(f){
       const drift=18*sin(t*.054+j*.18)+26
       const px=x+drift*u+u*5*sin(t*.9+u*4)
       c.globalAlpha=cold*(1-u)*smooth(0,.15,u)*.19
-      glow(px,y-61*u,6+u*20,'#cfdbed')
+      glow(px,facadeY(x,y)-61*u,6+u*20,'#cfdbed')
     }
   }
   done()
@@ -138,7 +138,7 @@ function streetAtmosphere(f,night){
     }
     for(const [i,x] of [1245,1468,1621].entries()){
       for(let row=0;row<6;row++){
-        const y=32+63.4*row-(x-1230)*.027
+        const y=facadeY(x,32+63.4*row-(x-1230)*.027)
         c.globalAlpha=night*(.22+.12*sin(i+row+t*.028))
         glow(x,y,26,'#ffbc6972')
       }
