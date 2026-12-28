@@ -2,17 +2,18 @@
 // Sounds from the upper floors. The simulation owns time and motion. Music,
 // distant sounds and envelopes use audio time, even during an accelerated tour.
 const scores=[
-  {id:'day',title:'Copper Roof'},
-  {id:'evening',title:'The Last Window'},
-  {id:'glass',title:'Glass & Steel'}
+  {id:'day',title:'Copper Roof',balance:.083},
+  {id:'evening',title:'The Last Window',balance:0},
+  {id:'glass',title:'Glass & Steel',balance:-.115}
 ]
 function firstScore(hour){return hour<6||hour>=22?2:hour<16?0:1}
 
 function streetLevels(f,moving){
   const day=smooth(5,8.5,f.hour)*(1-smooth(19,23.8,f.hour))
   let sidewalk=0,tables=0
-  // Fixed stereo positions keep sound continuous when the nearest car changes.
-  const lanes=[0,0,0,0,0]
+  // Five overlapping road sections follow the cars within them. The nearer
+  // lane sweeps wider in stereo and has its closest approach left of center.
+  const lanes=[0,0,0,0,0],centers=[0,0,0,0,0]
   let walker=null,door=null
   for(const e of f.active){
     if(e.kind==='car'||e.kind==='curb'){
@@ -20,10 +21,13 @@ function streetLevels(f,moving){
       const speed=e.speed??(e.halt==null?123:123*clamp(Math.max(e.halt-e.age,e.age-e.move)/(e.kind==='curb'?3.2:2)))
       const body=e.style==='bus'?1.35:e.style==='van'?1.12:1
       const position=(e.x-836)/836
-      const energy=body*(e.lane?1:.78)*clamp(speed/130)*smooth(-120,140,e.x)*(1-smooth(1540,1792,e.x))
+      const close=1/Math.hypot(1,(position+.18)*(e.lane?1.24:.88))
+      const energy=body*(e.lane?1.32:.8)*close*clamp(speed/130)*smooth(-120,140,e.x)*(1-smooth(1540,1792,e.x))
       for(let j=0;j<lanes.length;j++){
         const distance=position-(j-2)*.5
-        lanes[j]+=energy*energy*Math.exp(-14*distance*distance)
+        const power=energy*energy*Math.exp(-14*distance*distance)
+        lanes[j]+=power
+        centers[j]+=power*position*(e.lane?.93:.62)
       }
     }else if(e.kind==='meal'){
       tables+=e.outside*(e.pair?1:.65)
@@ -45,8 +49,9 @@ function streetLevels(f,moving){
     }
   }
   return {
-    city:(.27+.47*day)*(1-.25*f.snow),
-    terrace:(.07*clamp(sidewalk/9)+.36*clamp(tables/2))*(1-.7*f.rain),
+    city:(.23+.39*day)*(1-.25*f.snow),
+    terrace:(.085*clamp(sidewalk/9)+.46*clamp(tables/2))*(1-.7*f.rain),
+    pan:centers.map((n,i)=>lanes[i]>.0001?clamp(n/lanes[i],-.91,.91):(i-2)*.36),
     lanes:lanes.map(n=>Math.min(1.28,Math.sqrt(n))*(1-.32*f.snow)),
     rain:f.rain, snow:f.snow, walker,door,rail:f.hour>=7&&f.hour<23
   }
@@ -88,7 +93,8 @@ function streetAudio(ctx,sounds,announce=()=>{}){
   }
   function filter(type,hz,q,out){
     const n=ctx.createBiquadFilter()
-    n.type=type;n.frequency.value=hz;n.Q.value=q;n.connect(out)
+    n.type=type;n.frequency.value=hz;n.Q.value=q
+    if(out)n.connect(out)
     return n
   }
   function play(buffer,out,at,loop=false,offset=0,rate=1){
@@ -103,7 +109,43 @@ function streetAudio(ctx,sounds,announce=()=>{}){
   ceiling.connect(master)
   const music=gain(0,ceiling),street=gain(0,ceiling)
   const air=filter('lowpass',6100,.56,street)
-  const city=gain(0,air),tables=gain(0,pan(.26,air))
+  // A few short, tone-shaped reflections. Feed the moving sounds into the
+  // block, keeping the distant skyline and falling rain out of the echoes.
+  function reflect(source,out,lo,hi,taps){
+    const walls=filter('highpass',lo,.55)
+    const send=filter('lowpass',hi,.55,walls)
+    // Downmix the reflected signal before placing it on the opposite walls.
+    send.channelCountMode='explicit';send.channelCount=1
+    source.connect(send)
+    for(const [delay,side,amount] of taps){
+      const echo=ctx.createDelay(.2)
+      echo.delayTime.value=delay
+      walls.connect(echo)
+      echo.connect(pan(side,gain(amount,out)))
+    }
+  }
+  const block=gain(1,air)
+  reflect(block,air,170,2450,[[.047,-.88,.19],[.078,.81,.14],[.119,-.31,.073]])
+  const room=gain(1,music)
+  reflect(room,music,260,3900,[[.016,.85,.15],[.023,-.87,.15],[.039,.52,.073],[.057,-.52,.061]])
+  // Balance the channels independently, then gently lift the stereo sides.
+  function stage(balance){
+    const split=ctx.createChannelSplitter(2),join=ctx.createChannelMerger(2)
+    for(let ch=0;ch<2;ch++){
+      const channel=ctx.createGain()
+      channel.gain.value=ch?1+balance:1-balance
+      split.connect(channel,ch)
+      channel.connect(join,0,ch)
+      const side=ctx.createGain()
+      side.gain.value=-.066
+      channel.connect(side)
+      side.connect(join,0,1-ch)
+    }
+    join.connect(room)
+    return split
+  }
+  const inputs=scores.map(entry=>stage(entry.balance))
+  const city=gain(0,filter('lowpass',2500,.6,air)),tables=gain(0,pan(.36,block))
   play(seamless(ctx,sounds.city,2.4),city,start,true)
   play(seamless(ctx,sounds.terrace,1.6),tables,start,true,3.1,.975)
 
@@ -118,23 +160,26 @@ function streetAudio(ctx,sounds,announce=()=>{}){
   }
   const noise=texture(7.83,24000,()=>2*random()-1)
   const rain=gain(0,air)
-  play(seamless(ctx,sounds.rain,1.8),rain,start,true)
+  const drops=seamless(ctx,sounds.rain,1.8)
+  play(drops,filter('lowpass',3300,.54,rain),start,true)
+  // A quieter, brighter patter just off to the right under the eaves.
+  play(drops,filter('highpass',2200,.55,pan(.62,gain(.4,rain))),start,true,7,.93)
   const tires=seamless(ctx,sounds.roll,1.3)
   const roads=[-.72,-.36,0,.36,.72].map((x,i)=>{
-    const volume=gain(0,pan(x,air))
-    play(tires,gain(.46,volume),start,true,i*2.3,.91+random()*.22)
+    const position=pan(x,block),volume=gain(0,position)
+    play(tires,gain(.5,volume),start,true,i*2.3,.91+random()*.22)
     const wash=gain(0,volume)
     const wheels=filter('bandpass',640,.73,wash)
     play(noise,wheels,start,true,random()*6,.84+random()*.31)
-    return {volume,wash}
+    return {volume,wash,position}
   })
   const toe=texture(.2,24000,t=>(2*random()-1)*Math.min(1,800*t)*
     (Math.exp(-35*t)+.38*Math.exp(-48*Math.abs(t-.064))))
   const latch=texture(.48,24000,t=>(2*random()-1)*(
     .37*Math.exp(-98*Math.abs(t-.02))+Math.exp(-32*Math.abs(t-.20))))
-  const train=pan(-.6,gain(1.65,air))
-  const steps=filter('lowpass',1520,.52,gain(.11,air))
-  const doorway=filter('lowpass',700,.55,gain(.16,air))
+  const train=pan(-.6,gain(1.68,block))
+  const steps=filter('lowpass',1350,.52,gain(.14,block))
+  const doorway=filter('lowpass',860,.55,gain(.18,block))
   let priorStep,priorDoor,previousTime,previousTick=-1,lastClick=-1
   let trainDue=start+26+random()*15,track=null,trackIndex=-1,due=start
   function cue(index,t){
@@ -142,7 +187,7 @@ function streetAudio(ctx,sounds,announce=()=>{}){
       track.fade.gain.setTargetAtTime(0,t,.14)
       track.voice.stop(t+.85)
     }
-    const entry=scores[index],buffer=sounds[entry.id],fade=gain(0,music)
+    const entry=scores[index],buffer=sounds[entry.id],fade=gain(0,inputs[index])
     fade.gain.setTargetAtTime(1,t,.62)
     track={voice:play(buffer,fade,t),fade,end:t+buffer.duration}
     trackIndex=index;due=track.end+22+random()*26
@@ -157,10 +202,11 @@ function streetAudio(ctx,sounds,announce=()=>{}){
     glide(city.gain,levels.city,1.3)
     glide(tables.gain,levels.terrace,1.7)
     glide(air.frequency,6100-3760*levels.snow,1)
-    glide(rain.gain,1.04*levels.rain,.8)
-    roads.forEach(({volume,wash},i)=>{
-      glide(volume.gain,levels.lanes[i],.32)
-      glide(wash.gain,.029+levels.rain*.034,.85)
+    glide(rain.gain,1.1*levels.rain,.8)
+    roads.forEach(({volume,wash,position},i)=>{
+      glide(position.pan,levels.pan[i],.16)
+      glide(volume.gain,levels.lanes[i],.28)
+      glide(wash.gain,.026+levels.rain*.041,.85)
     })
     const continuous=previousTick>=0&&moving&&f.time>previousTime&&f.time-previousTime<.46
     const {walker,door}=levels
@@ -168,19 +214,19 @@ function streetAudio(ctx,sounds,announce=()=>{}){
       play(toe,pan(clamp((walker.x-836)/1220,-1,1),gain(walker.near,steps)),at,false,0,.86+random()*.23)
     }
     if(continuous&&door&&door.id!==priorDoor&&at-lastClick>3){
-      const x=door.fromDoor?door.a:door.b
+      const x=entrances[door.fromDoor?door.a:door.b].x
       play(latch,pan((x-836)/1200,doorway),at,false,0,.8+random()*.32)
       lastClick=at
     }
     if(at>=trainDue&&levels.rail&&moving){
-      train.pan.setValueAtTime(-.56,at);train.pan.linearRampToValueAtTime(.18,at+15)
+      train.pan.setValueAtTime(-.68,at);train.pan.linearRampToValueAtTime(.42,at+15)
       play(sounds.rail,train,at)
       trainDue=at+192+random()*127
     }
     previousTime=f.time;previousTick=at;priorStep=walker;priorDoor=door?.id
   }
   function mixLevels(song,streetLevel,t=ctx.currentTime){
-    music.gain.setTargetAtTime(.143*clamp(song),t,.045)
+    music.gain.setTargetAtTime(.15*clamp(song),t,.045)
     street.gain.setTargetAtTime(.077*clamp(streetLevel),t,.045)
   }
   function audible(on,t=ctx.currentTime){

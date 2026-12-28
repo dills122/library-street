@@ -41,6 +41,18 @@ const car={kind:'car',speed:140,lane:1,x:240}
 const sample=(event,extra={},moving=true)=>streetLevels({...empty,...extra,active:[event]},moving)
 const left=sample(car),right=sample({...car,x:1432})
 assert(left.lanes[0]>left.lanes[4]&&right.lanes[4]>right.lanes[0])
+assert(left.pan[0]<0&&right.pan[4]>0)
+const far=sample({...car,lane:0})
+assert(Math.abs(left.pan[0])>Math.abs(far.pan[0]))
+assert(left.lanes[0]>far.lanes[0])
+const centered=sample({...car,x:836})
+assert.equal(centered.pan[2],0)
+assert(centered.lanes[2]>Math.max(...right.lanes))
+for(let x=210;x<1480;x+=10){
+  const here=sample({...car,x}),after=sample({...car,x:x+10})
+  const i=here.lanes.indexOf(Math.max(...here.lanes))
+  assert(after.pan[i]>=here.pan[i]&&after.pan[i]-here.pan[i]<.02)
+}
 assert(sample(car,{snow:1}).lanes[0]<left.lanes[0])
 assert(sample(car,{hour:2}).city<left.city)
 assert(!sample(car,{hour:2}).rail)
@@ -66,6 +78,7 @@ for(const seed of ['1274','Grand River','Campus Martius','Woodward']){
     assert.equal(JSON.stringify(f.active),before)
     for(const v of [levels.city,levels.terrace,levels.rain,levels.snow])assert(v>=0&&v<=1)
     assert(levels.lanes.every(n=>n>=0&&n<=1.28))
+    assert(levels.pan.every(n=>n>=-.91&&n<=.91))
     assert(streetLevels(f,false).lanes.every(n=>n===0))
     if(levels.walker){
       assert(Number.isInteger(levels.walker.step))
