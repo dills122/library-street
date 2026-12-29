@@ -106,7 +106,7 @@ class Signs(unittest.TestCase):
         for m in (corner, garage):
             m.make(Mesh(), 'summer')
         said = {s['text'] for s in fronts.SIGNS}
-        self.assertTrue({'MOOTZ', 'SEVEN GREENS', 'VICENTE’S'} <= said, said)
+        self.assertTrue({'MOOTZ', 'SEVEN GREENS', 'VICENTE’S', 'PIZZA', 'GUCCI'} <= said, said)
         for s in fronts.SIGNS:
             self.assertEqual(len(s['at']), 4)
             self.assertEqual(len(s['color']), 3)

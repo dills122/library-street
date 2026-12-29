@@ -131,11 +131,17 @@ def found():
     return out
 
 
+def knobs(look):
+    """What a look sets on every material."""
+    s = dict(LOOKS[look]); s.update(street=s['night'], all=0., pure=0., dayglow=1. - s['night']); s.setdefault('snow', 0.)
+    return s
+
+
 def setup(look, cam, res, samples, out, noise=.02):
     sc = bpy.context.scene; empty = look.startswith('empty-'); look = look.removeprefix('empty-')
     for n in ('people', 'traffic'):
         bpy.data.collections[n].hide_render = empty
-    res, _, part = str(res).partition('/'); look, _, clock = look.partition('@'); s = dict(LOOKS[look]); s.update(street=s['night'], all=0., pure=0., dayglow=1.); s.setdefault('snow', 0.)
+    res, _, part = str(res).partition('/'); look, _, clock = look.partition('@'); s = knobs(look)
     if clock:
         s['when'] = s['when'][:11] + clock + s['when'][16:]
     az, el = sun(s['when']); k = s['night']
