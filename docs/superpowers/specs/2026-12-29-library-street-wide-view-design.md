@@ -2,7 +2,7 @@
 
 Design for replacing today's flat painting with a living painting of the real block, built the way [Capitol Park](https://github.com/dills122/capitol-park-detroit) was built.
 
-Status: waiting for approval. Items marked **(my call)** are choices Claude made that nobody has weighed in on yet. The rest comes from the request, the research, or the first proposal.
+Status: approved 29 December 2026. Items marked **(my call)** are choices Claude made that nobody has weighed in on yet. The rest comes from the request, the research, or the first proposal.
 
 ## Why
 
