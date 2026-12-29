@@ -139,5 +139,46 @@ class Library(unittest.TestCase):
             self.assertFalse(inside(outline('library'), x, y), (x, y))
 
 
+class Around(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.mod, cls.pts = built('around')
+
+    def test_two_cars_to_a_train_and_it_is_in_the_picture(self):
+        from place import project
+        self.assertEqual(len(self.mod.TRAIN), 2)
+        (x0, y0, _), (x1, y1, _) = self.mod.TRAIN
+        self.assertTrue(12.5 < ((x0 - x1) ** 2 + (y0 - y1) ** 2) ** .5 < 14)
+        for x, y, _ in self.mod.TRAIN:
+            p = project('view', (x, y, 9.5))
+            self.assertTrue(p and .02 < p[0] < .98 and .02 < p[1] < .98, p)
+
+    def test_beam_is_high_enough_to_walk_under(self):
+        self.assertAlmostEqual(min(p[2] for p in self.pts['mover/beam']), 6.6, places=2)
+
+    def test_columns_stand_clear(self):
+        import numpy as np
+        import ground
+        from place import PLAN
+        self.assertGreater(len(self.mod.COLUMNS), 6)
+        one = lambda v: np.array([[float(v)]])
+        for x, y in self.mod.COLUMNS:
+            self.assertGreater(min(float(ground.poly_sdf(one(x), one(y), b['pts'])[0, 0]) for b in PLAN['buildings'] if not b['part']), 4, (x, y))
+            self.assertGreater(min(float(ground.seg(one(x), one(y), a, b)[0][0, 0]) for c in PLAN['crossings'] for a, b in zip(c, c[1:])), 2.2, (x, y))
+
+    def test_the_gym_is_full_of_machines(self):
+        from kit import inside
+        from place import outline
+        self.assertGreaterEqual(len(self.mod.MACHINES), 20)
+        for kind, x, y, z in self.mod.MACHINES:
+            self.assertTrue(inside(outline('ymca'), x, y), (kind, x, y))
+
+    def test_nothing_of_the_tower_hides_the_street(self):
+        from place import TERRACE
+        for name, pts in self.pts.items():
+            if 'tower' in name:
+                self.assertFalse([p for p in pts if p[1] > TERRACE[1] + .5 and p[2] > TERRACE[2] - 1.6 and p[0] > -6], name)
+
+
 if __name__ == '__main__':
     unittest.main(argv=sys.argv[:1])

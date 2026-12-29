@@ -81,6 +81,8 @@ def build(season):
         q.clear()
     for m in PLACES:
         M = Mesh(); importlib.import_module(m).make(M, season); M.build(K, collection(m)); print(m, round(time.time() - t0, 1), flush=True)
+    for o in bpy.data.objects:                          # the tower we stand on throws its shadow and shows in glass, but its corner is not in our way
+        o.visible_camera = not o.name.startswith('around/tower')
     M = Mesh(); M.obj = 'ground/plan'; M.poly('ground', [(ground.X0, ground.Y0), (ground.X1, ground.Y0), (ground.X1, ground.Y1), (ground.X0, ground.Y1)], 0, '#808080')
     M.obj = 'ground/beyond'; M.poly('paint', [(-9000, -9000), (9000, -9000), (9000, 9000), (-9000, 9000)], -.06, '#6e6a63')
     M.obj = 'ground/curbs'
