@@ -47,16 +47,16 @@ if(follow)time=bound(here())
 const panels=[$('book'),$('calendar'),$('daybook')]
 const inPanel=()=>panels.some(d=>d.open)
 let idleTimer,pinned=false
+const stage=$('stage')
+const chromeFocus=()=>document.activeElement?.matches('button:focus-visible,input:focus-visible,select:focus-visible')
 function showControls(){
   if(pinned)return
-  document.querySelector('header').inert=false
-  document.querySelector('footer').inert=false
   document.body.classList.remove('quiet')
   clearTimeout(idleTimer)
-  if(!paused&&!inPanel())idleTimer=setTimeout(()=>{
-    if(paused||inPanel()||document.activeElement?.matches('button:focus-visible,input:focus-visible,select:focus-visible'))return
+  if(!inPanel())idleTimer=setTimeout(()=>{
+    if(inPanel()||chromeFocus()||!$('mixer').hidden||document.querySelector('button:active,input:active'))return
     hide(true,false)
-  },5200)
+  },3400)
 }
 for(const dialog of panels)dialog.addEventListener('close',()=>{
   last=performance.now()
@@ -118,8 +118,6 @@ function hide(on,lock=true){
   if(on){
     $('mixer').hidden=true
     $('soundMenu').setAttribute('aria-expanded','false')
-    document.querySelector('header').inert=true
-    document.querySelector('footer').inert=true
     document.body.classList.add('quiet')
   }else showControls()
 }
@@ -127,18 +125,44 @@ function reveal(){
   hide(false)
 }
 window.addEventListener('pointermove',e=>{
-  if(e.pointerType==='mouse'&&!pinned&&!inPanel()){
-    if(document.body.classList.contains('quiet'))reveal()
-    else showControls()
-  }
+  if(e.pointerType!=='touch'&&!e.buttons)showControls()
 })
 document.addEventListener('focusin',e=>{
-  if(e.target.id==='restore')reveal()
-  else if(!inPanel()&&!pinned)showControls()
+  if(!inPanel()&&e.target.matches(':focus-visible'))reveal()
 })
-$('restore').onclick=()=>hide(false)
-$('focus').onclick=()=>hide(true)
-$('stage').onclick=e=>{if(e.target===sheet)hide(!document.body.classList.contains('quiet'))}
+document.addEventListener('pointerup',e=>{if(e.target!==stage)showControls()})
+document.addEventListener('fullscreenchange',reveal)
+$('fit').onclick=()=>{
+  const fitted=document.querySelector('main').classList.toggle('fit')
+  $('fit').setAttribute('aria-pressed',String(fitted))
+  $('fit').title=fitted?'Fill window (F)':'Show whole painting (F)'
+}
+
+// Move the crop across the original painting without changing its render buffer.
+let across=.17,down=.62,grab
+stage.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return
+  stage.setPointerCapture(e.pointerId)
+  const width=stage.clientWidth,height=stage.clientHeight
+  const scale=Math.max(width/sheet.width,height/sheet.height)
+  grab={x:e.clientX,y:e.clientY,across,down,dx:sheet.width*scale-width,dy:sheet.height*scale-height}
+}
+stage.onpointermove=e=>{
+  if(!grab||!e.isPrimary)return
+  const x=grab.x-e.clientX,y=grab.y-e.clientY
+  if(!grab.drag&&Math.hypot(x,y)<5)return
+  grab.drag=true
+  if($('fit').getAttribute('aria-pressed')==='true')return
+  if(grab.dx>1)across=clamp(grab.across+x/grab.dx,0,1)
+  if(grab.dy>1)down=clamp(grab.down+y/grab.dy,0,1)
+  stage.style.setProperty('--across',across*100+'%')
+  stage.style.setProperty('--down',down*100+'%')
+}
+stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=e=>{
+  if(!e.isPrimary||!grab)return
+  if(!grab.drag&&e.type==='pointerup')hide(!document.body.classList.contains('quiet'))
+  grab=null
+}
 $('prev').onclick=()=>seek(time-daySec)
 $('next').onclick=()=>seek(time+daySec)
 $('toggle').onclick=toggle
@@ -198,12 +222,12 @@ $('moment').onclick=()=>{
 $('leaveDay').onclick=()=>$('daybook').close()
 $('moreDates').onclick=()=>{$('daybook').close();$('year').click()}
 $('dayLive').onclick=()=>{$('daybook').close();$('now').click()}
+if(!document.fullscreenEnabled)$('expand').hidden=true
 $('expand').onclick=async()=>{
   try{
     if(document.fullscreenElement)await document.exitFullscreen()
     else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()
-    else hide(true)
-  }catch{hide(true)}
+  }catch{message('Fullscreen is unavailable in this browser.')}
 }
 document.addEventListener('keydown',e=>{
   if(inPanel()||e.metaKey||e.ctrlKey||e.altKey||e.target.matches('input,select'))return
@@ -211,6 +235,7 @@ document.addEventListener('keydown',e=>{
   if(e.key.toLowerCase()==='d'&&!tour){reveal();$('moment').click()}
   if(e.key.toLowerCase()==='n')$('now').click()
   if(e.key.toLowerCase()==='y'){reveal();$('year').click()}
+  if(e.key.toLowerCase()==='f'&&!e.repeat){reveal();$('fit').click()}
   if(e.key.toLowerCase()==='h')hide(!document.body.classList.contains('quiet'))
   if(e.key===' '&&!e.target.matches('button')){e.preventDefault();reveal();toggle()}
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){

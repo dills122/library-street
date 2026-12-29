@@ -77,7 +77,7 @@ function listenToStreet(){
       updateMix(true)
     }
     describe()
-    showPanel(wanted)
+    showPanel(false)
     if(wanted)activate()
     else quiet()
   }
