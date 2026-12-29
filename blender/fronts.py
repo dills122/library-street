@@ -113,6 +113,31 @@ def blind(M, F, u0, u1, z0, z1, w, col, no, on=None):
     on = ROOMS[int(no) - 1]['on'] if on is None else on; M.quad('glow', F.at(u0, z0, w), F.at(u1, z0, w), F.at(u1, z1, w), F.at(u0, z1, w), col, None, (no, .5 if on else -.5, 1.1))
 
 
+def store(M, F, u0, u1, z0, z1, w, seed, D, goods='bags', back='#cdb79a'):
+    """A shop inside: shelves with a line of light under each, bags or bottles on them, and somebody made of plaster in the window."""
+    P, b, wd = F.at, w - D, u1 - u0; no = number(M, F, (u0 + u1) / 2, 2., w, seed, True); aux = (.45, .85, no); k = (.45, .55, no)
+    R = lambda v, c, uv, a=k: M.add('room', v, [(0, 1, 2, 3)], c, uv, a)
+    R([P(u0, z0, b), P(u1, z0, b), P(u1, z1, b), P(u0, z1, b)], back, [(.6, .2), (.6, .2), (.6, 1), (.6, 1)]); R([P(u0, z0, b), P(u0, z0, w), P(u1, z0, w), P(u1, z0, b)], '#8d8174', [(.7, .7)] * 4)
+    R([P(u0, z1, w), P(u0, z1, b), P(u1, z1, b), P(u1, z1, w)], '#e6dccb', [(.6, .9)] * 4)
+    for u, e in ((u0, 1), (u1, -1)):
+        v = [P(u, z0, w), P(u, z0, b), P(u, z1, b), P(u, z1, w)]; R(v if e > 0 else v[::-1], '#c2ab8d', [(.5, .5)] * 4)
+    n = max(1, int(wd / 2.4))
+    for i in range(n):
+        a, e = u0 + wd * i / n + .15, u0 + wd * (i + 1) / n - .15
+        for q in range(4):
+            z = .75 + q * .62; M.box('room', F, a, e, z, z + .04, b + .02, b + .42, '#8a6a48', aux=aux); M.box('glow', F, a, e, z - .03, z, b + .36, b + .4, (1., .8, .55), 'bt', (no, 14., .3))
+            for j in range(int((e - a) / .16) if goods == 'bottles' else 0):
+                if rnd(seed, i, q, j) < .8:
+                    u = a + .1 + j * .16; h = .12 + .12 * rnd(seed, i, q, j, 'h'); M.box('room', F, u - .04, u + .04, z + .04, z + .04 + h, b + .2, b + .28, pick(['#e8dcc0', '#b98a4c', '#6a4a2a', '#dfe3df', '#8a5a34'], rnd(seed, i, q, j, 'c')), aux=aux)
+            for j in range(int((e - a) / .42) if goods == 'bags' else 0):
+                if rnd(seed, i, q, j) < .72:
+                    s = .09 + .07 * rnd(seed, i, q, j, 's'); u = a + .22 + j * .42; M.box('room', F, u - s, u + s, z + .04, z + .04 + s * 1.8, b + .12, b + .32, pick(['#6b1f22', '#22302a', '#c69a62', '#e3d8c4', '#2a2523', '#8a4a2c'], rnd(seed, i, q, j, 'c')), aux=aux)
+        u = (a + e) / 2 + (rnd(seed, i, 'm') - .5) * .8; M.ball('glow', P(u, z1 - .35, w - 1.6), .09, (1., .74, .46), 8, 5, (no, 30., .3))
+        if goods != 'bags':
+            continue
+        M.tube('room', P(u, .95, w - .75), P(u, 1.52, w - .75), .16, .21, pick(['#0f6a4c', '#b43a32', '#d8c9ad', '#26303c', '#c98fa0'], rnd(seed, i, 'd')), 8, aux=aux); M.tube('room', P(u, z0, w - .75), P(u, .95, w - .75), .12, .2, '#3a332c', 8, aux=aux); M.ball('room', P(u, 1.72, w - .75), (.09, .09, .13), '#e8dfd0', 8, 6, aux)
+
+
 def write(M, F, text, u, z, size, w, col, glow=0., day=.0, mat='glow', thick=.06, slant=0., squeeze=1.):
     """A sign: capitals as tall as `size`, centred on u, standing off the wall at w. glow is its strength at night."""
     c = bpy.data.curves.new('sign', 'FONT'); c.body, c.size, c.extrude, c.resolution_u, c.shear = text, 1., 0., 3, slant
@@ -346,6 +371,22 @@ def along(path, step):
 def stud(M, mat, F, u, z, w, r, col, h=None):
     """A bead: a small pyramid, which is all a bead is from across the street."""
     P = F.at; M.add(mat, [P(u - r, z, w), P(u, z - r, w), P(u + r, z, w), P(u, z + r, w), P(u, z, w + (h or r))], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], col)
+
+
+def pierced(M, mat, F, u0, u1, z0, z1, holes, w0, w1, col):
+    """A wall with openings, all in one row: holes are (left, right, bottom, top)."""
+    u = u0
+    for a, b, c, d in sorted(holes):
+        M.box(mat, F, u, a, z0, z1, w0, w1, col, 'bd'); M.box(mat, F, a, b, z0, c, w0, w1, col, 'bs'); M.box(mat, F, a, b, d, z1, w0, w1, col, 'bs'); u = b
+    M.box(mat, F, u, u1, z0, z1, w0, w1, col, 'bd')
+
+
+def inset(pts, d):
+    """An anticlockwise outline pulled in by d."""
+    p, out = ccw(pts), []
+    for i in range(len(p)):
+        a, b = wall(p[i - 1], p[i])[0].n, wall(p[i], p[(i + 1) % len(p)])[0].n; k = 1 + a[0] * b[0] + a[1] * b[1]; out.append((p[i][0] - (a[0] + b[0]) / k * d, p[i][1] - (a[1] + b[1]) / k * d))
+    return out
 
 
 def ring(M, mat, F, c, sp, r, rise, r2, rise2, w0, w1, col, K=14):

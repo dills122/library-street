@@ -134,7 +134,7 @@ def make(ground=None):
     col = n.tone(tint, weather(n, .55)); col, k = snowed(n, col)
     M['paint'] = n.done(n.surf(Base_Color=col, Roughness=.68, Specular_IOR_Level=.35, Normal=n.bump(n.noise(n.pos(), 5., 3), .12, .01)))
     # iron, lamp posts, window frames
-    n = N('iron'); col, k = snowed(n, n.tone(n.attr('tint'), n.ramp(n.noise(n.pos(), 3., 4), .3, .7, .75, 1.2)))
+    n = N('iron'); col, k = snowed(n, n.tone(n.attr('tint'), n.ramp(n.noise(n.pos(), 3., 4), .3, .7, .9, 1.08)))
     M['iron'] = n.done(n.surf(Base_Color=col, Roughness=.42, Specular_IOR_Level=.6, Metallic=.25))
     # cloth: awnings, umbrellas, banners, clothes
     n = N('cloth', 'NONE'); tint = n.attr('tint'); col, k = snowed(n, tint); room = n.node('SeparateXYZ', {0: n.attr('aux', 'Vector')}).outputs[0]

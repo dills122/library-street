@@ -25,7 +25,7 @@ CAMS = {        # stand, look at, width of view in degrees, vertical shift
     'view': (TERRACE, (18.5, 82, 17.5), 80, 0),
     'king': (TERRACE, (-20, 87, 14.5), 21, 0), 'vicente': (TERRACE, (8.5, 71.5, 5.2), 10.5, 0), 'shops': (TERRACE, (43, 50, 7), 31, 0), 'lawn': (TERRACE, (3.5, 42, 3), 21, 0),
     'kingnear': (TERRACE, (-20, 87, 7), 6, 0), 'mootz': (TERRACE, (34.5, 54.5, 4), 9, 0), 'greens': (TERRACE, (60, 40.5, 5), 10, 0), 'ymca': (TERRACE, (-50, 118, 11), 14, 0),
-    'left': (TERRACE, (-45, 60, 20), 30, 0), 'library': (TERRACE, (26, 16, 11), 44, 0), 'down': ((10, 60, 230), (10, 60.01, 0), 52, 0)}
+    'deck': (TERRACE, (72, 52, 27), 26, 0), 'left': (TERRACE, (-45, 60, 20), 30, 0), 'library': (TERRACE, (26, 16, 11), 44, 0), 'down': ((10, 60, 230), (10, 60.01, 0), 52, 0)}
 
 
 def outline(name):

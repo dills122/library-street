@@ -1,7 +1,7 @@
 """1274, 1260 and 1250 Library Street: the corner by Grand River, and Vicente's at the end of it."""
 import math
 
-from fronts import SMALL, SPILL, along, arch, blank, blind, edges, lines, number, office, panel, ring, room, roof, small_window, stud, sweep, window, write
+from fronts import SMALL, SPILL, along, arch, blank, blind, edges, lines, number, office, panel, ring, room, roof, store, stud, sweep, window, write
 from kit import Frame, lin, pick, rnd, shade
 from place import GRAND, HEIGHT, LIBRARY_ST, front, outline
 
@@ -208,7 +208,7 @@ def lower(M, F, w, n, B, lib, lit):
                 entrance(M, F, d0, d1, sd)
             for x0, x1 in (((u0, d0), (d1, u1)) if door else ((u0, u1),)):
                 window(M, F, x0, x1, .2, 3.04, -.3, g, max(1, round((x1 - x0) / 1.15)), None, f'{sd}{j}{x0:.0f}', False)
-        boutique(M, F, a if i or not lib else a - .7, b, .12, 4.4, -.55, sd, 3.4 if lib else 3.)
+        store(M, F, a if i or not lib else a - .7, b, .12, 4.4, -.55, sd, 3.4 if lib else 3.)
         x, y, z = F.at(c, 2.6, .5); SPILL.append((x, y, z, F.n[0], F.n[1], (b - a) * .7, 1.))
         if lib and i == 0:
             write(M, F, 'GUCCI', c + 1.55, 3.55, .5, -.05, '#c9a27e', .9, .0)
@@ -249,27 +249,6 @@ def globe(M, F, u, z):
     """A pale glass globe on an iron arm."""
     M.box('iron', F, u - .1, u + .1, z - .75, z - .35, 0, .08, '#7d8c86', 'b'); M.tube('iron', F.at(u, z - .55, .06), F.at(u, z - .42, .42), .035, .035, '#7d8c86', 6); M.tube('iron', F.at(u, z - .46, .42), F.at(u, z - .2, .42), .05, .13, '#7d8c86', 8)
     M.ball('glow', F.at(u, z + .02, .42), (.21, .21, .25), (1., .9, .74), 12, 8, (0, 9., .25)); x, y, q = F.at(u, z + .1, .75); SMALL.append((x, y, q, 2.2, (1., .82, .6)))
-
-
-def boutique(M, F, u0, u1, z0, z1, w, seed, D):
-    """Shelves with a line of light under each, a few bags, clothes on a rail, two mannequins."""
-    P, b, wd = F.at, w - D, u1 - u0; no = number(M, F, (u0 + u1) / 2, 2., w, seed, True); aux = (.45, .85, no); k = (.45, .55, no)
-    R = lambda v, c, uv, a=k: M.add('room', v, [(0, 1, 2, 3)], c, uv, a)
-    R([P(u0, z0, b), P(u1, z0, b), P(u1, z1, b), P(u0, z1, b)], '#cdb79a', [(.6, .2), (.6, .2), (.6, 1), (.6, 1)]); R([P(u0, z0, b), P(u0, z0, w), P(u1, z0, w), P(u1, z0, b)], '#8d8174', [(.7, .7)] * 4)
-    R([P(u0, z1, w), P(u0, z1, b), P(u1, z1, b), P(u1, z1, w)], '#e6dccb', [(.6, .9)] * 4)
-    for u, e in ((u0, 1), (u1, -1)):
-        v = [P(u, z0, w), P(u, z0, b), P(u, z1, b), P(u, z1, w)]; R(v if e > 0 else v[::-1], '#c2ab8d', [(.5, .5)] * 4)
-    n = max(1, int(wd / 2.4))
-    for i in range(n):
-        a, e = u0 + wd * i / n + .15, u0 + wd * (i + 1) / n - .15
-        for q in range(4):
-            z = .75 + q * .62; M.box('room', F, a, e, z, z + .04, b + .02, b + .42, '#8a6a48', aux=aux); M.box('glow', F, a, e, z - .03, z, b + .36, b + .4, (1., .8, .55), 'bt', (no, 14., .3))
-            for j in range(int((e - a) / .42)):
-                if rnd(seed, i, q, j) < .72:
-                    s = .09 + .07 * rnd(seed, i, q, j, 's'); u = a + .22 + j * .42; M.box('room', F, u - s, u + s, z + .04, z + .04 + s * 1.8, b + .12, b + .32, pick(['#6b1f22', '#22302a', '#c69a62', '#e3d8c4', '#2a2523', '#8a4a2c'], rnd(seed, i, q, j, 'c')), aux=aux)
-        u = (a + e) / 2 + (rnd(seed, i, 'm') - .5) * .8                          # somebody made of plaster
-        M.tube('room', P(u, .95, w - .75), P(u, 1.52, w - .75), .16, .21, pick(['#0f6a4c', '#b43a32', '#d8c9ad', '#26303c', '#c98fa0'], rnd(seed, i, 'd')), 8, aux=aux); M.tube('room', P(u, z0, w - .75), P(u, .95, w - .75), .12, .2, '#3a332c', 8, aux=aux); M.ball('room', P(u, 1.72, w - .75), (.09, .09, .13), '#e8dfd0', 8, 6, aux)
-        M.ball('glow', P(u, z1 - .35, w - 1.6), .09, WARM, 8, 5, (no, 30., .3))
 
 
 # ---------------------------------------------------------------- 1260: pale tan, plain and square

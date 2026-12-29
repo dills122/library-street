@@ -82,7 +82,7 @@ def build(season):
     for m in PLACES:
         M = Mesh(); importlib.import_module(m).make(M, season); M.build(K, collection(m)); print(m, round(time.time() - t0, 1), flush=True)
     M = Mesh(); M.obj = 'ground/plan'; M.poly('ground', [(ground.X0, ground.Y0), (ground.X1, ground.Y0), (ground.X1, ground.Y1), (ground.X0, ground.Y1)], 0, '#808080')
-    M.obj = 'ground/beyond'; M.poly('roof', [(-9000, -9000), (9000, -9000), (9000, 9000), (-9000, 9000)], -.06, '#6e6a63')
+    M.obj = 'ground/beyond'; M.poly('paint', [(-9000, -9000), (9000, -9000), (9000, 9000), (-9000, 9000)], -.06, '#6e6a63')
     M.obj = 'ground/curbs'
     from kit import wall
     for a, b in ground.curbs():
@@ -132,7 +132,7 @@ def setup(look, cam, res, samples, out, noise=.02):
             if n.label.startswith('knob:') and n.label[5:] in s:
                 n.outputs[0].default_value = s[n.label[5:]]
             elif n.label == 'knob:roomday':
-                n.outputs[0].default_value = .5 if k < .5 else .04
+                n.outputs[0].default_value = 1.8 if k < .5 else .04
     done = set()
     for o in list(bpy.data.collections['lights'].objects) + [q for q in bpy.data.collections['traffic'].objects if q.type == 'LIGHT']:
         o.hide_render = k < .05

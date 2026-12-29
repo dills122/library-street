@@ -55,5 +55,38 @@ class Corner(unittest.TestCase):
             self.assertTrue(0 < u < l and 1.2 < w < 4.5, (u, w))
 
 
+class Garage(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.mod, cls.pts = built('garage')
+
+    def test_shops_in_order(self):
+        self.assertEqual(self.mod.SHOPS, [('Le Labo', 2, 14), ('Mootz', 14.6, 29), ('patio', 29.4, 38), ('yoga', 38, 48), ('7 Greens', 48, 56), ('corner shop', 56, 60)])
+        self.assertEqual(self.mod.STAIR, (60, 67.6))
+
+    def test_every_shop_has_its_sign(self):
+        for name, u0, u1 in self.mod.SHOPS:
+            if name != 'patio':
+                self.assertTrue(self.mod.SIGNS.get(name), name)
+                for text, a, b in self.mod.SIGNS[name]:
+                    self.assertTrue(u0 - .1 <= a < b <= u1 + .1, (name, text, a, b))         # and no sign runs over into the shop next door
+
+    def test_deck_is_where_the_real_one_is(self):
+        self.assertAlmostEqual(self.mod.DECK, 33.2, 1)
+        self.assertTrue(any(abs(p[2] - 33.2) < .05 for p in self.pts['garage/deck']))
+
+    def test_parked_cars_stand_on_a_floor_inside(self):
+        from kit import inside
+        from place import outline
+        p = outline('garage')
+        self.assertGreater(len(self.mod.CARS), 60)
+        for x, y, z, a in self.mod.CARS:
+            self.assertTrue(inside(p, x, y), (x, y))
+            self.assertLess(abs((z - 5) / self.mod.FLOOR - round((z - 5) / self.mod.FLOOR)), .01)
+
+    def test_patio_umbrellas(self):
+        self.assertEqual(len(self.mod.UMBRELLAS), 4)
+
+
 if __name__ == '__main__':
     unittest.main(argv=sys.argv[:1])
