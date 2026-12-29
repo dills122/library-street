@@ -248,14 +248,14 @@ def put(Q, x, y, d, at, **w):
 
 
 def table(M, Q, x, y, a, who, n=2, top='#d9d2c4', chair='#7e1f1a', food=None):
-    """A small round table with n chairs. food: 'pizza' or a plate color."""
+    """A small round table with n chairs. food: 'pizza' or a plate color. What they ordered comes and goes with them."""
     r = .4; POSTS.append((x, y, .2)); M.tube('iron', (x, y, 0), (x, y, .72), .035, .035, '#2a2a2a', 6); M.tube('paint', (x, y, .72), (x, y, .75), r, r, top, 18); M.tube('iron', (x, y, 0), (x, y, .04), .22, .2, '#2a2a2a', 10)
     if who and not COLD:
-        M.tube('glow', (x, y, .75), (x, y, .86), .035, .04, (1., .62, .25), 7, True, (0, 16., .05))
+        Q.tube('glow', (x, y, .75), (x, y, .86), .035, .04, (1., .62, .25), 7, True, (0, 16., .05))
         if food == 'pizza':
-            M.tube('paint', (x + .02, y - .12, .752), (x + .02, y - .12, .762), .2, .2, '#c9cccd', 18); M.tube('paint', (x + .02, y - .12, .762), (x + .02, y - .12, .778), .185, .175, '#d9a04a', 18); M.tube('paint', (x + .02, y - .12, .778), (x + .02, y - .12, .781), .155, .155, '#c4472a', 16)
+            Q.tube('paint', (x + .02, y - .12, .752), (x + .02, y - .12, .762), .2, .2, '#c9cccd', 18); Q.tube('paint', (x + .02, y - .12, .762), (x + .02, y - .12, .778), .185, .175, '#d9a04a', 18); Q.tube('paint', (x + .02, y - .12, .778), (x + .02, y - .12, .781), .155, .155, '#c4472a', 16)
             for q in range(5):
-                M.tube('paint', (x + .02 + math.cos(q * 1.26) * .09, y - .12 + math.sin(q * 1.26) * .09, .78), (x + .02 + math.cos(q * 1.26) * .09, y - .12 + math.sin(q * 1.26) * .09, .785), .032, .032, '#f1e6cc', 8)
+                Q.tube('paint', (x + .02 + math.cos(q * 1.26) * .09, y - .12 + math.sin(q * 1.26) * .09, .78), (x + .02 + math.cos(q * 1.26) * .09, y - .12 + math.sin(q * 1.26) * .09, .785), .032, .032, '#f1e6cc', 8)
     for i in range(n):
         t = a + i * 2 * math.pi / n; cx, cy = x + math.cos(t) * (r + .36), y + math.sin(t) * (r + .36); F = stand(cx, cy, t + math.pi)
         M.box('iron', F, -.21, .21, .43, .46, -.21, .21, chair); M.box('iron', F, -.21, .21, .6, .88, -.235, -.205, chair)
@@ -264,9 +264,9 @@ def table(M, Q, x, y, a, who, n=2, top='#d9d2c4', chair='#7e1f1a', food=None):
                 M.tube('iron', F.at(u, 0, q), F.at(u, .44 if q > 0 else .88, q * (1 if q > 0 else 1.15)), .014, .014, chair, 5, False)
         w = who[i] if i < len(who) and not COLD else None
         if w:
-            put(Q, cx, cy, t + math.pi, 'table', sit=1, **w); g = F.at(.1, .75, .5); M.tube('carglass', g, (g[0], g[1], g[2] + .13), .025, .035, (0, 0, 0), 7)
+            put(Q, cx, cy, t + math.pi, 'table', sit=1, **w); SEATS[-1].update(table=(round(x, 2), round(y, 2)), food=food or '#efeade'); g = F.at(.1, .75, .5); Q.tube('carglass', g, (g[0], g[1], g[2] + .13), .025, .035, (0, 0, 0), 7)
             if food != 'pizza':
-                g = F.at(-.1, .755, .48); M.tube('paint', g, (g[0], g[1], g[2] + .015), .1, .115, food or '#efeade', 12); M.ball('paint', (g[0], g[1], g[2] + .02), (.06, .06, .025), pick(['#d99a3a', '#7a9a45', '#c4472a'], rnd(cx)), 7, 4)
+                g = F.at(-.1, .755, .48); Q.tube('paint', g, (g[0], g[1], g[2] + .015), .1, .115, food or '#efeade', 12); Q.ball('paint', (g[0], g[1], g[2] + .02), (.06, .06, .025), pick(['#d99a3a', '#7a9a45', '#c4472a'], rnd(cx)), 7, 4)
 
 
 def make(M, season):

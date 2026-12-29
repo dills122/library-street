@@ -72,6 +72,14 @@ class Apart(unittest.TestCase):
         self.assertTrue(12 < np.ptp(v[:, 0]) < 13.2 and 2.2 < np.ptp(v[:, 1]) < 3.2, np.ptp(v, axis=0))
         self.assertLess(abs(v[:, 0].max() + v[:, 0].min()), .2)
 
+    def test_what_is_on_a_table_goes_with_the_people_who_ordered_it(self):
+        import street
+        M = fresh(); Q = street.make(M, 'summer'); at = [s for s in street.SEATS if s['at'] == 'table']
+        self.assertTrue(all(math.dist(s['table'], (s['x'], s['y'])) < 1 and s['food'] for s in at)); self.assertEqual({s['food'] for s in at if s['food'] == 'pizza'}, {'pizza'})
+        self.assertFalse([k for k in M.g if k[0].startswith('street/patio') and k[1] in ('glow', 'carglass')])      # candles and glasses
+        top = lambda m: max((p[2] for k, d in m.g.items() if k[1] == 'paint' for p in d['v'] if any(math.dist(p[:2], s['table']) < .38 for s in at)), default=0)
+        self.assertLess(top(M), .751); self.assertGreater(top(Q), .76)
+
     def test_signals_say_where_their_lamps_are_and_which_street_they_stop(self):
         import street
         street.make(fresh(), 'summer')
