@@ -32,8 +32,9 @@ def save(name, data):
 
 
 def light(part, samples=160, z=1.15):
+    samples = int(samples)
     import parts, scene
-    scene.setup('empty-noon', 'view', '64x36', 1, f'{tempfile.gettempdir()}/light-{part}'); parts.state(part); sc = bpy.context.scene; s = .03; V, F, U = [], [], []
+    bpy.context.scene.world = bpy.data.worlds['sky']; scene.setup('empty-noon', 'view', '64x36', 1, f'{tempfile.gettempdir()}/light-{part}'); parts.state(part); sc = bpy.context.scene; s = .03; V, F, U = [], [], []
     for d, n in enumerate(DIRS):
         t = (0, 1, 0) if n[0] else (1, 0, 0); b = (n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0])
         for j in range(NY):
@@ -52,7 +53,7 @@ def light(part, samples=160, z=1.15):
     for _ in range(6):
         w = np.pad((~bad).astype(np.float32), 1); s_ = sum(np.pad(np.where(bad[None, ..., None], 0, a), ((0, 0), (1, 1), (1, 1), (0, 0)))[:, 1 + dy:1 + dy + NY, 1 + dx:1 + dx + NX] for dy in (-1, 0, 1) for dx in (-1, 0, 1)); k = sum(w[1 + dy:1 + dy + NY, 1 + dx:1 + dx + NX] for dy in (-1, 0, 1) for dx in (-1, 0, 1))
         a = np.where((bad & (k > 0))[None, ..., None], s_ / np.maximum(k, 1)[None, ..., None], a); bad &= k == 0
-    save(f'light-{part}.bin', a.astype(np.float16).tobytes()); save('light.json', dict(x0=X0, y0=Y0, nx=NX, ny=NY)); print('light', part, round(time.time() - t0, 1), 's; mean by side', a.mean((1, 2, 3)).round(4))
+    save(f'light-{part}.bin', a.astype(np.float16).tobytes()); save('light.json', dict(x0=X0, y0=Y0, nx=NX, ny=NY)); bpy.data.objects.remove(o); print('light', part, round(time.time() - t0, 1), 's; mean by side', a.mean((1, 2, 3)).round(4), flush=True)
 
 
 # ---------------------------------------------------------------- where people can walk
