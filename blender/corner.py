@@ -5,7 +5,7 @@ from fronts import SMALL, SPILL, along, arch, blank, blind, edges, lines, number
 from kit import Frame, pick, rnd, shade
 from place import GRAND, HEIGHT, LIBRARY_ST, front, outline
 
-WHITE, GREEN = '#e8e4db', '#0b6b47'
+WHITE, GREEN = '#e8e4db', '#0a583b'
 WARM, NEON = (1., .74, .46), (1., .12, .1)
 FACTS, UMBRELLAS, POTS = {}, [], []
 
