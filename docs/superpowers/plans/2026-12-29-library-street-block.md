@@ -36,7 +36,7 @@
 |---|---|
 | `kit.py` | Shapes, colors, fixed random numbers. Copied unchanged |
 | `mats.py` | Surfaces. Copied, plus `mirror` and `copper` |
-| `map.py`, `map/plan.json`, `map/far.json` | Fetches OpenStreetMap and keeps what we use |
+| `osm.py`, `map/plan.json`, `map/far.json` | Fetches OpenStreetMap and keeps what we use |
 | `place.py` | Where things are: outlines, fronts, viewpoints, sun, what must be visible |
 | `ground.py` | Draws streets, curbs, paving and markings as a picture |
 | `fronts.py` | Windows, rooms, arches, moldings, shopfronts, roofs, letters. From Capitol Park's `buildings.py` |
@@ -57,10 +57,10 @@ Commands below write `PY` for either `blender -b --factory-startup --python-exit
 
 ### Task 1: The map and the place
 
-**Files:** Create `kit.py` (copy), `map.py`, `map/plan.json`, `map/far.json`, `place.py`, `tests/test_place.py`; modify `.gitignore`.
+**Files:** Create `kit.py` (copy), `osm.py`, `map/plan.json`, `map/far.json`, `place.py`, `tests/test_place.py`; modify `.gitignore`.
 
 **Interfaces:**
-- Produces: `map.convert(osm: list[dict]) -> tuple[dict, list]`; `plan` has `buildings`, `roads`, `greens`, `trees`, `rails`, `crossings`, every point as `[x, y]`.
+- Produces: `osm.convert(osm: list[dict]) -> tuple[dict, list]`; `plan` has `buildings`, `roads`, `greens`, `trees`, `rails`, `crossings`, every point as `[x, y]`.
 - Produces in `place.py`: `PLAN`, `FAR`; `outline(name) -> list[(x, y)]` for `'1274' '1260' '1250' 'garage' 'library' 'ymca' 'hudsons' 'queens'`; `front(name, facing) -> (Frame, length)` with `LIBRARY_ST = (-.5, -.866)` and `GRAND = (-.866, .5)`; `CAMS: dict[str, (stand, look, degrees, shift)]` with keys `view king vicente shops lawn down`; `project(cam, point) -> (x, y)`, 0 to 1 from the top left; `sun(when) -> (bearing, height)`; `MUST_SEE: list[(name, object prefix, points)]`.
 
 - [ ] **Step 1: Failing tests**
@@ -75,11 +75,11 @@ def test_everything_named_is_in_the_picture():
 def test_sun_over_detroit():
     b, h = sun('2026-06-21T13:32:00-04:00'); assert abs(b - 180) < 2 and abs(h - 71.1) < .5
 def test_fetch_stops_when_a_named_building_is_gone():
-    with self.assertRaisesRegex(SystemExit, '1274'): map.convert([])
+    with self.assertRaisesRegex(SystemExit, '1274'): osm.convert([])
 ```
 
 - [ ] **Step 2:** Run them. Expected: they fail, `No module named 'place'`.
-- [ ] **Step 3:** Write `map.py`: fetches two boxes from `api.openstreetmap.org/api/0.6/map.json`, south (-83.0510,42.3310,-83.0430,42.3370) and north (-83.0580,42.3370,-83.0420,42.3460), converts to local meters, rounds to .01, and exits naming the building if any of 469336101 (1274), 469336098 (1260), 249261813 (garage), 69349712 (YMCA), 1105871813 (Hudson's block), 69349725 (Queens) is missing. Buildings within 260 m go to `plan`, the rest to `far`.
+- [ ] **Step 3:** Write `osm.py`: fetches two boxes from `api.openstreetmap.org/api/0.6/map.json`, south (-83.0510,42.3310,-83.0430,42.3370) and north (-83.0580,42.3370,-83.0420,42.3460), converts to local meters, rounds to .01, and exits naming the building if any of 469336101 (1274), 469336098 (1260), 249261813 (garage), 69349712 (YMCA), 1105871813 (Hudson's block), 69349725 (Queens) is missing. Buildings within 260 m go to `plan`, the rest to `far`.
 - [ ] **Step 4:** Write `place.py`. 1250 and the library are not drawn separately in OpenStreetMap; their outlines are 1250 `(16,102.7) (.7,75.6) (14.9,67.7) (30.2,94.5)` and the library's 17-point outline from the lawn around it.
 - [ ] **Step 5:** Run the tests. Expected: OK. Commit.
 
