@@ -25,10 +25,29 @@ SIGNS = []          # every lit sign: its text and the four corners of its lette
 ROOMS, NUMBER = [], {}      # every room behind a window, for the live painting; and which number each one has
 
 
-def number(M, F, u, z, w, seed, shop):
+def forget():
+    """Start a new scene: no lights, signs or rooms yet."""
+    for q in (SPILL, SMALL, SIGNS, ROOMS, NUMBER):
+        q.clear()
+
+
+def number(M, F, u, z, w, seed, shop, **more):
     if seed not in NUMBER:
-        ROOMS.append(dict(at=[round(float(q), 1) for q in F.at(u, z, w)], where=M.obj.split('/')[-1], shop=bool(shop), seed=seed)); NUMBER[seed] = len(ROOMS)
+        ROOMS.append(dict(at=[round(float(q), 1) for q in F.at(u, z, w)], where=M.obj.split('/')[-1], shop=bool(shop), seed=seed, **more)); NUMBER[seed] = len(ROOMS)
     return float(NUMBER[seed])
+
+
+def sign_number(M, F, u, z, w, text):
+    """A lit sign is numbered like a room, so the live painting can switch it off when its place closes."""
+    n = 0
+    while f'{M.obj}-{text}-{n}' in NUMBER:
+        n += 1
+    return number(M, F, u, z, w, f'{M.obj}-{text}-{n}', False, kind='sign', text=text, on=True)
+
+
+def claim(M, F, u, z, w):
+    """Every bulb of this place that has no number yet goes dark with the place."""
+    d = M.g[M.obj, 'glow']; no = sign_number(M, F, u, z, w, 'bulbs'); d['a'] = [a if a[0] > .5 else (no, *a[1:]) for a in d['a']]
 
 
 def room(M, F, u0, u1, z0, z1, w, seed, shop=False, always=None, kind='home'):
@@ -145,12 +164,12 @@ def write(M, F, text, u, z, size, w, col, glow=0., day=.0, mat='glow', thick=.06
     o = bpy.data.objects.new('sign', c); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update()
     e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = e.to_mesh(); c2 = bpy.data.curves.new('H', 'FONT'); c2.body = 'H'; o2 = bpy.data.objects.new('H', c2); bpy.context.scene.collection.objects.link(o2); bpy.context.view_layer.update()
     k = size / o2.dimensions.y; V = [(v.co.x, v.co.y) for v in me.vertices]; mid = (min(v[0] for v in V) + max(v[0] for v in V)) / 2; at = lambda v, q: F.at(u + (v[0] - mid) * k * squeeze, z + v[1] * k, q)
-    faces, aux = [tuple(f.vertices) for f in me.polygons], (0, glow, day); n = {}
+    faces, no = [tuple(f.vertices) for f in me.polygons], sign_number(M, F, u, z + size / 2, w + thick, text) if mat == 'glow' and glow >= .5 else 0.; aux = (no, glow, day); n = {}
     for f in faces:                                     # the outer edges are the ones only one face uses
         for i in range(len(f)):
             a, b = f[i], f[(i + 1) % len(f)]; n[(a, b)] = n.get((a, b), 0) + 1
     M.add(mat, [at(v, w + thick) for v in V], faces, col, aux=aux); side = [(a, b) for a, b in n if (b, a) not in n]; m = len(V)
-    M.add(mat, [at(v, w) for v in V] + [at(v, w + thick) for v in V], [(a, b, b + m, a + m) for a, b in side], shade(col, .7), aux=(0, glow * .4, day))
+    M.add(mat, [at(v, w) for v in V] + [at(v, w + thick) for v in V], [(a, b, b + m, a + m) for a, b in side], shade(col, .7), aux=(no, glow * .4, day))
     e.to_mesh_clear(); wide = (max(v[0] for v in V) - min(v[0] for v in V)) * k * squeeze
     if mat == 'glow' and glow >= .5:
         SIGNS.append(dict(text=text, where=M.obj, color=[round(float(q), 3) for q in lin(col)], at=[[round(float(q), 2) for q in F.at(u + a * wide / 2, z + b * size, w + thick)] for a, b in ((-1, 0), (1, 0), (1, 1), (-1, 1))]))

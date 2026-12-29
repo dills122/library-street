@@ -1,7 +1,7 @@
 """The Z: a garage folded like cut paper, the shops under it, its glass stair and its painted roof."""
 import math
 
-from fronts import SMALL, SPILL, blank, edges, inset, pierced, room, store, window, write
+from fronts import SMALL, SPILL, blank, claim, edges, inset, pierced, room, store, window, write
 from kit import Frame, inside, pick, rnd, shade
 from place import LIBRARY_ST, front, outline
 
@@ -278,7 +278,7 @@ def mootz(M, F):
     M.box('matte', F, c0, c1, .1, .98, out - .1, out - .02, '#6b4a30'); M.box('matte', F, c0, c0 + .08, .1, .98, 1.6, out, '#6b4a30')
     for i in range(24):
         M.box('matte', F, c0 + i * .44, c0 + i * .44 + .02, .1, .98, out - .02, out - .012, '#3f2a1a', 'b')
-    TABLES.extend((*F.at(20. + i * 1.95, 0, 2.6)[:2], 'mootz') for i in range(5))
+    TABLES.extend((*F.at(20. + i * 1.95, 0, 2.6)[:2], 'mootz') for i in range(5)); claim(M, F, 22., 4.5, 1.)
 
 
 def patio(M, F):

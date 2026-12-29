@@ -4,7 +4,7 @@
   blender -b build/summer.blend -P scene.py -- render dusk view 1920x1080 64 build/dusk-view
   python3 scene.py -- render ...        the same, where Python has the bpy package
 
-A clock time after the look tries another hour (noon@10:45). empty- before it leaves out people and moving cars.
+A clock time after the look tries another hour (noon@10:45). empty- before it leaves out people, moving cars and the train.
 """
 import importlib
 import json
@@ -23,6 +23,7 @@ import mats
 from kit import Mesh, instance
 from place import CAMS, sun
 
+LIVING = ('people', 'traffic', 'train')                      # collections the live painting draws itself; empty- looks leave them out
 PLACES = [m for m in ('city', 'corner', 'garage', 'library', 'around') if os.path.exists(f'{HERE}/{m}.py')]
 LOOKS = {   # when, sunlight, sky, cloud cover, night lights, how many far windows lit, wet streets, snow
     'noon': dict(season='summer', when='2026-06-20T16:20:00-04:00', sun=36., sky=1., cloud=.42, night=0., farlit=0., wet=0.),
@@ -34,6 +35,22 @@ LOOKS = {   # when, sunlight, sky, cloud cover, night lights, how many far windo
 def collection(name):
     c = bpy.data.collections.new(name); bpy.context.scene.collection.children.link(c)
     return c
+
+
+def apart(c, name, to):
+    """Move what is called name from one collection into another of its own."""
+    d = collection(to)
+    for o in [o for o in c.objects if o.name.startswith(name)]:
+        c.objects.unlink(o); d.objects.link(o)
+
+
+def empties(on):
+    """Leave out everything that moves, and the lamps of the traffic signals, or put it back."""
+    for n in LIVING:
+        bpy.data.collections[n].hide_render = on
+    for o in bpy.data.objects:
+        if o.name.startswith('street/signals.glow'):
+            o.hide_render = on
 
 
 def sky():
@@ -86,9 +103,7 @@ def build(season):
     pictures = ground_pictures(f'{HERE}/build'); t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; root = sc.collection
     im, ro = (bpy.data.images.load(p) for p in pictures); ro.colorspace_settings.name = 'Non-Color'
     mats.KNOBS.clear(); K = mats.make(dict(col=im, rough=ro, rect=(ground.X0, ground.Y0, ground.X1 - ground.X0, ground.Y1 - ground.Y0)))
-    import fronts
-    for q in (fronts.SPILL, fronts.SMALL, fronts.SIGNS, fronts.ROOMS, fronts.NUMBER):
-        q.clear()
+    import fronts; fronts.forget()
     for m in PLACES:
         M = Mesh(); importlib.import_module(m).make(M, season); M.build(K, collection(m)); print(m, round(time.time() - t0, 1), flush=True)
     for o in bpy.data.objects:                          # the tower we stand on throws its shadow and shows in glass, but its corner is not in our way
@@ -103,13 +118,15 @@ def build(season):
     if os.path.exists(f'{HERE}/street.py'):
         street = importlib.import_module('street'); street.dress(K, season, collection, instance)
     print('street', round(time.time() - t0, 1), flush=True)
-    for n in ('people', 'traffic'):
+    if 'around' in bpy.data.collections:
+        apart(bpy.data.collections['around'], 'mover/train', 'train')
+    for n in LIVING:
         if n not in bpy.data.collections:
             collection(n)
     lights(street, fronts); sky()
     S = bpy.data.lights.new('sun', 'SUN'); S.angle = math.radians(.6); root.objects.link(bpy.data.objects.new('sun', S))
     c = bpy.data.cameras.new('camera'); c.clip_end = 6000; c.clip_start = .3; ob = bpy.data.objects.new('camera', c); root.objects.link(ob); sc.camera = ob
-    json.dump(dict(rooms=fronts.ROOMS, signs=fronts.SIGNS, lamps=getattr(street, 'LAMPS', []), seats=getattr(street, 'SEATS', [])), open(f'{HERE}/build/{season}-place.json', 'w'))
+    json.dump(dict(rooms=fronts.ROOMS, signs=fronts.SIGNS, lamps=getattr(street, 'LAMPS', []), seats=getattr(street, 'SEATS', []), signals=getattr(street, 'SIGNALS', []), posts=getattr(street, 'POSTS', []), trees=street.trees() if street else []), open(f'{HERE}/build/{season}-place.json', 'w'))
     K['leaf'].pass_index = 1
     for name, nodes in mats.KNOBS.items():              # so a saved scene can still be turned from day to night
         for q in nodes:
@@ -139,8 +156,7 @@ def knobs(look):
 
 def setup(look, cam, res, samples, out, noise=.02):
     sc = bpy.context.scene; empty = look.startswith('empty-'); look = look.removeprefix('empty-')
-    for n in ('people', 'traffic'):
-        bpy.data.collections[n].hide_render = empty
+    empties(empty)
     res, _, part = str(res).partition('/'); look, _, clock = look.partition('@'); s = knobs(look)
     if clock:
         s['when'] = s['when'][:11] + clock + s['when'][16:]

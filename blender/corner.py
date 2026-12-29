@@ -1,7 +1,7 @@
 """1274, 1260 and 1250 Library Street: the corner by Grand River, and Vicente's at the end of it."""
 import math
 
-from fronts import SMALL, SPILL, along, arch, blank, blind, edges, lines, number, office, panel, ring, room, roof, store, stud, sweep, window, write
+from fronts import SMALL, SPILL, along, arch, blank, blind, claim, edges, lines, number, office, panel, ring, room, roof, store, stud, sweep, window, write
 from kit import Frame, pick, rnd, shade
 from place import GRAND, HEIGHT, LIBRARY_ST, front, outline
 
@@ -385,3 +385,4 @@ def vicente(M):
     M.box('paint', F, 1.9, 3.1, .3, 2.7, -.36, -.3, '#a5243a', 'b'); write(M, F, 'OPEN', 3.6, 1.86, .2, -.22, NEON, 1.4, .8, thick=.02)
     for u, c in ((1.7, ('#c5302a',)), (4.5, ('#c5302a',)), (7.3, ('#c5302a', '#e8d9b4')), (10., ('#c5302a',))):
         x, y, _ = P(u, 0, 2.7); UMBRELLAS.append((x, y, c))
+    claim(M, F, 6., 2.9, 1.)

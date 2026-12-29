@@ -13,7 +13,7 @@ from kit import Mesh, lin, pick, rnd, shade, stand
 from people import HAIR, SKIN, dog, person
 from place import LIBRARY_ST, PLAN, front, outline
 
-LAMPS, SEATS, PEOPLE, POSTS, SHUT = [], [], [], [], []      # lamp heads; who sits where; everybody; anything thin that stands (x, y, radius); umbrellas
+LAMPS, SEATS, PEOPLE, POSTS, SHUT, SIGNALS = [], [], [], [], [], []      # lamp heads; who sits where; everybody; anything thin that stands (x, y, radius); umbrellas; traffic signals, and the street each one stops
 LAMP = (1., .78, .5)
 EAST, WEST = math.atan2(A_[1], A_[0]), math.atan2(-A_[1], -A_[0])       # the two ways along Library Street
 NORTH, SOUTH = math.atan2(U_[1], U_[0]), math.atan2(-U_[1], -U_[0])     # toward the shops, and away from them
@@ -130,9 +130,9 @@ def cars(season='summer'):
 
 
 # ---------------------------------------------------------------- signs, signals and small street things
-def signal(M, x, y, a, l, go, names=()):
-    """A mast arm with yellow heads, and the green street signs that hang from it."""
-    F, k = stand(x, y, a), '#7f8482'; POSTS.append((x, y, .15)); M.tube('iron', F.at(0, 0), F.at(0, .3), .24, .2, k, 12); M.tube('iron', F.at(0, .3), F.at(0, 6.9), .14, .1, k, 10); M.tube('iron', F.at(0, 6.2), F.at(0, 6.6, l), .085, .05, k, 8)
+def signal(M, x, y, a, l, go, way, names=()):
+    """A mast arm with yellow heads, and the green street signs that hang from it. way: the street it stops."""
+    F, k = stand(x, y, a), '#7f8482'; SIGNALS.append(dict(street=way, heads=[[*([round(float(q), 2) for q in F.at(0, z, w)] for z in (6.1, 5.8, 5.5)), round(a, 3)] for w in (l * .55, l * .95)])); POSTS.append((x, y, .15)); M.tube('iron', F.at(0, 0), F.at(0, .3), .24, .2, k, 12); M.tube('iron', F.at(0, .3), F.at(0, 6.9), .14, .1, k, 10); M.tube('iron', F.at(0, 6.2), F.at(0, 6.6, l), .085, .05, k, 8)
     for w in (l * .55, l * .95):
         M.box('paint', F, -.17, .17, 5.25, 6.35, w - .17, w + .17, '#d89a1c')
         for j, (z, c) in enumerate(((6.1, (1, .06, .03)), (5.8, (1, .55, .05)), (5.5, (.08, 1, .4)))):
@@ -272,7 +272,7 @@ def table(M, Q, x, y, a, who, n=2, top='#d9d2c4', chair='#7e1f1a', food=None):
 def make(M, season):
     """Fill the street. M gets the things, the mesh that comes back holds the people."""
     global COLD
-    for q in (LAMPS, SEATS, PEOPLE, POSTS, SHUT):
+    for q in (LAMPS, SEATS, PEOPLE, POSTS, SHUT, SIGNALS):
         q.clear()
     COLD = season == 'winter'; Q = Mesh(); Q.obj = 'people'
     lamps(M); small_things(M); ramps(M); patios(M, Q); POSTS.extend((x, y, .25) for x, y in PITS); POSTS.extend((x, y, .45) for x, y, h in library.TREES); walkers(M, Q, season)
@@ -290,8 +290,8 @@ def lamps(M):
     for i, (s, off) in enumerate(((24., 6.4), (46., 6.4))):                            # Grand River, in front of the YMCA
         x, y, d = on_line(GRAND_N, s, off); lamp_tall(M, x, y, d - math.pi / 2, navy)
     M.obj = 'street/signals'
-    signal(M, *lib(-29.6, 7.2), SOUTH - .1, 9., 0, ('Library', 'Farmer')); signal(M, -46.4, 103.6, EAST + .1, 8.5, 1, ('E Grand River', 'Farmer')); signal(M, -49.6, 72.4, NORTH + .5, 8., 0, ('Farmer', 'E Grand River'))
-    signal(M, *lib(87.8, 7.6), EAST + .5, 8., 1, ('Gratiot', 'Library')); signal(M, 57.4, 15.4, math.atan2(8, 9), 8., 0, ('Library', 'Gratiot'))
+    signal(M, *lib(-29.6, 7.2), SOUTH - .1, 9., 0, 'library', ('Library', 'Farmer')); signal(M, -46.4, 103.6, EAST + .1, 8.5, 1, 'grand', ('E Grand River', 'Farmer')); signal(M, -47., 74., math.radians(105), 7., 0, 'grand', ('Farmer', 'E Grand River'))
+    signal(M, *lib(87.8, 7.6), EAST + .5, 8., 1, 'gratiot', ('Gratiot', 'Library')); signal(M, 57.4, 15.4, math.atan2(8, 9), 8., 0, 'library', ('Library', 'Gratiot'))
     name_post(M, -18.6, 60., (('Library', EAST + math.pi / 2), ('Farmer', EAST)))
 
 
@@ -354,6 +354,16 @@ def decked():
     return [(x, y, a, kinds[int(rnd('gk', i) * 8)], paints[int(rnd('gc', i) * 12)], False, z) for i, (x, y, z, a) in enumerate(garage.CARS)]
 
 
+def far_trees():
+    """The other trees on the map, further off. Most stand in the strip down the middle of Broadway."""
+    return [tuple(t) for t in PLAN['trees'] if min(math.dist(t, q[:2]) for q in library.TREES) > 6 and math.dist(t, (0, 60)) < 160]
+
+
+def trees():
+    """Where every tree stands."""
+    return [t[:2] for t in library.TREES] + PITS + far_trees()
+
+
 def dress(K, season, collection, instance):
     """Everything above, and the plants and cars, as copies of a few originals."""
     M = Mesh(); Q = make(M, season); M.build(K, collection('street')); Q.build(K, collection('people'))
@@ -364,10 +374,8 @@ def dress(K, season, collection, instance):
     small = [plants.tree(61 + i, h, r, season, f'young{i}').build(K, src)[f'young{i}'] for i, (h, r) in enumerate(((5., 1.25), (4.6, 1.05), (5.6, 1.5)))]
     for i, (x, y) in enumerate(PITS):
         instance(green, small[i % 3], f'street tree {i}', x, y, 0, rnd('sr', i) * 6.28, .88 + .2 * rnd('ss', i))
-    known = [t[:2] for t in library.TREES]
-    for i, (x, y) in enumerate(PLAN['trees']):               # the others on the map, further off
-        if min(math.dist((x, y), t) for t in known) > 6 and math.dist((x, y), (0, 60)) < 160:
-            instance(green, small[i % 3], f'far tree {i}', x, y, 0, rnd('fr', i) * 6.28, 1.15 + .4 * rnd('fs', i))
+    for i, (x, y) in enumerate(far_trees()):
+        instance(green, small[i % 3], f'far tree {i}', x, y, 0, rnd('fr', i) * 6.28, 1.15 + .4 * rnd('fs', i))
     bush = [plants.shrub(51 + i, season, f'shrub{i}', .5).build(K, src)[f'shrub{i}'] for i in range(5)]
     for h, (pts, w) in enumerate(library.HEDGES):
         for q, F in enumerate(along(pts, .5)[0]):

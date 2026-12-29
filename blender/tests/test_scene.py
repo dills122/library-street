@@ -9,8 +9,9 @@ import bpy
 
 
 def fingerprint(make, season='summer'):
+    import fronts
     from kit import Mesh
-    M = Mesh()
+    M = Mesh(); fronts.forget()
     make(M, season)
     h = hashlib.sha256()
     for k in sorted(M.g):
