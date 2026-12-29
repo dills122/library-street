@@ -68,6 +68,19 @@ def triangles(o):
     me.calc_loop_triangles(); t = np.zeros(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('vertices', t); return v, t.reshape(-1, 3)
 
 
+def indoors(step=.25):
+    """The same map, of what lies inside a building."""
+    nx, ny = int((NX - 1) / step), int((NY - 1) / step); Y, X = np.mgrid[0:ny, 0:nx]; X, Y = X0 + (X + .5) * step, Y0 + (Y + .5) * step; a = np.zeros((ny, nx), bool)
+    from place import PLAN
+    for b in (b for b in PLAN['buildings'] if not b['part']):
+        p = b['pts']; odd = np.zeros((ny, nx), bool)
+        for (x0, y0), (x1, y1) in zip(p, p[1:] + p[:1]):
+            if y0 != y1:
+                odd ^= ((y0 > Y) != (y1 > Y)) & (X < x0 + (Y - y0) * (x1 - x0) / (y1 - y0))
+        a |= odd
+    return a
+
+
 def blocked(names=STANDING, posts=(), step=.25):
     """A map of the ground, a square every 25 cm: 0 open, 1 something stands there between shin and head, 2 roadway."""
     import ground as G
@@ -95,7 +108,7 @@ def blocked(names=STANDING, posts=(), step=.25):
 
 
 def ground(step=.25):
-    t0 = time.time(); posts = json.load(open(f'{HERE}/build/summer-place.json'))['posts']; c = blocked(STANDING, posts, step); save('ground.bin', c.tobytes()); save('ground.json', dict(x0=X0, y0=Y0, step=step, nx=c.shape[1], ny=c.shape[0])); print('ground', c.shape, 'blocked', (c == 1).mean().round(3), round(time.time() - t0, 1), 's')
+    t0 = time.time(); posts = json.load(open(f'{HERE}/build/summer-place.json'))['posts']; c = blocked(STANDING, posts, step); c[indoors(step)] = 1; save('ground.bin', c.tobytes()); save('ground.json', dict(x0=X0, y0=Y0, step=step, nx=c.shape[1], ny=c.shape[0])); print('ground', c.shape, 'blocked', (c == 1).mean().round(3), round(time.time() - t0, 1), 's')
 
 
 # ---------------------------------------------------------------- shapes that move

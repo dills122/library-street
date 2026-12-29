@@ -126,6 +126,14 @@ class Measured(unittest.TestCase):
                     if p and 0 < p[0] < 1 and 0 < p[1] < 1 and math.dist((x, y), (0, 0)) < 130:
                         self.assertTrue(live.X0 + 8 < x < live.X0 + live.NX - 8 and live.Y0 + 8 < y < live.Y0 + live.NY - 8, (x, y))
 
+    def test_nobody_walks_through_a_building(self):
+        import live
+        from place import LIBRARY_ST, front
+        a = live.indoors(.5); at = lambda x, y: bool(a[int((y - live.Y0) / .5), int((x - live.X0) / .5)])
+        for name, u in (('1274', 10), ('1260', 6), ('1250', 6), ('garage', 12.75), ('garage', 58), ('ymca', 13.5)):
+            F, _ = front(name, LIBRARY_ST)
+            self.assertTrue(at(*F.at(u, 0, -8.)[:2]), name); self.assertFalse(at(*F.at(u, 0, .8)[:2]), name)
+
     def test_what_stands_in_the_way_is_blocked_and_what_hangs_above_is_not(self):
         import live, scene
         from kit import stand

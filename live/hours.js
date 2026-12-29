@@ -11,6 +11,8 @@ export const OPEN = { 1274: [9, 23.5], 1260: [8, 19.5], vicente: [11, 25], lelab
 /** 1 while a place is open, 0 while it is shut */
 export const open = (where, h) => { const o = OPEN[where]; return !o ? null : h >= o[0] && h < o[1] || h + 24 < o[1] ? 1 : 0 }
 const LONG = { table: 1.1 }, on = (T, id, n, long) => roll(id, n, 'in') < read(T, (n + .5 - roll(id, 'phase')) * long)
+/** would the guests of a table like to be out there? */
+export const wants = (id, h) => on(TABLE, id, Math.floor(h / LONG.table + roll(id, 'phase')), LONG.table)
 /** somebody who comes and goes: 0 away, 1 here, fading for a few seconds in between. kind: table or knot. rate: how fast the day runs */
 export function here(kind, id, h, rate = 1) {
   const T = kind === 'table' ? TABLE : WALK, long = LONG[kind] ?? .3, u = h / long + roll(id, 'phase'), b = Math.floor(u), soft = Math.min(.25, 3 * Math.max(1, rate) / 3600 / long), at = (n) => on(T, id, n, long) ? 1 : 0
