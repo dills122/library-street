@@ -4,6 +4,8 @@
 
 A living painting of Detroit, seen from an imagined perch on Hudson’s Tower. Across the copper roof is the white and green corner of 1274 Library. Watch for the lamp in the window just right of the door.
 
+A new version of the street is being built in the same way as [Capitol Park, Detroit](https://github.com/dills122/capitol-park-detroit): modelled in [`blender/`](blender/README.md), painted live in [`live/`](live/README.md). The page above does not change until it is finished.
+
 ## Leave it running
 
 Open the [live painting](https://dills122.github.io/library-street/) or open `index.html` locally beside the scripts and assets. The painting works offline. It uses the Detroit clock on your device. Weather and street activity are simulated.
