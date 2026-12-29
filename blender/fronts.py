@@ -397,6 +397,12 @@ def ring(M, mat, F, c, sp, r, rise, r2, rise2, w0, w1, col, K=14):
         M.quad(mat, P(*a, w1), P(*b, w1), P(*d, w1), P(*f, w1), col, (a, b, d, f)); M.quad(mat, P(*f, w1), P(*d, w1), P(*d, w0), P(*f, w0), shade(col, 1.03)); M.quad(mat, P(*a, w0), P(*b, w0), P(*b, w1), P(*a, w1), shade(col, .92))
 
 
+def loft(M, mat, F, rings, col, N=12, aux=(0., 0., 0.)):
+    """A body from a stack of ovals: (height, across, out, half width, half depth), bottom to top."""
+    V = [F.at(u + math.cos(2 * math.pi * i / N) * a, z, w + math.sin(2 * math.pi * i / N) * b) for z, u, w, a, b in rings for i in range(N)]; n = len(rings)
+    M.add(mat, V, [(j * N + (i + 1) % N, j * N + i, (j + 1) * N + i, (j + 1) * N + (i + 1) % N) for j in range(n - 1) for i in range(N)], col, aux=aux, smooth=True); M.add(mat, V, [tuple(range(N)), tuple(reversed(range((n - 1) * N, n * N)))], col, aux=aux)
+
+
 def lines(M, mat, F, pts, t, w0, w1, col, o=(0., 0.), k=1.):
     """Raised strips, upright and level only: pts are the corners of one unbroken line."""
     for a, b in zip(pts, pts[1:]):

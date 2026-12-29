@@ -181,8 +181,8 @@ def make(ground=None):
     d = n.surf(Base_Color=col, Roughness=.35, Specular_IOR_Level=.5); g = n.node('BsdfGlossy', {'Color': tint, 'Roughness': .03}, distribution='GGX').outputs[0]
     M['mirror'] = n.done(n.node('MixShader', {0: n.ramp(n.node('LayerWeight', {'Blend': .5}).outputs[1], 0., 1., .62, .95), 1: d, 2: g}).outputs[0])
     # old copper: green, paler where rain runs, brown where it is sheltered
-    n = N('copper'); p, tint = n.pos(), n.attr('tint'); run = n.ramp(n.noise(n.scaled(p, 1.6, 1.6, .5), 1., 5, .62), .32, .68)
-    col = n.mix(n.mul(n.ramp(n.noise(p, .7, 5, .65), .56, .74), .55), n.mix(run, n.tone(tint, .72), n.mix(.35, tint, (.42, .62, .54))), (.16, .13, .09)); col, k = snowed(n, col)
+    n = N('copper'); p, tint = n.pos(), n.attr('tint'); run = n.ramp(n.noise(n.scaled(p, .5, .5, .5), 1., 5, .62), .3, .7)
+    col = n.mix(n.mul(n.ramp(n.noise(p, .7, 5, .65), .6, .8), .4), n.mix(run, n.tone(tint, .86), n.mix(.14, tint, (.42, .62, .54))), (.16, .13, .09)); col, k = snowed(n, col)
     M['copper'] = n.done(n.surf(Base_Color=col, Roughness=.62, Specular_IOR_Level=.4, Metallic=.12, Normal=n.bump(n.noise(p, 6., 3), .15, .01)))
     # leaves let light through
     n = N('leaf'); tint = n.attr('tint'); a = n.node('SeparateXYZ', {0: n.attr('aux', 'Vector')}).outputs

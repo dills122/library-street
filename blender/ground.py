@@ -272,7 +272,7 @@ if __name__ == '__main__':
     here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here); os.makedirs(f'{here}/build', exist_ok=True)
     try:
         import library, street
-        beds, trees = library.HEDGES, street.PITS
+        beds, trees = library.BEDS, street.PITS
     except ImportError:
         beds, trees = [], []
     write(f'{here}/build', [[tuple(p) for p in g['pts']] for g in PLAN['greens']], beds, trees)

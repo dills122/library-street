@@ -88,5 +88,56 @@ class Garage(unittest.TestCase):
         self.assertEqual(len(self.mod.UMBRELLAS), 4)
 
 
+class Library(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.mod, cls.pts = built('library')
+
+    def test_seams_are_as_close_as_real_ones(self):
+        self.assertGreaterEqual(len(self.mod.SEAMS), 5)          # one list of positions for each side of the roof
+        for side in self.mod.SEAMS:
+            self.assertLessEqual(max((b - a for a, b in zip(side, side[1:])), default=0), .8)
+
+    def test_roof_is_copper(self):
+        M = Mesh()
+        self.mod.make(M, 'summer')
+        n = {mat: len(d['n']) for (obj, mat), d in M.g.items() if obj == 'library/roof'}
+        self.assertEqual(max(n, key=n.get), 'copper')
+
+    def test_roof_covers_the_walls(self):
+        from kit import inside
+        from place import outline
+        eave = self.mod.EAVE
+        for x, y in outline('library'):
+            self.assertTrue(inside(eave, x, y), (x, y))
+
+    def test_flat_part_of_the_roof_has_no_gaps(self):
+        from kit import inside
+        M = Mesh()
+        self.mod.make(M, 'summer')
+        d = M.g[('library/flat', 'roof')]
+        area = lambda p: sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(p, p[1:] + p[:1])) / 2
+        flat = self.mod.FLAT
+        self.assertTrue(all(inside(self.mod.EAVE, x, y) for x, y in flat))
+        turn = [(b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) for a, b, c in zip(flat, flat[1:] + flat[:1], flat[2:] + flat[:2])]
+        self.assertGreater(min(turn), -1e-6)                    # it never folds back over itself
+        self.assertGreater(area(flat), 300)
+
+    def test_lincoln_faces_the_street(self):
+        import math
+        x, y, a = self.mod.LINCOLN
+        self.assertLess(math.dist((x, y), (-7, 47)), .5)
+        away = math.atan2(y - 33, x - 5.5)                       # he has his back to the round end of the library
+        self.assertGreater(math.cos(a - away), .95)
+        z = [p[2] for p in self.pts['lawn/Lincoln']]
+        self.assertTrue(min(z) < .1 and 4. < max(z) < 4.8)
+
+    def test_trees_do_not_grow_in_walls(self):
+        from kit import inside
+        from place import outline
+        for x, y, h in self.mod.TREES:
+            self.assertFalse(inside(outline('library'), x, y), (x, y))
+
+
 if __name__ == '__main__':
     unittest.main(argv=sys.argv[:1])
