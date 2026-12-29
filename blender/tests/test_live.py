@@ -110,6 +110,12 @@ class Apart(unittest.TestCase):
 
 
 class Measured(unittest.TestCase):
+    def test_light_is_written_row_by_row_as_the_page_reads_it(self):
+        import live
+        a = np.zeros((5, live.NY, live.NX, 3)); a[3, 7, 21] = (1, 2, 4)
+        b = np.frombuffer(live.rows(a), np.float16); at = (7 * 5 * live.NX + 3 * live.NX + 21) * 3
+        self.assertEqual(b.size, a.size); self.assertEqual(b[at:at + 3].tolist(), [1, 2, 4]); self.assertEqual(b.sum(), 7)
+
     def test_grid_covers_every_street_we_can_see(self):
         import ground, live
         from place import project

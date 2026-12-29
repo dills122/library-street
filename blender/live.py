@@ -31,6 +31,11 @@ def save(name, data):
         f.write(data if isinstance(data, bytes) else json.dumps(data).encode())
 
 
+def rows(a):
+    """Light by (side, y, x) as one wide picture, the five sides next to each other in every row; the page reads it as such."""
+    return a.transpose(1, 0, 2, 3).astype(np.float16).tobytes()
+
+
 def light(part, samples=160, z=1.15):
     samples = int(samples)
     import parts, scene
@@ -53,7 +58,7 @@ def light(part, samples=160, z=1.15):
     for _ in range(6):
         w = np.pad((~bad).astype(np.float32), 1); s_ = sum(np.pad(np.where(bad[None, ..., None], 0, a), ((0, 0), (1, 1), (1, 1), (0, 0)))[:, 1 + dy:1 + dy + NY, 1 + dx:1 + dx + NX] for dy in (-1, 0, 1) for dx in (-1, 0, 1)); k = sum(w[1 + dy:1 + dy + NY, 1 + dx:1 + dx + NX] for dy in (-1, 0, 1) for dx in (-1, 0, 1))
         a = np.where((bad & (k > 0))[None, ..., None], s_ / np.maximum(k, 1)[None, ..., None], a); bad &= k == 0
-    save(f'light-{part}.bin', a.astype(np.float16).tobytes()); save('light.json', dict(x0=X0, y0=Y0, nx=NX, ny=NY)); bpy.data.objects.remove(o); print('light', part, round(time.time() - t0, 1), 's; mean by side', a.mean((1, 2, 3)).round(4), flush=True)
+    save(f'light-{part}.bin', rows(a)); save('light.json', dict(x0=X0, y0=Y0, nx=NX, ny=NY)); bpy.data.objects.remove(o); print('light', part, round(time.time() - t0, 1), 's; mean by side', a.mean((1, 2, 3)).round(4), flush=True)
 
 
 # ---------------------------------------------------------------- where people can walk
