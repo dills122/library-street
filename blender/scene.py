@@ -26,7 +26,7 @@ from place import CAMS, sun
 PLACES = [m for m in ('city', 'corner', 'garage', 'library', 'around') if os.path.exists(f'{HERE}/{m}.py')]
 LOOKS = {   # when, sunlight, sky, cloud cover, night lights, how many far windows lit, wet streets, snow
     'noon': dict(season='summer', when='2026-06-20T16:20:00-04:00', sun=36., sky=1., cloud=.42, night=0., farlit=0., wet=0.),
-    'dusk': dict(season='summer', when='2026-06-20T21:28:00-04:00', sun=0., sky=1., cloud=.5, cloudlight=(1.35, 1.0, 1.05), night=1., farlit=.13, wet=0.),
+    'dusk': dict(season='summer', when='2026-06-20T21:28:00-04:00', sun=0., sky=1.5, cloud=.5, cloudlight=(1.35, 1.0, 1.05), night=1., farlit=.13, wet=0.),
     'autumn': dict(season='autumn', when='2026-10-18T11:00:00-04:00', sun=32., sky=1., cloud=.3, night=0., farlit=0., wet=0.),
     'snow': dict(season='winter', when='2026-12-28T17:20:00-05:00', sun=0., sky=3.4, cloud=1.25, cloudlight=(1., 1., 1.08), night=1., farlit=.17, wet=.3, snow=1.)}
 
@@ -58,13 +58,15 @@ def lights(street, fronts):
         L = bpy.data.lights.new(name, kind); L.energy, L.color = watts, c
         if kind == 'AREA':
             L.shape, L.size, L.size_y, L.spread = 'RECTANGLE', shape[0], shape[1], 2.4
+        elif kind == 'SPOT':                             # a hooded lamp: down and out, never up the walls
+            L.spot_size, L.spot_blend, L.shadow_soft_size = math.radians(150), .55, size
         else:
             L.shadow_soft_size = size
         o = bpy.data.objects.new(name, L); o.location = loc; li.objects.link(o); o.visible_camera = False
         if rot:
             o.rotation_euler = rot
     for x, y, z, k in getattr(street, 'LAMPS', ()):
-        light('POINT', (x, y, z), 380 * k, (1, .78, .52), .2, 'lamp')
+        light('SPOT', (x, y, z), 380 * k, (1, .78, .52), .2, 'lamp')
     for x, y, z, k, c in fronts.SMALL:
         light('POINT', (x, y, z), 26 * k, c, .12, 'small')
     for x, y, z, nx, ny, w, k, *c in fronts.SPILL:

@@ -200,7 +200,7 @@ def hut(M):
 
 # ---------------------------------------------------------------- the lawn and the man on it
 def lincoln(M):
-    M.obj = 'lawn/Lincoln'; x, y, an = LINCOLN; F = stand(x, y, an); P = F.at; S, B = '#cfc6b2', '#3a2f28'
+    M.obj = 'lawn/Lincoln'; x, y, an = LINCOLN; F = stand(x, y, an); P = F.at; S, B = '#cfc6b2', '#6b5a45'
     M.box('stone', F, -1.2, 1.2, 0, .32, -1.2, 1.2, shade(S, .72), 'd'); M.box('stone', F, -1.26, 1.26, .32, .42, -1.26, 1.26, shade(S, .78))
     pr = [(.42, .8), (.5, .72), (.6, .6), (.72, .53), (.86, .5), (.92, .52), (1.0, .5), (1.98, .43), (2.05, .43)]
     for (z0, a), (z1, b) in zip(pr, pr[1:]):            # a base that flares like a trumpet

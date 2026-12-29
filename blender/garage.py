@@ -238,9 +238,9 @@ def mootz(M, F):
     M.box('matte', F, 18.6, 18.95, 0, 3.7, -.5, .2, '#4a3324', 'b'); M.box('matte', F, 28.6, 29.1, 0, 3.9, -.5, .3, '#4a3324', 'b')
     grid(M, F, 18.95, 28.6, .75, 3.3, 8, 3, -.2, K, .04); M.box('matte', F, 18.95, 28.6, 0, .75, -.5, -.1, '#5a3d2a', 'b'); room(M, F, 18.9, 28.7, 0, 3.8, -.35, 'mootz-bar', True); spill(F, 23.5, 9., 1.1); spill(F, 16.7, 3.6, 1.2, (.75, .95, 1.))
     # neon in the slice window
-    ice = (.42, .86, 1.)
+    ice = (.05, .62, 1.)
     for t, u, z, s in (('PIZZA', 16.6, 2.02, .44), ('BY THE', 16.6, 1.72, .2), ('SLICE', 16.6, 1.18, .44)):
-        sign(M, F, 'Mootz', t, u, z, s, .02, ice, 4.5, .7, thick=.03)
+        sign(M, F, 'Mootz', t, u, z, s, .02, ice, 1.1, .7, thick=.03)
     # the marquee: a yellow wedge set with bulbs
     z0, z1, w0, w1 = 3.78, 4.55, .1, 2.1; e = 14.75
     M.add('paint', [P(e, z1 - .18, w1 - .35), P(b, z1 - .18, w1 - .35), P(b, z1 + .22, w0), P(e, z1 + .22, w0)], [(0, 1, 2, 3)], Y); M.add('paint', [P(e, z0, w1), P(b, z0, w1), P(b, z1 - .18, w1 - .35), P(e, z1 - .18, w1 - .35)], [(0, 1, 2, 3)], shade(Y, 1.1)); M.add('paint', [P(e, z0, w0), P(b, z0, w0), P(b, z0, w1), P(e, z0, w1)], [(3, 2, 1, 0)], shade(Y, .9))
@@ -261,7 +261,7 @@ def mootz(M, F):
             M.ball('glow', P(u, 4.55 + i * .165, w), .05, (1., .5, .16), 6, 4, (0, 10., .8))
         for j in range(5):
             M.ball('glow', P(19.03, 4.55 + i * .165, .3 + j * .27), .04, (1., .5, .16), 5, 3, (0, 8., .7))
-    M.box('iron', F, 20.2, 28.5, 4.84, 5.98, .3, .4, '#2b2a29'); sign(M, F, 'Mootz', 'MOOTZ', 22.55, 4.86, .92, 1.0, '#f3ecd9', 1.45, .8, thick=.2, squeeze=1.12); M.box('iron', F, 20.4, 28.3, 4.72, 4.84, .3, 1.3, K); M.box('glow', F, 25.05, 28.4, 4.88, 5.36, .95, 1.1, (.93, .97, .95), '', (0, 1.3, .5)); sign(M, F, 'Mootz', 'PIZZERIA • BAR', 26.72, 5.0, .25, 1.1, '#20262a', mat='iron', thick=.02, squeeze=1.05)
+    M.box('iron', F, 20.2, 28.5, 4.84, 5.98, .3, .4, '#2b2a29'); sign(M, F, 'Mootz', 'MOOTZ', 22.55, 4.86, .92, 1.0, '#f3ecd9', 1.05, .8, thick=.2, squeeze=1.12); M.box('iron', F, 20.4, 28.3, 4.72, 4.84, .3, 1.3, K); M.box('glow', F, 25.05, 28.4, 4.88, 5.36, .95, 1.1, (.93, .97, .95), '', (0, .7, .5)); sign(M, F, 'Mootz', 'PIZZERIA • BAR', 26.72, 5.0, .25, 1.1, '#20262a', mat='iron', thick=.02, squeeze=1.05)
     # the dark canopy, the garland and its lights, the wooden rail
     c0, c1, out = 18.4, 29., 3.9; M.quad('cloth', P(c0, 3.12, out), P(c1, 3.12, out), P(c1, 3.74, 2.05), P(c0, 3.74, 2.05), '#1d2024'); M.quad('cloth', P(c0, 2.72, out), P(c1, 2.72, out), P(c1, 3.12, out), P(c0, 3.12, out), '#23272b')
     for u in (c0, c1):
@@ -335,9 +335,9 @@ def greens(M, F):
         for u0, u1, y0, y1 in ((p - .1, p, r, s + .1), (q, q + .1, r, s + .1), (p - .1, q + .1, s, s + .12), (p - .1, q + .1, max(0, r - .1), max(.02, r))):
             M.box('iron', F, u0, u1, y0, y1, -.4, .18, K, 'b')
     grid(M, F, *bay, 5, 4, -.05, '#c9ccc8', .035); grid(M, F, *door, 2, 1, -.35, K, .05); room(M, F, 50.6, 55.7, 0, 3.7, -.2, 'greens', True); room(M, F, 48.3, 50.2, 0, 3.4, -.5, 'greens-door', True)
-    lime = (.2, 1., .22)
-    M.tube('glow', P(51.55, 3.98, .14), P(51.55, 3.98, .2), .55, .55, lime, 24, True, (0, 1.6, .55)); M.tube('matte', P(51.55, 3.98, .2), P(51.55, 3.98, .23), .46, .46, '#1c2a1c', 24); sign(M, F, '7 Greens', '7', 51.55, 3.68, .6, .24, lime, 3., .9, thick=.04)
-    sign(M, F, '7 Greens', 'SEVEN GREENS', 54.02, 3.82, .4, .16, lime, 3., .85, thick=.08, squeeze=.98); sign(M, F, '7 Greens', 'DETROIT SALAD CO', 54.02, 3.36, .24, .16, '#f4f4ee', 2., .8, thick=.06, squeeze=1.02)
+    lime = (.05, 1., .07)
+    M.tube('glow', P(51.55, 3.98, .14), P(51.55, 3.98, .2), .55, .55, lime, 24, True, (0, .5, .55)); M.tube('matte', P(51.55, 3.98, .2), P(51.55, 3.98, .23), .46, .46, '#1c2a1c', 24); sign(M, F, '7 Greens', '7', 51.55, 3.68, .6, .24, lime, 1.05, .9, thick=.04)
+    sign(M, F, '7 Greens', 'SEVEN GREENS', 54.02, 3.82, .4, .16, lime, 1.05, .85, thick=.08, squeeze=.98); sign(M, F, '7 Greens', 'DETROIT SALAD CO', 54.02, 3.36, .24, .16, '#f4f4ee', 1.05, .8, thick=.06, squeeze=1.02)
     for u in (51.55, 53.2, 54.9):
         gooseneck(M, F, u, 4.72, .1)
     M.box('matte', F, 51.3, 55., .42, .48, .9, 1.3, '#8a6240'); M.box('iron', F, 51.5, 51.56, 0, .42, .95, 1.25, K); M.box('iron', F, 54.7, 54.76, 0, .42, .95, 1.25, K); spill(F, 53.1, 4.4, 1.3, (.95, .95, .85)); spill(F, 49.2, 1.4, 1.)

@@ -5,6 +5,7 @@
 """
 import collections
 import json
+import math
 import os
 import sys
 
@@ -50,15 +51,13 @@ def report():
 
 
 # ---------------------------------------------------------------- signs, in a finished picture
-HIDDEN = {'QUEENS': "behind the Hudson's block"}         # signs that this spot cannot show, and why
+HIDDEN = {'around/queens': "behind the Hudson's block", 'garage/stair': "behind the stair's glass and sunshades"}         # signs that this spot cannot show, and why
 
 
-def sign(im, clear=None):
-    """Of the pixels in plain sight: (share of the lit part that is burnt out to pure white, how far the letters stand off their ground in brightness, how colorful the lit part is)."""
-    im = im[clear] if clear is not None else im.reshape(-1, 3); l = im @ np.array((.3, .59, .11), np.float32); lo, hi = np.percentile(l, 25), np.percentile(l, 95); lit = im[l > max(.45, (lo + hi) / 2)]
-    if not len(lit):
-        return 0., float(hi - lo), 1.
-    return float((lit.min(-1) > .985).mean()), float(hi - lo), float(np.median(np.ptp(lit, -1) / lit.max(-1)))
+def sign(im, on, around):
+    """How a sign reads against its surroundings, given which pixels are its own and which lie around it: (share of the letters burnt out to pure white, how far they stand off in their strongest color, how colorful they are)."""
+    away = np.abs(im[on] - np.median(im[around], 0)).max(-1); k = away >= np.percentile(away, 75); letters = im[on][k]        # the letters are what differs most
+    return float((letters.min(-1) > .985).mean()), float(np.median(away[k])), float(np.median(np.ptp(letters, -1) / np.maximum(letters.max(-1), 1e-6)))
 
 
 def faded(colorful, color):
@@ -76,13 +75,17 @@ def judge(s, info, im, depth):
     h, w = im.shape[:2]; cam = info['cam']; eye = (CAMS[cam] if isinstance(cam, str) else cam)[0]; a, b = s['at'][:2]; out = ((b[1] - a[1]), -(b[0] - a[0])); p = [project(cam, q, w / h) for q in s['at']]
     if out[0] * (eye[0] - a[0]) + out[1] * (eye[1] - a[1]) <= 0 or any(q is None or not (0 < q[0] < 1 and 0 < q[1] < 1) for q in p):
         return 'out', ''
-    x0, x1, y0, y1 = min(q[0] for q in p) * w, max(q[0] for q in p) * w, min(q[1] for q in p) * h, max(q[1] for q in p) * h
-    if y1 - y0 < 9 or x1 - x0 < 9:
-        return 'skip', f'too small to read here, {x1 - x0:.0f} by {y1 - y0:.0f} pixels'
-    box = slice(int(y0), int(y1) + 1), slice(int(x0), int(x1) + 1); ahead = [-r[2] for r in info['turn']]; far = min(sum(f * (v - e) for f, v, e in zip(ahead, q, eye)) for q in s['at'])
-    if covered(depth[box], far):
-        return ('skip', 'covered, as expected: ' + HIDDEN[s['text']]) if s['text'] in HIDDEN else ('BAD', 'covered by something nearer')
-    white, contrast, colorful = sign(im[box], depth[box] >= far - 1.5); pale = faded(colorful, s['color'])
+    Q = [(q[0] * w - .5, q[1] * h - .5) for q in p]; tall, wide = math.dist(Q[0], Q[3]), math.dist(Q[0], Q[1]) / len(s['text']); pad = max(3, .35 * tall)
+    if tall < 9 or wide < 2.5:
+        return 'skip', f'too small or too slanted to read here: letters {tall:.0f} pixels tall, {wide:.0f} wide'
+    X, Y = ([q[i] for q in Q] for i in (0, 1)); box = slice(max(0, int(min(Y) - pad)), int(max(Y) + pad) + 2), slice(max(0, int(min(X) - pad)), int(max(X) + pad) + 2)
+    y, x = np.mgrid[box][:, :im[box].shape[0], :im[box].shape[1]]; off = np.full(y.shape, -1e9)
+    for (ax, ay), (bx, by) in zip(Q, Q[1:] + Q[:1]):                # how far each pixel is outside the sign's four corners
+        off = np.maximum(off, ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / math.dist((ax, ay), (bx, by)))
+    ahead = [-r[2] for r in info['turn']]; far = min(sum(f * (v - e) for f, v, e in zip(ahead, q, eye)) for q in s['at']); on, clear = off <= .3, depth[box] >= far - 1.5
+    if covered(depth[box][on], far):
+        return ('skip', 'covered, as expected: ' + HIDDEN[s['where']]) if s['where'] in HIDDEN else ('BAD', 'covered by something nearer')
+    white, contrast, colorful = sign(im[box], on & clear, (off > 1) & (off <= pad) & clear); pale = faded(colorful, s['color'])
     return 'ok' if white <= .1 and contrast >= .2 and not pale else 'BAD', f"{white:4.0%} burnt out, contrast {contrast:.2f}{', its color is gone' if pale else ''}"
 
 

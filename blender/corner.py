@@ -6,7 +6,7 @@ from kit import Frame, pick, rnd, shade
 from place import GRAND, HEIGHT, LIBRARY_ST, front, outline
 
 WHITE, GREEN = '#e8e4db', '#0a583b'
-WARM, NEON = (1., .74, .46), (1., .12, .1)
+WARM, NEON = (1., .74, .46), (1., .035, .02)          # neon: pure in color and not too strong, or it turns white in the picture
 FACTS, UMBRELLAS, POTS = {}, [], []
 
 
@@ -363,8 +363,8 @@ def vicente(M):
     M.box('iron', F, .5, l - .3, 3.05, 3.62, -.1, .42, steel); M.box('iron', F, .5, l - .3, 3.0, 3.06, .1, .5, shade(steel, .7))
     write(M, F, 'TWELVE FIFTY LIBRARY', l / 2 + .3, 3.17, .34, .42, '#1e2022', mat='iron', squeeze=1.15)
     M.box('matte', F, .8, 5.02, 3.68, 4.9, -.2, -.06, '#101214', 'b')                 # the blue name, on dark
-    blue = (.05, .36, 1.)
-    write(M, F, 'VICENTE’S', 2.9, 4.32, .46, .0, blue, 3.4, .35, squeeze=1.05); write(M, F, 'CUBAN CUISINE', 2.9, 3.76, .38, .0, blue, 3.4, .35, squeeze=.98); x, y, z = P(2.9, 4.2, .9); SMALL.append((x, y, z, 1.2, (.2, .5, 1.)))
+    blue = (.02, .24, 1.)
+    write(M, F, 'VICENTE’S', 2.9, 4.32, .46, .0, blue, 1.1, .35, squeeze=1.05); write(M, F, 'CUBAN CUISINE', 2.9, 3.76, .38, .0, blue, 1.1, .35, squeeze=.98); x, y, z = P(2.9, 4.2, .9); SMALL.append((x, y, z, 1.2, (.2, .5, 1.)))
     n = 18; a, b = 6.1, 12.3                                                       # the curved steel canopy
     for i in range(n):
         u0, u1 = a + (b - a) * i / n, a + (b - a) * (i + 1) / n; h = lambda u: 4.55 + .75 * math.sin(math.pi * (u - a) / (b - a))
@@ -378,10 +378,10 @@ def vicente(M):
     for s, u in ((1, .5), (-1, .22)):
         W = Frame(P(u, 0, .625)[:2], tuple(-s * v for v in F.n), tuple(s * v for v in F.t))
         for i, ch in enumerate('VICENTE’S'):
-            write(M, W, ch, 0, 8.9 - i * .36 + (.1 if ch == '’' else 0), .26 if ch != '’' else .1, .02, NEON, 5., .5, thick=.03)
+            write(M, W, ch, 0, 8.9 - i * .36 + (.1 if ch == '’' else 0), .26 if ch != '’' else .1, .02, NEON, 1.2, .5, thick=.03)
     # string of bulbs under the band, neon in the window, a red door panel
     for i in range(int((l - 1.4) / .62)):
         u = .9 + i * .62; M.ball('glow', P(u, 2.86 - .1 * (i % 2), .95), .05, WARM, 6, 4, (0, 26., .5)); M.tube('iron', P(u, 2.86 - .1 * (i % 2), .95), P(u + .62, 2.86 - .1 * ((i + 1) % 2), .95), .012, .012, K, 3, False)
-    M.box('paint', F, 1.9, 3.1, .3, 2.7, -.36, -.3, '#a5243a', 'b'); write(M, F, 'OPEN', 1.3, 2.35, .2, -.22, NEON, 6., .8, thick=.02)
+    M.box('paint', F, 1.9, 3.1, .3, 2.7, -.36, -.3, '#a5243a', 'b'); write(M, F, 'OPEN', 3.6, 1.86, .2, -.22, NEON, 1.4, .8, thick=.02)
     for u, c in ((1.7, ('#c5302a',)), (4.5, ('#c5302a',)), (7.3, ('#c5302a', '#e8d9b4')), (10., ('#c5302a',))):
         x, y, _ = P(u, 0, 2.7); UMBRELLAS.append((x, y, c))
