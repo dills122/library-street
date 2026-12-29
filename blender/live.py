@@ -1,0 +1,190 @@
+"""What the live painting needs besides pictures: the light at street level, where people can walk, and the shapes that move. From Capitol Park.
+
+  blender -b build/summer.blend --python-exit-code 1 -P live.py -- light a         (light on a person's front, back, sides and top, every metre; a, b, w, s0 to s5 as in parts.py)
+  blender -b build/summer.blend --python-exit-code 1 -P live.py -- ground          (what is in the way, every 25 cm)
+  blender -b build/summer.blend --python-exit-code 1 -P live.py -- shadows         (what blocks the sun)
+  blender -b build/summer.blend --python-exit-code 1 -P live.py -- track           (the train's way, and where it is out of sight)
+  blender -b --factory-startup --python-exit-code 1 -P live.py -- cars             (cars, and the two cars of the train)
+"""
+import json
+import math
+import os
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); OUT = f'{HERE}/../live/data'
+import bpy
+import numpy as np
+
+X0, Y0, NX, NY = -80, -48, 172, 190         # metres; one probe each
+DIRS = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1))
+STANDING = ('city', 'corner', 'garage', 'library', 'around', 'street', 'plants', 'parked')        # everything that stays where it is
+CORNER = [('p', '<f4', 3), ('n', 'i1', 4), ('c', 'u1', 4)]          # one corner of a car's triangle: place, direction, color (square root) and what it is made of
+MADE = dict(carglass=2, glass=2, chrome=3, room=6)                  # 0 plain, 1 paint, 2 glass, 3 chrome, 4 tail lamp, 5 head lamp, 6 lit inside
+HALF_TRAIN = 14.                             # metres from the middle of the train to beyond either end
+
+
+def save(name, data):
+    os.makedirs(OUT, exist_ok=True)
+    with open(f'{OUT}/{name}', 'wb') as f:
+        f.write(data if isinstance(data, bytes) else json.dumps(data).encode())
+
+
+def light(part, samples=160, z=1.15):
+    import parts, scene
+    scene.setup('empty-noon', 'view', '64x36', 1, f'{tempfile.gettempdir()}/light-{part}'); parts.state(part); sc = bpy.context.scene; s = .03; V, F, U = [], [], []
+    for d, n in enumerate(DIRS):
+        t = (0, 1, 0) if n[0] else (1, 0, 0); b = (n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0])
+        for j in range(NY):
+            for i in range(NX):
+                p = (X0 + i + n[0] * .02, Y0 + j + n[1] * .02, z + n[2] * .02); k = len(V)
+                for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                    V.append(tuple(p[q] + s * (u * t[q] + v * b[q]) for q in range(3))); U.append(((d * NX + i + .5 + .5 * u) / (5 * NX), (j + .5 + .5 * v) / NY))
+                F.append((k, k + 1, k + 2, k + 3))
+    me = bpy.data.meshes.new('probes'); me.from_pydata(V, [], F); uv = me.uv_layers.new(); uv.data.foreach_set('uv', np.array(U, np.float32)[np.array(F).ravel()].ravel()); me.update()
+    n = np.zeros(len(F) * 3); me.polygons.foreach_get('normal', n); n = n.reshape(-1, 3); assert all(np.dot(n[d * NX * NY], DIRS[d]) > .9 for d in range(5)), 'the probes face the wrong way'
+    o = bpy.data.objects.new('probes', me); sc.collection.objects.link(o); o.visible_diffuse = o.visible_glossy = o.visible_transmission = o.visible_shadow = o.visible_volume_scatter = False
+    im = bpy.data.images.new('probes', 5 * NX, NY, float_buffer=True); im.colorspace_settings.name = 'Non-Color'; m = bpy.data.materials.new('probe'); m.use_nodes = True; q = m.node_tree.nodes.new('ShaderNodeTexImage'); q.image = im; m.node_tree.nodes.active = q; me.materials.append(m)
+    bpy.context.view_layer.objects.active = o; o.select_set(True); c = sc.cycles; c.device = 'CPU'; c.samples = samples; c.use_denoising = False; c.use_adaptive_sampling = False; c.sample_clamp_indirect = 4; sc.render.bake.margin = 0
+    t0 = time.time(); bpy.ops.object.bake(type='DIFFUSE', pass_filter={'INDIRECT'} if part[0] == 's' else {'DIRECT', 'INDIRECT'}, margin=0); a = np.array(im.pixels[:], np.float32).reshape(NY, 5, NX, 4)[..., :3].transpose(1, 0, 2, 3)
+    bad = a.sum((0, 3)) < 1e-5                            # inside walls: borrow from next door
+    for _ in range(6):
+        w = np.pad((~bad).astype(np.float32), 1); s_ = sum(np.pad(np.where(bad[None, ..., None], 0, a), ((0, 0), (1, 1), (1, 1), (0, 0)))[:, 1 + dy:1 + dy + NY, 1 + dx:1 + dx + NX] for dy in (-1, 0, 1) for dx in (-1, 0, 1)); k = sum(w[1 + dy:1 + dy + NY, 1 + dx:1 + dx + NX] for dy in (-1, 0, 1) for dx in (-1, 0, 1))
+        a = np.where((bad & (k > 0))[None, ..., None], s_ / np.maximum(k, 1)[None, ..., None], a); bad &= k == 0
+    save(f'light-{part}.bin', a.astype(np.float16).tobytes()); save('light.json', dict(x0=X0, y0=Y0, nx=NX, ny=NY)); print('light', part, round(time.time() - t0, 1), 's; mean by side', a.mean((1, 2, 3)).round(4))
+
+
+# ---------------------------------------------------------------- where people can walk
+def triangles(o):
+    """Every triangle of an object where it stands."""
+    me, w = o.data, np.array(o.matrix_world); v = np.zeros(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', v); v = v.reshape(-1, 3) @ w[:3, :3].T + w[:3, 3]
+    me.calc_loop_triangles(); t = np.zeros(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('vertices', t); return v, t.reshape(-1, 3)
+
+
+def blocked(names=STANDING, posts=(), step=.25):
+    """A map of the ground, a square every 25 cm: 0 open, 1 something stands there between shin and head, 2 roadway."""
+    import ground as G
+    nx, ny = int((NX - 1) / step), int((NY - 1) / step); a = np.zeros((ny, nx), bool)
+    for name in names:
+        for o in bpy.data.collections[name].objects:
+            if o.type != 'MESH' or o.name.startswith('ground/'):
+                continue
+            v, t = triangles(o)
+            if v[:, 0].max() < X0 or v[:, 0].min() > X0 + NX or v[:, 1].max() < Y0 or v[:, 1].min() > Y0 + NY or v[:, 2].min() > 1.9:
+                continue
+            q = v[t]; z = q[..., 2]; q = q[(z.min(1) < 1.9) & (z.max(1) > .28)]
+            if not len(q):
+                continue
+            size = np.maximum(np.linalg.norm(q[:, 1] - q[:, 0], axis=1), np.linalg.norm(q[:, 2] - q[:, 0], axis=1)); n = np.clip(np.ceil(size / .11), 1, 700).astype(int)      # sprinkle points over every triangle, no two further apart than 11 cm
+            for k in np.unique(n):
+                i, j = np.mgrid[0:k + 1, 0:k + 1]; m = i + j <= k; u, vv = (i[m] / k).astype(np.float32), (j[m] / k).astype(np.float32); g = q[n == k]
+                for part in np.array_split(g, max(1, len(g) * len(u) // 4000000)):
+                    p = part[:, None, 0] + (part[:, None, 1] - part[:, None, 0]) * u[None, :, None] + (part[:, None, 2] - part[:, None, 0]) * vv[None, :, None]; p = p.reshape(-1, 3); p = p[(p[:, 2] > .28) & (p[:, 2] < 1.9)]
+                    x, y = ((p[:, 0] - X0) / step).astype(int), ((p[:, 1] - Y0) / step).astype(int); ok = (p[:, 0] >= X0) & (p[:, 1] >= Y0) & (x < nx) & (y < ny); a[y[ok], x[ok]] = True
+    Y, X = np.mgrid[0:ny, 0:nx]; X, Y = X0 + (X + .5) * step, Y0 + (Y + .5) * step
+    for x, y, r in posts:
+        a |= np.hypot(X - x, Y - y) < r
+    return np.where(a, 1, np.where(G.road_sdf(X, Y) < -.05, 2, 0)).astype(np.uint8)
+
+
+def ground(step=.25):
+    t0 = time.time(); posts = json.load(open(f'{HERE}/build/summer-place.json'))['posts']; c = blocked(STANDING, posts, step); save('ground.bin', c.tobytes()); save('ground.json', dict(x0=X0, y0=Y0, step=step, nx=c.shape[1], ny=c.shape[0])); print('ground', c.shape, 'blocked', (c == 1).mean().round(3), round(time.time() - t0, 1), 's')
+
+
+# ---------------------------------------------------------------- shapes that move
+def shape(M, body=None, skip=()):
+    """A mesh as plain triangles, each corner with its direction, color and what it is made of."""
+    P, N, C = [], [], []
+    for (_, mat), d in M.g.items():
+        if mat in skip:
+            continue
+        v = np.array(d['v'], np.float32); at = 0; tri, col, sm = [], [], []
+        for n, c, s in zip(d['n'], d['c'], d['s']):
+            f = d['i'][at:at + n]; at += n
+            for q in range(1, n - 1):
+                tri.append((f[0], f[q], f[q + 1])); col.append(c); sm.append(s)
+        t = np.array(tri); fn = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); vn = np.zeros_like(v)
+        for q in range(3):
+            np.add.at(vn, t[:, q], fn)
+        nn = np.where(np.array(sm)[:, None, None], vn[t], fn[:, None, :]); nn = nn / np.maximum(np.linalg.norm(nn, axis=-1, keepdims=True), 1e-9); P.append(v[t]); N.append(nn)
+        lamp = lambda c: 4 if c[1] < .1 else 6 if c[2] > .97 else 5                                 # red, the train's white ceiling light, warm
+        C += [(*(int(255 * min(1, max(0, q)) ** .5) for q in c), 1 if mat == 'carpaint' and body and abs(c[0] - body[0]) < 1e-3 else lamp(c) if mat == 'glow' else MADE.get(mat, 0)) for c in col]
+    P, N = np.concatenate(P).reshape(-1, 3), np.concatenate(N).reshape(-1, 3); r = np.zeros(len(P), CORNER); r['p'] = P; r['n'][:, :3] = (N * 127).round(); r['c'] = np.repeat(np.array(C, np.uint8), 3, 0); return r
+
+
+def shapes():
+    """The five kinds of car, and the two cars of a train around a spot on the ground under its middle. The train's windows are left open, so its inside shows."""
+    import around, street
+    from kit import Mesh
+    body = (.123, .456, .789); made = {k: shape(street.car(k, body, True), body) for k in ('sedan', 'suv', 'van', 'hatch', 'truck')}
+    for i in (0, 1):
+        M = Mesh(); M.obj = 'train'; around.carriage(M, 0, 0, 0, i); made[f'train{i}'] = shape(M, skip=('glass',))
+    head, blob = {}, b''
+    for k, r in made.items():
+        head[k] = dict(start=len(blob) // r.itemsize, count=len(r)); blob += r.tobytes()
+    return head, blob
+
+
+def cars():
+    head, blob = shapes(); save('cars.bin', blob); save('cars.json', head); print('cars', head, len(blob))
+
+
+def track(seen=None):
+    """The train's way as points, and the two places on it, in metres along, where all of it is out of sight. seen(x, y): could anyone see a train there?"""
+    import around
+    P = around.TRACK; total = sum(math.dist(a, b) for a, b in zip(P, P[1:])); s = [q for q in range(int(total) + 1) if seen(*around.at(q)[:2])]
+    return dict(points=[[round(float(q), 3) for q in p[:2]] for p in P], length=round(total, 2), **{'from': max(0., s[0] - HALF_TRAIN - 1), 'to': min(total, s[-1] + HALF_TRAIN + 1)})
+
+
+def in_sight():
+    """Asks the scene itself: from the terrace, is there a clear line to a train on this spot?"""
+    from mathutils import Vector
+    from place import TERRACE, project
+    for o in bpy.data.objects:
+        o.hide_viewport = o.hide_viewport or not o.visible_camera or o.name.startswith('mover/train')
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); eye = Vector(TERRACE)
+
+    def seen(x, y):
+        for dx, dy in ((0, 0), (1.2, 0), (-1.2, 0), (0, 1.2), (0, -1.2)):
+            for z in (8.8, 10., 11.2):
+                p = project('view', (x + dx, y + dy, z)); d = Vector((x + dx, y + dy, z)) - eye
+                if p and -.01 < p[0] < 1.01 and -.01 < p[1] < 1.01 and not bpy.context.scene.ray_cast(dg, eye, d.normalized(), distance=d.length - .6)[0]:
+                    return True
+        return False
+    return seen
+
+
+def tracks():
+    import around, fronts
+    from kit import Mesh
+    fronts.forget(); around.make(Mesh(), 'summer'); t = track(in_sight()); save('track.json', t); print('track', len(t['points']), 'points', t['length'], 'm; out of sight before', t['from'], 'and after', t['to'])
+
+
+# ---------------------------------------------------------------- shadows
+def shadows():
+    """Everything that blocks the sun, small: walls and things as plain triangles, trees as a few shapes and where each stands."""
+    P = []; skip = {'glass', 'room', 'glow', 'soil', 'glassfar', 'ground', 'bark', 'leaf'}; bpy.context.view_layer.update()
+    for name in STANDING:
+        for o in bpy.data.collections[name].objects:
+            if o.type != 'MESH' or o.name.startswith('ground/') or name == 'plants':
+                continue
+            v, t = triangles(o); mi = np.zeros(len(t), np.int32); o.data.loop_triangles.foreach_get('material_index', mi); ok = np.array([m.name not in skip for m in o.data.materials])[mi]; q = v[t[ok]]
+            if not len(q):
+                continue
+            a = np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1) / 2; far = np.hypot(q[:, 0, 0] - 14, q[:, 0, 1] - 56); q = q[a > np.where(far < 85, .004, np.where(far < 200, .06, .5))]; P.append(q)
+    # the ground by itself catches light but blocks none
+    P = np.concatenate(P); u, ix = np.unique((P.reshape(-1, 3) / .02).round().astype(np.int32), axis=0, return_inverse=True)
+    save('shade-v.bin', (u * .02).astype(np.float32).tobytes()); save('shade-i.bin', ix.astype(np.uint32).tobytes()); print('walls', len(P), 'triangles', len(u), 'corners')
+    V, head, put = [], {}, {}
+    for o in bpy.data.collections['plants'].objects:
+        if o.type != 'MESH':
+            continue
+        if o.data.name not in head:
+            me = o.data; x = np.zeros(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', x); me.calc_loop_triangles(); t = np.zeros(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('vertices', t); q = x.reshape(-1, 3)[t]; head[me.name] = [sum(map(len, V)), len(q)]; V.append(q)
+        put.setdefault(o.data.name, []).append([round(float(q), 3) for r in o.matrix_world.col for q in r[:3]])
+    save('shade-trees.bin', np.concatenate(V).astype(np.float16).tobytes()); save('shade.json', dict(shapes=head, put=put)); print('plants', {k: len(v) for k, v in put.items()}, sum(map(len, V)))
+
+
+if __name__ == '__main__':
+    a = sys.argv[sys.argv.index('--') + 1:]; dict(light=light, ground=ground, cars=cars, shadows=shadows, track=tracks)[a[0]](*a[1:])

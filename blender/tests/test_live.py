@@ -109,5 +109,46 @@ class Apart(unittest.TestCase):
                 x, y, _ = lamps[0]; self.assertGreater(min(math.dist((x, y), p) for i in range(1200) for p in [around.at(i / 4)[:2]]), 2.2, (s['street'], x, y))
 
 
+class Measured(unittest.TestCase):
+    def test_grid_covers_every_street_we_can_see(self):
+        import ground, live
+        from place import project
+        for line in (ground.LIBRARY, ground.FARMER, ground.GRAND_N, ground.GRAND_S):
+            for a, b in zip(line, line[1:]):
+                for k in range(21):
+                    x, y = (a[q] + (b[q] - a[q]) * k / 20 for q in (0, 1)); p = project('view', (x, y, 0))
+                    if p and 0 < p[0] < 1 and 0 < p[1] < 1 and math.dist((x, y), (0, 0)) < 130:
+                        self.assertTrue(live.X0 + 8 < x < live.X0 + live.NX - 8 and live.Y0 + 8 < y < live.Y0 + live.NY - 8, (x, y))
+
+    def test_what_stands_in_the_way_is_blocked_and_what_hangs_above_is_not(self):
+        import live, scene
+        from kit import stand
+        import mats
+        M = fresh(); K = mats.make(); M.obj = 'street/box'; at = {n: (10.1 + 6 * i, 60.1) for i, n in enumerate(('post', 'beam', 'mat', 'wall'))}
+        for n, (z0, z1, r) in dict(post=(0, 3, .15), beam=(2.4, 3, 1.), mat=(0, .1, 1.), wall=(0, 9, 2.)).items():
+            M.box('paint', stand(*at[n], 0), -r, r, z0, z1, -r, r, '#ffffff')
+        M.build(K, scene.collection('street')); M.obj = 'mover/train'; M.box('paint', stand(40, 60, 0), -2, 2, 0, 3, -2, 2, '#ffffff'); M.build(K, scene.collection('train')); bpy.context.view_layer.update()
+        a = live.blocked(['street'], posts=[(30.1, 65.1, .3)]); cell = lambda x, y: (int((y - live.Y0) / .25), int((x - live.X0) / .25)); hit = lambda x, y, r: (lambda j, i: 1 in a[j - r:j + r + 1, i - r:i + r + 1])(*cell(x, y))
+        self.assertEqual({n: hit(*p, 9) for n, p in at.items()}, dict(post=True, beam=False, mat=False, wall=True)); self.assertEqual((hit(30.1, 65.1, 0), hit(40, 60, 9)), (True, False))
+        self.assertEqual((a[cell(5.5, 57.5)], a[cell(*__import__('street').lib(3.6, 8.7))]), (2, 0))                  # the roadway, and the sidewalk
+
+    def test_the_train_is_two_cars_with_light_inside(self):
+        import live
+        fresh(); head, blob = live.shapes(); r = np.frombuffer(blob, live.CORNER); self.assertEqual(set(head), {'sedan', 'suv', 'van', 'hatch', 'truck', 'train0', 'train1'})
+        for k, h in head.items():
+            c = r[h['start']:h['start'] + h['count']]; self.assertEqual(h['count'] % 3, 0); kinds = set(c['c'][:, 3].tolist()); size = np.ptp(c['p'], axis=0)
+            if k.startswith('train'):
+                self.assertTrue({0, 1, 2, 4, 5, 6} >= kinds >= {0, 2, 6}, kinds); self.assertTrue(12 < size[0] < 13.2, size); self.assertTrue(8.2 < c['p'][:, 2].min() < 8.7)
+            else:
+                self.assertTrue(kinds >= {0, 1, 2, 4, 5}, (k, kinds)); self.assertTrue(4 < size[0] < 6.5 and c['p'][:, 2].min() < .1)
+        self.assertLess(len(blob), 6e6)
+
+    def test_the_train_comes_and_goes_where_nobody_sees_it(self):
+        import around, live
+        around.make(fresh(), 'summer'); t = live.track(lambda x, y: 100 < y < 150)            # say it could only be seen between those
+        s = [math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(t['points'], t['points'][1:])]; self.assertAlmostEqual(sum(s), t['length'], 0); self.assertLess(max(s), 20)
+        self.assertTrue(around.at(t['from'] + 14)[1] < 100 and around.at(t['to'] - 14)[1] > 150)
+
+
 if __name__ == '__main__':
     unittest.main(argv=sys.argv[:1])
