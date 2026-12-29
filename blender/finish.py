@@ -11,7 +11,7 @@ import OpenImageIO as oi
 import PyOpenColorIO as ocio
 import bpy
 
-HAZE = {'noon': ((.62, .72, .86), 2600), 'golden': ((1.0, .78, .56), 2600), 'dusk': ((.42, .42, .62), 1250), 'rain': ((.40, .42, .58), 760), 'autumn': ((.74, .78, .86), 2100), 'snow': ((.46, .52, .74), 420)}
+HAZE = {'noon': ((.62, .72, .86), 4700), 'golden': ((1.0, .78, .56), 2600), 'dusk': ((.42, .42, .62), 1250), 'rain': ((.40, .42, .58), 760), 'autumn': ((.74, .78, .86), 3800), 'snow': ((.46, .52, .74), 420)}
 
 
 def layers(path):
@@ -38,7 +38,8 @@ def blur(a, s):
     return (b[y0][:, x0] * (1 - fx) + b[y0][:, x1] * fx) * (1 - fy) + (b[y1][:, x0] * (1 - fx) + b[y1][:, x1] * fx) * fy
 
 
-def develop(L, mood, ev=None, haze=1., cam=None, look='AgX - Medium High Contrast', bloom=.10):
+def develop(L, mood, ev=None, haze=1., cam=None, look=None, bloom=.10):
+    day = mood in ('noon', 'autumn'); ev = (ev or 0.) + (.35 if day else 0.); look = look or ('AgX - High Contrast' if day else 'AgX - Medium High Contrast')          # clear air and strong sun by day
     c = L['rgb'].copy(); lum = lambda a: a @ np.array((.2126, .7152, .0722), np.float32); sky = L['z'] > 1e5; h, w = sky.shape
     if cam:                                         # where the ground runs out before the horizon, treat it as far, hazy ground
         R = np.array(cam['turn'], np.float32); x = ((np.arange(w) + .5) / w * 2 - 1)[None, :] * cam['tan']; y = ((1 - (np.arange(h) + .5) / h * 2) * h / w)[:, None] * cam['tan'] + 2 * cam['shift'] * cam['tan']

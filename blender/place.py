@@ -23,9 +23,9 @@ HEIGHT = {'1274': 27., '1260': 15.4, '1250': 24.7, 'garage': 33.2, 'library': 11
 TERRACE = (2, -28.5, 51.7)
 CAMS = {        # stand, look at, width of view in degrees, vertical shift
     'view': (TERRACE, (18.5, 82, 17.5), 80, 0),
-    'king': (TERRACE, (-20, 87, 14.5), 21, 0), 'vicente': (TERRACE, (8.5, 71.5, 5.2), 10.5, 0), 'shops': (TERRACE, (43, 50, 7), 31, 0), 'lawn': (TERRACE, (3.5, 42, 3), 21, 0),
+    'king': (TERRACE, (-20, 87, 14.5), 21, 0), 'vicente': (TERRACE, (8.5, 71.5, 5.2), 10.5, 0), 'shops': (TERRACE, (43, 50, 7), 31, 0), 'lawn': (TERRACE, (-3.5, 45, 2.5), 20, 0),
     'kingnear': (TERRACE, (-20, 87, 7), 6, 0), 'mootz': (TERRACE, (34.5, 54.5, 4), 9, 0), 'greens': (TERRACE, (60, 40.5, 5), 10, 0), 'ymca': (TERRACE, (-50, 118, 11), 14, 0),
-    'train': (TERRACE, (-31, 41, 9), 16, 0), 'lincoln': ((-13.5, 60, 4.5), (-7, 47, 2.6), 24, 0), 'deck': (TERRACE, (72, 52, 27), 26, 0), 'left': (TERRACE, (-45, 60, 20), 30, 0), 'library': (TERRACE, (26, 16, 11), 44, 0), 'down': ((10, 60, 230), (10, 60.01, 0), 52, 0)}
+    'train': (TERRACE, (-31, 41, 9), 16, 0), 'lincoln': ((-13.5, 60, 4.5), (-7, 47, 2.6), 24, 0), 'stroll': (TERRACE, (45.5, 47.8, 5.), 27, 0), 'deck': (TERRACE, (72, 52, 27), 26, 0), 'left': (TERRACE, (-45, 60, 20), 30, 0), 'library': (TERRACE, (26, 16, 11), 44, 0), 'down': ((10, 60, 230), (10, 60.01, 0), 52, 0)}
 
 
 def outline(name):

@@ -261,7 +261,7 @@ def mootz(M, F):
             M.ball('glow', P(u, 4.55 + i * .165, w), .05, (1., .5, .16), 6, 4, (0, 10., .8))
         for j in range(5):
             M.ball('glow', P(19.03, 4.55 + i * .165, .3 + j * .27), .04, (1., .5, .16), 5, 3, (0, 8., .7))
-    sign(M, F, 'Mootz', 'MOOTZ', 22.55, 4.86, .92, 1.0, '#f7f7f2', 3., .9, thick=.2, squeeze=1.12); M.box('iron', F, 20.4, 28.3, 4.72, 4.84, .3, 1.3, K); M.box('glow', F, 25.05, 28.4, 4.88, 5.36, .95, 1.1, (.93, .97, .95), '', (0, 1.3, .5)); sign(M, F, 'Mootz', 'PIZZERIA • BAR', 26.72, 5.0, .25, 1.1, '#20262a', mat='iron', thick=.02, squeeze=1.05)
+    M.box('iron', F, 20.2, 28.5, 4.84, 5.98, .3, .4, '#2b2a29'); sign(M, F, 'Mootz', 'MOOTZ', 22.55, 4.86, .92, 1.0, '#f3ecd9', 1.45, .8, thick=.2, squeeze=1.12); M.box('iron', F, 20.4, 28.3, 4.72, 4.84, .3, 1.3, K); M.box('glow', F, 25.05, 28.4, 4.88, 5.36, .95, 1.1, (.93, .97, .95), '', (0, 1.3, .5)); sign(M, F, 'Mootz', 'PIZZERIA • BAR', 26.72, 5.0, .25, 1.1, '#20262a', mat='iron', thick=.02, squeeze=1.05)
     # the dark canopy, the garland and its lights, the wooden rail
     c0, c1, out = 18.4, 29., 3.9; M.quad('cloth', P(c0, 3.12, out), P(c1, 3.12, out), P(c1, 3.74, 2.05), P(c0, 3.74, 2.05), '#1d2024'); M.quad('cloth', P(c0, 2.72, out), P(c1, 2.72, out), P(c1, 3.12, out), P(c0, 3.12, out), '#23272b')
     for u in (c0, c1):

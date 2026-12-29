@@ -138,9 +138,10 @@ def block(M):
             u = l * i / n; M.box('iron', F, u - .07, u + .07, .4, base, -.65, .35, BRONZE, 'd')
         rows, m = 10, round(l / 1.62); h = (top - base) / rows; M.box('matte', F, 0, l, base, top, -1.2, -.55, '#15181a', 'ds')
         for j in range(rows):
+            o = [.42 * rnd('tilt', round(a[0]), i, j) - .2 for i in range(m + 1)]          # every edge stands out by its own amount, so no two panels face the same way
             for i in range(m):
-                s = rnd('tilt', round(a[0]), i, j); t = (.05 + .22 * s) * (1 if (i + j) % 2 else -1); e = .16 * (rnd('lean', round(a[1]), i, j) - .5); u0, u1, z0, z1 = l * i / m + .03, l * (i + 1) / m - .03, base + j * h + .12, base + (j + 1) * h - .05
-                M.quad('mirror', F.at(u0, z0, -.2 + t - e), F.at(u1, z0, -.2 - t - e), F.at(u1, z1, -.2 - t + e), F.at(u0, z1, -.2 + t + e), pick(['#8fa3b4', '#a8b8c4', '#768a9c', '#c2ccd2', '#5e6f80'], rnd('mc', round(a[0]), i, j)))
+                e = .16 * (rnd('lean', round(a[1]), i, j) - .5); u0, u1, z0, z1 = l * i / m + .015, l * (i + 1) / m - .015, base + j * h + .06, base + (j + 1) * h - .04
+                M.quad('mirror', F.at(u0, z0, o[i] - e), F.at(u1, z0, o[i + 1] - e), F.at(u1, z1, o[i + 1] + e), F.at(u0, z1, o[i] + e), pick(['#a9bccb', '#c3d0d9', '#8fa6b8', '#dbe3e7', '#7d93a6'], rnd('mc', round(a[0]), i, j)))
             M.box('iron', F, 0, l, base + j * h - .05, base + j * h + .05, -.6, .1, '#6a6f74', 's')
         for i in range(int(l / 5)):                         # little warm lamps along the foot of the wall
             M.box('glow', F, 2.4 + i * 5, 2.6 + i * 5, .42, .5, .5, .7, (1., .72, .38), '', (0, 20., .2))

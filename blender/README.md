@@ -1,0 +1,44 @@
+# Library Street in Blender
+
+The 1200 block of Library Street in Detroit, written as code: buildings, shops, trees, cars, people and light. Nothing is downloaded: no photographs, textures or ready-made models. Outlines, streets and rails come from OpenStreetMap (© OpenStreetMap contributors, ODbL).
+
+You stand on the roof terrace of the Hudson's tower's low step, about 52 m up, looking north.
+
+| Step | Command | Time on four processor cores |
+|---|---|---|
+| Fetch the map again, only if it changed | `python osm.py` | 1 min |
+| Draw the ground, only if paving, roads or hedges change | `blender -b --factory-startup --python-exit-code 1 -P ground.py` | 2 to 3 min |
+| Build a season | `blender -b --factory-startup --python-exit-code 1 -P scene.py -- build summer` (or `autumn`, `winter`) | 35 s |
+| Render | `blender -b build/summer.blend -P scene.py -- render dusk view 960x540 24 build/dusk-view` | 40 s |
+| Finish: haze, glow, exposure | `blender -b --factory-startup -P finish.py -- build/dusk-view` | 3 s |
+| Paint it in oil | `node paint.mjs dusk-view` | 3 s |
+| Is everything still in sight? | `blender -b build/summer.blend --python-exit-code 1 -P check.py` | 15 s |
+| Are the lit signs still legible? | `blender -b --python-exit-code 1 -P check.py -- signs build/dusk-view` | 2 s |
+| Tests, from the folder above | `python -m unittest discover -s blender/tests` | 1 min |
+
+- **Python without Blender** works too: install Blender's own module, `bpy`, and run the same scripts with `python scene.py -- build summer`.
+- **Looks** (`LOOKS` in `scene.py`): noon, dusk, autumn, snow. Add a clock time to try another hour, such as `noon@13:30`. The sun stands where it really stands over Detroit at that minute.
+- **Viewpoints** (`CAMS` in `place.py`): `view` is the picture. The others lean in from the same spot: `king` (1274), `vicente`, `stroll` (Mootz to 7 Greens), `lawn`, `ymca`, `train` and more. `lincoln` is the only one that stands somewhere else.
+- **The oil brush** belongs to [capitol-park-detroit](https://github.com/dills122/capitol-park-detroit). Clone it beside this repository, or set `CAPITOL_PARK` to its folder.
+- Changes made by hand in a `.blend` are lost at the next build unless they also go into the code.
+
+## Real, estimated, invented
+
+Photographs were looked at and never copied. The page named here settles each place.
+
+| Place | Real | Estimated |
+|---|---|---|
+| 1274 Library | Outline. White piers, green ironwork, arches, crest, glass base, lettering, evergreens. [Bedrock](https://www.bedrockdetroit.com/property/1274-library/), [Historic Detroit](https://historicdetroit.org/buildings/l-b-king-and-company-building), [The Spaces](https://thespaces.com/gucci-sets-up-shop-in-detroit/) | Height, to about a meter |
+| 1260 Library | Outline, raised center, two arched windows, gooseneck lamps. Bedrock, beside 1274 | Height |
+| 1250 Library, Vicente's | Outline, pale front edged in red brick, blue sign, steel canopy, red umbrellas. Bedrock, beside 1274 | The canopy sits 1 m to the right so that the sign shows. Of the faded words on the side wall, only TELEVISION can be read in the photograph |
+| The garage and its shops | Outline, folded frames, white and blue light, order of the shops, Mootz's marquee, patio umbrellas, pale tile, reclaimed wood. [Bedrock](https://www.bedrockdetroit.com/property/the-z-garage/), [Metro Times](https://metrotimes.com/food-drink/mootz-pizzeria-and-bar-opens-in-downtown-detroit-19718129) | Exact folds, table positions, the dark panel behind the MOOTZ letters, the window sign at the Gratiot corner |
+| The library | Outline, round columned end, green copper, crest, flat middle, copper-capped hut. Aerials on Bedrock's pages | Rooftop machinery. The words over the door |
+| Lincoln | Pose, base, inscription. [Historic Detroit](https://historicdetroit.org/buildings/abraham-lincoln-statue) | Size of the base |
+| YMCA | Outline, gray metal, tall glass corner | Its upright sign stands about 4 m nearer the corner, or 1274 would hide it |
+| Hudson's block | Outline, height, fins, tilted mirror panels. [Bedrock](https://www.bedrockdetroit.com/property/hudsons-detroit/) | Panel sizes and tilts |
+| Queens corner | Outline, rounded 1930s corner, ribbon window. [DBusiness](https://www.dbusiness.com/daily-news/queens-bar-and-restaurant-to-open-this-month-in-downtown-detroit/) | Shopfront details. From the terrace the Hudson's block hides nearly all of it |
+| People Mover | Line of the track, two-car trains | Beam height, columns. Real cars wear changing advertising |
+| Streets | Curbs, crossings, one-way streets, trees along the shops | Lamps, signals, signs, mailbox, to a meter or two |
+| The city beyond | Outlines, many heights | Other heights, windows, colors |
+
+**Invented:** every person, moving and parked cars, the insides of shops and offices, scooters and bicycles, umbrellas' exact places, and which windows are lit. Shop names are lettered by hand. No logo is copied.

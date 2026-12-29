@@ -41,6 +41,12 @@ def seg(X, Y, a, b):
     return np.hypot(X - a[0] - t * dx, Y - a[1] - t * dy), t * l
 
 
+def ruts(u, v, l, rough):
+    """How much snow the wheels have taken off a straight stretch l metres long: u along it, v across from its middle."""
+    k = sum(np.exp(-((np.abs(v) - o) / .3) ** 2) for o in (.95, 2.6))
+    return .62 * np.minimum(k, 1) * np.clip(np.minimum(u, l - u) / .5 + .5, 0, 1) * rough
+
+
 def road_sdf(X, Y):
     """Under 0 inside a street. Corners come out rounded like real curbs."""
     out = None
@@ -252,7 +258,14 @@ def draw(greens, beds, trees):
             d = np.hypot(X[w] - cx, Y[w] - cy); m = cov(d - .52)[..., None]; C[w] = C[w] * (1 - m) + A((.085, .082, .08)) * m
             m = cov(d - .36)[..., None]; q = (.034 + .02 * ((np.floor(X[w] / .1) + np.floor(Y[w] / .1)) % 2))[..., None]; C[w] = C[w] * (1 - m) + q * A((1., .95, .9)) * m; R[w] = np.where(d < .5, .5, R[w])
     # where feet and tyres keep the snow off
-    S[...] = 1 - .85 * np.exp(-((side - .95) / .45) ** 2) * ins - .85 * np.exp(-((side - 2.6) / .45) ** 2) * ins
+    for r in PLAN['roads']:
+        if not r['name'] or r['kind'] in ('service', 'pedestrian', 'footway'):
+            continue
+        for a, b in zip(r['pts'], r['pts'][1:]):
+            w, l = win((a[0], b[0]), (a[1], b[1]), 4.), math.dist(a, b)
+            if w and l > .5:
+                t = ((b[0] - a[0]) / l, (b[1] - a[1]) / l); u, v = (X[w] - a[0]) * t[0] + (Y[w] - a[1]) * t[1], (Y[w] - a[1]) * t[0] - (X[w] - a[0]) * t[1]
+                S[w] = np.minimum(S[w], 1 - ruts(u, v, l, np.clip(.25 + 2.2 * (n1[w] - .3), .15, 1)) * ins[w])
     path = finer(np.minimum(np.abs(((x + 11.3) * U_[0] + (y - 67.2) * U_[1]) - 9.2) - 1.1, 9).astype(np.float32), W, H, K); S[...] = np.where((path < 0) & (road > .5), .35, S)        # the shovelled walk along the shops
     return np.clip(C, 0, 1), np.stack([np.clip(R, 0, 1), np.clip(P, 0, 1), np.clip(S, 0, 1)], -1)
 
