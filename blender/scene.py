@@ -25,7 +25,7 @@ from place import CAMS, sun
 
 PLACES = [m for m in ('city', 'corner', 'garage', 'library', 'around') if os.path.exists(f'{HERE}/{m}.py')]
 LOOKS = {   # when, sunlight, sky, cloud cover, night lights, how many far windows lit, wet streets, snow
-    'noon': dict(season='summer', when='2026-06-20T14:30:00-04:00', sun=36., sky=1., cloud=.42, night=0., farlit=0., wet=0.),
+    'noon': dict(season='summer', when='2026-06-20T16:20:00-04:00', sun=36., sky=1., cloud=.42, night=0., farlit=0., wet=0.),
     'dusk': dict(season='summer', when='2026-06-20T21:28:00-04:00', sun=0., sky=1., cloud=.5, cloudlight=(1.35, 1.0, 1.05), night=1., farlit=.13, wet=0.),
     'autumn': dict(season='autumn', when='2026-10-18T11:00:00-04:00', sun=32., sky=1., cloud=.3, night=0., farlit=0., wet=0.),
     'snow': dict(season='winter', when='2026-12-28T17:20:00-05:00', sun=0., sky=1.5, cloud=.9, cloudlight=(1., 1., 1.08), night=1., farlit=.17, wet=.3, snow=1.)}
@@ -65,8 +65,8 @@ def lights(street, fronts):
             o.rotation_euler = rot
     for x, y, z, k in getattr(street, 'LAMPS', ()):
         light('POINT', (x, y, z), 380 * k, (1, .78, .52), .2, 'lamp')
-    for x, y, z, k in getattr(street, 'SMALL', ()):
-        light('POINT', (x, y, z), 26 * k, (1, .68, .36), .12, 'small')
+    for x, y, z, k, c in fronts.SMALL:
+        light('POINT', (x, y, z), 26 * k, c, .12, 'small')
     for x, y, z, nx, ny, w, k, *c in fronts.SPILL:
         light('AREA', (x, y, z), 80 * k, c[0] if c else (1, .75, .48), 0, 'shop', (math.radians(62), 0, math.atan2(ny, nx) + math.pi / 2), (w, 1.6))
     return li
@@ -77,6 +77,8 @@ def build(season):
     im, ro = (bpy.data.images.load(f'{HERE}/build/ground-{n}.png') for n in ('color', 'surface')); ro.colorspace_settings.name = 'Non-Color'
     mats.KNOBS.clear(); K = mats.make(dict(col=im, rough=ro, rect=(ground.X0, ground.Y0, ground.X1 - ground.X0, ground.Y1 - ground.Y0)))
     import fronts
+    for q in (fronts.SPILL, fronts.SMALL, fronts.ROOMS, fronts.NUMBER):
+        q.clear()
     for m in PLACES:
         M = Mesh(); importlib.import_module(m).make(M, season); M.build(K, collection(m)); print(m, round(time.time() - t0, 1), flush=True)
     M = Mesh(); M.obj = 'ground/plan'; M.poly('ground', [(ground.X0, ground.Y0), (ground.X1, ground.Y0), (ground.X1, ground.Y1), (ground.X0, ground.Y1)], 0, '#808080')

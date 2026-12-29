@@ -18,12 +18,12 @@ def read(name):
 PLAN, FAR = read('plan'), read('far')
 BY = {b['id']: b for b in PLAN['buildings'] + FAR}
 LIBRARY_ST, GRAND = (-.5, -.866), (-.866, .5)       # the way a front faces: onto Library Street, onto Grand River
-HEIGHT = {'1274': 27., '1260': 17.2, '1250': 24.7, 'garage': 33.2, 'library': 11.7, 'ymca': 22., 'hudsons': 70.7, 'tower': 208.9, 'queens': 9.}     # to the top of the wall; partly estimated from floor counts
+HEIGHT = {'1274': 27., '1260': 15.4, '1250': 24.7, 'garage': 33.2, 'library': 11.7, 'ymca': 22., 'hudsons': 70.7, 'tower': 208.9, 'queens': 9.}     # to the top of the wall; partly estimated from floor counts
 
 TERRACE = (2, -28.5, 51.7)
 CAMS = {        # stand, look at, width of view in degrees, vertical shift
     'view': (TERRACE, (18.5, 82, 17.5), 80, 0),
-    'king': (TERRACE, (-19.5, 87, 14), 17, 0), 'vicente': (TERRACE, (8.5, 71.5, 5.2), 10.5, 0), 'shops': (TERRACE, (43, 50, 7), 31, 0), 'lawn': (TERRACE, (3.5, 42, 3), 21, 0),
+    'king': (TERRACE, (-20, 87, 14.5), 21, 0), 'vicente': (TERRACE, (8.5, 71.5, 5.2), 10.5, 0), 'shops': (TERRACE, (43, 50, 7), 31, 0), 'lawn': (TERRACE, (3.5, 42, 3), 21, 0),
     'kingnear': (TERRACE, (-20, 87, 7), 6, 0), 'mootz': (TERRACE, (34.5, 54.5, 4), 9, 0), 'greens': (TERRACE, (60, 40.5, 5), 10, 0), 'ymca': (TERRACE, (-50, 118, 11), 14, 0),
     'left': (TERRACE, (-45, 60, 20), 30, 0), 'library': (TERRACE, (26, 16, 11), 44, 0), 'down': ((10, 60, 230), (10, 60.01, 0), 52, 0)}
 
@@ -78,7 +78,7 @@ def grid(name, facing, u0, u1, z0, z1, out=.5, n=9, m=5):
 # what the design promises can be seen from the terrace: name, what the eye should land on, points to try
 MUST_SEE = [
     ('1274, Library Street side', 'corner/1274', grid('1274', LIBRARY_ST, .5, 20.5, 1, 26)),
-    ('1260', 'corner/1260', grid('1260', LIBRARY_ST, .5, 13, 1, 16.5)),
+    ('1260', 'corner/1260', grid('1260', LIBRARY_ST, .5, 13, 1, 14.8)),
     ('1250', 'corner/1250', grid('1250', LIBRARY_ST, .5, 15.5, 5, 24)),
     ("Vicente's", 'corner/', grid('1250', LIBRARY_ST, 1, 15, .8, 4.6)),
     ('Le Labo', 'shops/', grid('garage', LIBRARY_ST, 2.5, 13.5, .8, 4.6)),

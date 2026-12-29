@@ -3,12 +3,13 @@ import math
 
 import bpy
 
-from kit import ccw, inside, lin, pick, rnd, shade, stand, wall
+from kit import Frame, ccw, inside, lin, pick, rnd, shade, stand, wall
 
 WARM = ['#ffd9a8', '#ffe2bd', '#ffcf94', '#ffe9cf', '#ffc98a', '#f7dcc0']
 WALLS = ['#d8c3a0', '#cdb08a', '#b98d68', '#c9b79c', '#d9cbb2', '#a9795a', '#b7ab8c', '#9aa38a', '#8f9ba3', '#c08a6a']
 CLOTH = ['#8d3a2c', '#33506a', '#4f6a4c', '#c79a4a', '#5a4032', '#2f3238', '#a8674a']
 SPILL = []          # light that falls out of shop doors: (x, y, z, nx, ny, width, strength)
+SMALL = []          # wall lamps, neon, bulbs: (x, y, z, strength, color)
 
 
 def edges(pts):
@@ -81,18 +82,21 @@ def room(M, F, u0, u1, z0, z1, w, seed, shop=False, always=None, kind='home'):
         M.ball('room', P(u1 - .5, z0 + 1.1, w - .7), (.28, .28, .42), tint('#4a6b3a'), 8, 5, aux)
 
 
-def office(M, F, u0, u1, z0, z1, w, seed, always=None):
-    """A floor of desks: ceiling panels in rows, screens, chairs, a plant, somebody's coat."""
-    D = 8.; lit = rnd(seed, 'on') < .5 if always is None else always; on = 1 if lit else -1; no = number(M, F, (u0 + u1) / 2, (z0 + z1) / 2, w, seed, False); ROOMS[int(no) - 1].update(on=bool(lit), office=True)
-    k, P, b, wd = (.62 + .5 * rnd(seed, 'k')) * on, F.at, w - D, u1 - u0; aux = (.15, k, no)
+def office(M, F, u0, u1, z0, z1, w, seed, always=None, D=8., open=''):
+    """A floor of desks: ceiling panels in rows, screens, chairs, a plant. open: 'l' or 'r', an end without a wall. Returns its room number."""
+    lit = rnd(seed, 'on') < .5 if always is None else always; on = 1 if lit else -1; no = number(M, F, (u0 + u1) / 2, (z0 + z1) / 2, w, seed, False); ROOMS[int(no) - 1].update(on=bool(lit), office=True)
+    k, P, b, wd = (.4 + .35 * rnd(seed, 'k')) * on, F.at, w - D, u1 - u0; aux = (.3 + .5 * rnd(seed, 'warm'), k, no)
     R = lambda v, c, uv: M.add('room', v, [(0, 1, 2, 3)], c, uv, aux); back = pick(['#d9d6cc', '#cfd3d2', '#b9c4c0', '#c9b79c', '#7d9a8a'], rnd(seed, 'c'))
     R([P(u0, z0, b), P(u1, z0, b), P(u1, z1, b), P(u0, z1, b)], back, [(.5, .3), (.5, .3), (.5, 1), (.5, 1)])
-    R([P(u0, z0, w), P(u0, z0, b), P(u0, z1, b), P(u0, z1, w)], shade(back, .85), [(.35, .3), (.5, .3), (.5, 1), (.35, 1)]); R([P(u1, z0, b), P(u1, z0, w), P(u1, z1, w), P(u1, z1, b)], shade(back, .85), [(.5, .3), (.35, .3), (.35, 1), (.5, 1)])
+    if 'l' not in open:
+        R([P(u0, z0, w), P(u0, z0, b), P(u0, z1, b), P(u0, z1, w)], shade(back, .85), [(.35, .3), (.5, .3), (.5, 1), (.35, 1)])
+    if 'r' not in open:
+        R([P(u1, z0, b), P(u1, z0, w), P(u1, z1, w), P(u1, z1, b)], shade(back, .85), [(.5, .3), (.35, .3), (.35, 1), (.5, 1)])
     R([P(u0, z1, w), P(u0, z1, b), P(u1, z1, b), P(u1, z1, w)], '#c9c9c4', [(.5, .8)] * 4); R([P(u0, z0, b), P(u0, z0, w), P(u1, z0, w), P(u1, z0, b)], '#5b5f62', [(.5, .6)] * 4)
-    for q in (1.1, 3.1, 5.1, 7.1):
+    for q in [v for v in (1.1, 3.1, 5.1, 7.1) if v < D - .3]:
         for i in range(max(1, int(wd / 2.2))):
-            u = u0 + wd * (i + .5) / max(1, int(wd / 2.2)); M.box('glow', F, u - .6, u + .6, z1 - .16, z1 - .11, w - q - .09, w - q + .09, (1., .93, .82), 't', (no, 9. * on, .1))
-    for q in (1.5, 3.9):
+            u = u0 + wd * (i + .5) / max(1, int(wd / 2.2)); M.box('glow', F, u - .6, u + .6, z1 - .16, z1 - .11, w - q - .09, w - q + .09, (1., .85, .62), 't', (no, 5. * on, .1))
+    for q in [v for v in (1.5, 3.9) if v < D - 1]:
         for i in range(max(1, int(wd / 1.5))):
             u = u0 + wd * (i + .5) / max(1, int(wd / 1.5))
             if rnd(seed, q, i) < .85:
@@ -101,6 +105,12 @@ def office(M, F, u0, u1, z0, z1, w, seed, always=None):
                 M.box('room', F, u - .22, u + .22, z0 + .45, z0 + 1., w - q + .45, w - q + .52, pick(CLOTH, rnd(seed, i, q, 'h')), aux=aux)
     if rnd(seed, 'plant') < .4:
         M.ball('room', P(u1 - .45, z0 + 1.2, w - .8), (.3, .3, .5), '#4a6b3a', 8, 5, aux)
+    return no
+
+
+def blind(M, F, u0, u1, z0, z1, w, col, no, on=None):
+    """A roller shade: pale by day, and lit through from behind when the room behind it is on."""
+    on = ROOMS[int(no) - 1]['on'] if on is None else on; M.quad('glow', F.at(u0, z0, w), F.at(u1, z0, w), F.at(u1, z1, w), F.at(u0, z1, w), col, None, (no, .5 if on else -.5, 1.1))
 
 
 def write(M, F, text, u, z, size, w, col, glow=0., day=.0, mat='glow', thick=.06, slant=0., squeeze=1.):
@@ -151,14 +161,16 @@ def window(M, F, u0, u1, z0, z1, w=-.26, frame='#1f2322', lights=2, sash=.52, se
                 continue
             t = [(rnd(seed, i, j, e) - .5) * .011 * max(1., b - a) for e in 'xyz']
             M.quad(glazing, F.at(a, c, w + t[0]), F.at(b, c, w - t[0]), F.at(b, d, w - t[0] + t[1]), F.at(a, d, w + t[0] + t[1]), (1, 1, 1))
-    r = rnd(seed, 'blind'); no = (number(M, F, (u0 + u1) / 2, (z0 + z1) / 2, w, seed, shop), 0., 0.)
+    if rm is False:                                     # the caller builds one room behind several windows
+        return
+    r = rnd(seed, 'blind'); no = (number(M, F, (u0 + u1) / 2, (z0 + z1) / 2, w, seed, shop), 0., 0.); lit = shop or (rnd(seed, 'on') < (.5 if kind == 'office' else .46) if always is None else always)
     if kind == 'office':
         r += .32
     if not shop and r < .5:
         for i in range(n):
             a, b = u0 + (u1 - u0) * i / n, u0 + (u1 - u0) * (i + 1) / n
             h = (z1 - z0) * (.12 + .62 * rnd(seed, 'bh', i if rnd(seed, 'same') < .3 else 0))
-            M.quad('cloth', F.at(a, z1 - h, w - .1), F.at(b, z1 - h, w - .1), F.at(b, z1, w - .1), F.at(a, z1, w - .1), pick(['#d9d2c0', '#cfc6b2', '#e2ddd0', '#b8ad98'], rnd(seed, 'bc')), None, no)
+            blind(M, F, a, b, z1 - h, z1, w - .1, pick(['#d9d2c0', '#cfc6b2', '#e2ddd0', '#b8ad98'], rnd(seed, 'bc')), no[0], lit)
     elif not shop and kind != 'office' and r < .72:
         c = pick(['#b9a98a', '#8d9aa0', '#a8604a', '#d8d0c0'], rnd(seed, 'cc')); g = (u1 - u0) * (.12 + .14 * rnd(seed, 'cw'))
         for a, b in ((u0, u0 + g), (u1 - g, u1)):
@@ -297,6 +309,64 @@ def small_window(M, F, u, z, w, h, seed, lod=1, frame='#2c2a27', sill='#a3957c')
     M.box('matte', F, u - .02, u + w + .02, z - .02, z + h + .02, 0, .012, '#1a1714', 'bds')
     window(M, F, u, u + w, z, z + h, .03, frame, 2 if w > .9 else 1, .5, seed, None, max(1, lod))
     M.box('stone', F, u - .12, u + w + .12, z - .14, z, 0, .13, sill, 'b'); M.box('stone', F, u - .1, u + w + .1, z + h, z + h + .18, 0, .06, sill, 'b')
+
+
+# ---------------------------------------------------------------- ornament
+def sweep(M, mat, path, profile, col, caps=True):
+    """Drag a cross-section along a line on the ground. profile: (out from the wall, height), bottom to top. The wall faces right of the way we walk."""
+    n = []
+    for a, b in zip(path, path[1:]):
+        l = math.dist(a, b); n.append(((b[1] - a[1]) / l, -(b[0] - a[0]) / l))
+    P, s = [], 0.
+    for i, p in enumerate(path):
+        a, b = n[max(0, i - 1)], n[min(len(n) - 1, i)]; k = 1 + a[0] * b[0] + a[1] * b[1]; m = ((a[0] + b[0]) / k, (a[1] + b[1]) / k)      # a corner reaches out further
+        s += math.dist(path[i - 1], p) if i else 0; P.append((s, [(p[0] + m[0] * w, p[1] + m[1] * w, z) for w, z in profile]))
+    d = [0.]
+    for a, b in zip(profile, profile[1:]):
+        d.append(d[-1] + math.dist(a, b))
+    d = [profile[0][1] + v for v in d]
+    for (s0, A), (s1, B) in zip(P, P[1:]):
+        for j in range(len(profile) - 1):
+            M.quad(mat, A[j], B[j], B[j + 1], A[j + 1], col, ((s0, d[j]), (s1, d[j]), (s1, d[j + 1]), (s0, d[j + 1])))
+    if caps:
+        k = tuple(range(len(profile))); M.add(mat, P[0][1], [k[::-1]], col); M.add(mat, P[-1][1], [k], col)
+
+
+def along(path, step):
+    """Frames spaced evenly along a line, each centred on its own spot; and the spacing."""
+    L = sum(math.dist(a, b) for a, b in zip(path, path[1:])); n = max(1, round(L / step)); at = [(i + .5) * L / n for i in range(n)]; s, out = 0., []
+    for a, b in zip(path, path[1:]):
+        l = math.dist(a, b); F, _ = wall(a, b)
+        while at and at[0] <= s + l + 1e-9:
+            out.append(Frame(F.at(at.pop(0) - s, 0)[:2], F.t, F.n))
+        s += l
+    return out, L / n
+
+
+def stud(M, mat, F, u, z, w, r, col, h=None):
+    """A bead: a small pyramid, which is all a bead is from across the street."""
+    P = F.at; M.add(mat, [P(u - r, z, w), P(u, z - r, w), P(u + r, z, w), P(u, z + r, w), P(u, z, w + (h or r))], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], col)
+
+
+def ring(M, mat, F, c, sp, r, rise, r2, rise2, w0, w1, col, K=14):
+    """A raised band that follows an arch, from one half-oval to a bigger one."""
+    e = lambda i, a, b: (c - math.cos(math.pi * i / K) * a, sp + math.sin(math.pi * i / K) * b); P = F.at
+    for i in range(K):
+        a, b, d, f = e(i, r, rise), e(i + 1, r, rise), e(i + 1, r2, rise2), e(i, r2, rise2)
+        M.quad(mat, P(*a, w1), P(*b, w1), P(*d, w1), P(*f, w1), col, (a, b, d, f)); M.quad(mat, P(*f, w1), P(*d, w1), P(*d, w0), P(*f, w0), shade(col, 1.03)); M.quad(mat, P(*a, w0), P(*b, w0), P(*b, w1), P(*a, w1), shade(col, .92))
+
+
+def lines(M, mat, F, pts, t, w0, w1, col, o=(0., 0.), k=1.):
+    """Raised strips, upright and level only: pts are the corners of one unbroken line."""
+    for a, b in zip(pts, pts[1:]):
+        x, y = sorted((o[0] + a[0] * k, o[0] + b[0] * k)), sorted((o[1] + a[1] * k, o[1] + b[1] * k)); M.box(mat, F, x[0] - t / 2, x[1] + t / 2, y[0] - t / 2, y[1] + t / 2, w0, w1, col, 'b')
+
+
+def panel(M, mat, F, u0, u1, z0, z1, w, col, rim=.05, up=.05):
+    """A raised panel: a rim, and a field inside it."""
+    for a, b, c, d in ((u0, u1, z0, z0 + rim), (u0, u1, z1 - rim, z1), (u0, u0 + rim, z0 + rim, z1 - rim), (u1 - rim, u1, z0 + rim, z1 - rim)):
+        M.box(mat, F, a, b, c, d, w, w + up, col, 'b')
+    g = rim * 2.1; M.box(mat, F, u0 + g, u1 - g, z0 + g, z1 - g, w, w + up * .6, shade(col, 1.08), 'b')
 
 
 # ---------------------------------------------------------------- roofs

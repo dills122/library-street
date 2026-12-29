@@ -153,7 +153,7 @@ def make(ground=None):
     wav = n.bump(n.noise(n.pos(), .9, 2), .05, .05)
     n.link(wav, fr.node.inputs['Normal'])
     g = n.node('BsdfGlossy', {'Color': (.93, .97, 1.), 'Roughness': .015, 'Normal': wav}, distribution='GGX').outputs[0]
-    tr = n.node('BsdfTransparent', {'Color': (.74, .8, .78)}).outputs[0]
+    tr = n.node('BsdfTransparent', {'Color': (.84, .89, .87)}).outputs[0]
     M['glass'] = n.done(n.node('MixShader', {0: n.math('ADD', n.mul(fr, 1.35), .05, clamp=True), 1: tr, 2: g}).outputs[0], clear=True)
     # strength of a room's light: unlit ones carry it as a minus, so 'all' can switch every room on
     def power(n, v, off):
