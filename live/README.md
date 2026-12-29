@@ -6,7 +6,7 @@ The painted view from the Hudson's terrace, moving, at any hour of a June day. B
     node --test tests/*.test.mjs                                 # the clockwork: lights, lanes, train, people, guests, pieces
     node check.mjs [walk|day|detail|calm|speed|load]             # a day of people, a day of light, windows surviving the brush, paint flicker, time per frame, first load
     node look.mjs outdir 1600x900 name:5000:.79,.315,.14::21.45  # one picture: moment, center x, center y, height seen, then the hour
-    node film.mjs out.mp4 1280x720                               # the scenes in film.json; needs ffmpeg
+    JOBS=4 node film.mjs out.mp4 1280x720                        # the scenes in film.json, a quarter in each of four browsers; needs ffmpeg
 
 The page opens on the minute it is in Detroit, whatever the season: it is always a day in June here. Nothing that moves is stored. Every walk, car, train and dinner follows from the clock, so everybody sees the same street. The older painting in the folder above is a separate piece and shares no code with this one.
 
