@@ -2,6 +2,9 @@
 
   blender -b build/summer.blend --python-exit-code 1 -P parts.py -- view summer first,rest,sharp [samples] [parts, such as s0,s1]
 
+After a small change, one patch can be rendered again and set into every finished piece that shows it (left, top, right, bottom as shares of the picture):
+  blender -b build/summer.blend --python-exit-code 1 -P parts.py -- patch view summer .285,.604,.300,.621 [samples]
+
 The sets are lists of pieces, each 2560 x 1440 (see SETS): first is the whole picture as if 5120 wide, and the street and the
 library at 10240; rest is the skyline at 10240; sharp is the street front and the lawn as if 20480 wide. A piece that is there already is skipped.
 Each piece is in build/parts/<season>-<view>-<size>-<i>-<j>, in these parts:
@@ -13,11 +16,13 @@ Each piece is in build/parts/<season>-<view>-<size>-<i>-<j>, in these parts:
 """
 import math
 import os
+import re
 import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import bpy
+import numpy as np
 import scene
 from place import LIBRARY_ST, front, project
 
@@ -106,5 +111,41 @@ def go(view, season, sets, samples, only='', folder=f'{HERE}/build/parts', width
                 bpy.ops.render.render(write_still=True); os.replace(out + '.part.exr', out + '.exr'); os.replace(out + '.part.json', out + '.json'); print('part', part, q, i, j, round(time.time() - t0, 1), 's', flush=True)
 
 
+def inside(box, q, i, j, w, h):
+    """The part of a box that piece i, j of q by q shows, in its pixels: left, top, right, bottom. None if it shows none of it."""
+    x0, y0, x1, y1 = (round(v * q * s - o * s) for v, s, o in zip(box, (w, h, w, h), (i, j, i, j))); x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, w), min(y1, h)
+    return (x0, y0, x1, y1) if x1 > x0 and y1 > y0 else None
+
+
+def paste(old, new, x, y, soft):
+    """Set a patch into a picture, fading in over so many pixels, except along the picture's own edge."""
+    h, w = new.shape; H, W_ = old.shape; ramp = lambda n, a, b: np.minimum(1 if a else (np.arange(n) + .5) / soft, 1 if b else (n - np.arange(n) - .5) / soft).clip(0, 1) * np.ones(n) if soft else np.ones(n)
+    k = ramp(h, y == 0, y + h == H)[:, None] * ramp(w, x == 0, x + w == W_)[None]; out = old.copy(); out[y:y + h, x:x + w] = old[y:y + h, x:x + w] * (1 - k) + new * k; return out
+
+
+def patch(view, season, box, samples=64, folder=f'{HERE}/build/parts', width=W):
+    import OpenEXR
+    sc = bpy.context.scene; h = width * 9 // 16
+    for name in sorted(os.listdir(folder)):
+        m = re.fullmatch(rf'{season}-{view}-(\d+)-(\d+)-(\d+)([abwt])\.exr', name); at = m and inside(box, *map(int, m.groups()[:3]), width, h)
+        if not at:
+            continue
+        q, i, j, part = *map(int, m.groups()[:3]), m[4]; x0, y0, x1, y1 = at; t0 = time.time(); bit = f'{folder}/patch'; sc.world = bpy.data.worlds['sky']
+        scene.setup('empty-noon', view, f'{width * q}x{h * q}', 1 if part == 't' else samples, bit); state(part); v = sc.view_layers[0]; v.use_pass_glossy_color = v.use_pass_diffuse_indirect = True
+        r = sc.render; r.use_border = r.use_crop_to_border = True; e = .25; r.border_min_x, r.border_max_x = (i * width + x0 + e) / (width * q), (i * width + x1 + e) / (width * q); r.border_min_y, r.border_max_y = 1 - (j * h + y1 - e) / (h * q), 1 - (j * h + y0 - e) / (h * q)
+        bpy.ops.render.render(write_still=True)
+        with OpenEXR.File(f'{folder}/{name}', separate_channels=True) as f, OpenEXR.File(bit + '.exr', separate_channels=True) as g:
+            for a, b in zip(f.parts, g.parts, strict=True):
+                for k, c in a.channels.items():
+                    n = b.channels[k].pixels; assert n.shape == (y1 - y0, x1 - x0), (n.shape, at); c.pixels = paste(c.pixels, n, x0, y0, 12 if any(s in k for s in ('Combined', 'Diffuse', 'Glossy')) and part != 't' else 0)
+            f.write(f'{folder}/{name}.new')
+        os.replace(f'{folder}/{name}.new', f'{folder}/{name}'); print('patched', name, at, round(time.time() - t0, 1), 's', flush=True)
+    for e in ('.exr', '.json'):
+        os.path.exists(f'{folder}/patch{e}') and os.remove(f'{folder}/patch{e}')
+
+
 if __name__ == '__main__':
-    a = sys.argv[sys.argv.index('--') + 1:]; go(a[0], a[1], a[2], int(a[3]) if len(a) > 3 else 32, a[4] if len(a) > 4 else '', *([a[5], int(a[6])] if len(a) > 6 else []))
+    a = sys.argv[sys.argv.index('--') + 1:]
+    if a[0] == 'patch':
+        patch(a[1], a[2], tuple(map(float, a[3].split(','))), int(a[4]) if len(a) > 4 else 64); sys.exit()
+    go(a[0], a[1], a[2], int(a[3]) if len(a) > 3 else 32, a[4] if len(a) > 4 else '', *([a[5], int(a[6])] if len(a) > 6 else []))

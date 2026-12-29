@@ -4,7 +4,7 @@ The painted view from the Hudson's terrace, moving, at any hour of a June day. B
 
     node serve.mjs 4330                                          # then open http://127.0.0.1:4330
     node --test tests/*.test.mjs                                 # the clockwork: lights, lanes, train, people, guests, pieces
-    node check.mjs [walk|day|detail|calm|speed]                  # a day of people, a day of light, windows surviving the brush, paint flicker, time per frame
+    node check.mjs [walk|day|detail|calm|speed|load]             # a day of people, a day of light, windows surviving the brush, paint flicker, time per frame, first load
     node look.mjs outdir 1600x900 name:5000:.79,.315,.14::21.45  # one picture: moment, center x, center y, height seen, then the hour
     node film.mjs out.mp4 1280x720                               # the scenes in film.json; needs ffmpeg
 
@@ -18,12 +18,12 @@ The page opens on the minute it is in Detroit, whatever the season: it is always
 | `day.js` | where the sun stands, sky color, lamps, haze, and who has a light on, for any minute |
 | `shade.js` | the sun's shadows: city and trees (redrawn as the sun moves), people and cars (every frame) |
 | `stage.js`, `paint.js` | mix the light, put city, figures, glow and color together, and paint them |
-| `pieces.js` | which pieces of the picture to load for a view, soft to sharp |
+| `pieces.js`, `pace.js` | which pieces of the picture to load for a view, soft to sharp; a lighter brush on a slow computer |
 | `streets.js` | lanes, signals (once round in 90 s) and crossings |
 | `traffic.js`, `train.js` | cars that keep behind each other and stop at red; the People Mover, every three minutes from seven to midnight |
 | `hours.js` | how full the street is at each hour, and when each shop has its lights on (made up) |
 | `spots.js` | doors, corners, and the ways people take |
-| `routes.mjs` | finds walkable ways round everything on the ground → `data/routes.json`; from each shop's door to its chairs → `data/ways.json` |
+| `routes.mjs` | finds walkable ways round everything on the ground → `data/routes.json`; from each shop's door to its chairs → `data/ways.json`; where to wait at each crossing → `data/waits.json` |
 | `cast.js`, `diners.js` | who is out: walks, pauses, talk, dogs, crossing lights; guests who come out, sit down, eat and go back in |
 | `figures.js` | draws people, dogs, cars and the train, lit by light measured in Blender at the spot where they are |
 | `data/` | made by `../blender`. Do not edit by hand. `data/first/` is the blurred glimpse shown while the picture loads |

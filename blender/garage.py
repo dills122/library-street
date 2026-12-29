@@ -346,5 +346,5 @@ def greens(M, F):
 def corner(M, F):
     M.obj = 'shops/corner'; rust = '#4a3a32'
     M.box('iron', F, 56., 59.7, 4.1, 7.1, -.6, .42, rust, 'b'); M.box('iron', F, 56., 56.9, 0, 4.1, -.6, .36, rust, 'b'); M.box('iron', F, 59.3, 59.7, 0, 4.1, -.6, .36, rust, 'b'); M.box('iron', F, 56.9, 59.3, 0, .3, -.5, .2, rust, 'b')
-    grid(M, F, 56.9, 59.3, .3, 4.1, 2, 3, .1, '#141617', .04); store(M, F, 56.7, 59.5, .1, 4.3, -.05, 'cornershop', 4., 'bags', '#ddd8cc'); M.box('glow', F, 57.2, 59., 2.86, 3.24, .13, .17, (.85, .08, .05), '', (0, 1.4, .4))
-    sign(M, F, 'corner shop', 'OPEN', 58.1, 2.95, .2, .18, '#ffffff', 2.2, .8, thick=.02); spill(F, 58., 2.6, .9)
+    grid(M, F, 56.9, 59.3, .3, 4.1, 2, 3, .1, '#141617', .04); store(M, F, 56.7, 59.5, .1, 4.3, -.05, 'cornershop', 4., 'bags', '#ddd8cc'); M.box('glow', F, 57.2, 59., 2.84, 3.26, .13, .17, (.5, .012, .012), '', (0, .5, .5))
+    sign(M, F, 'corner shop', 'OPEN', 58.1, 2.94, .22, .18, '#fff4e4', 3.4, .8, thick=.02); spill(F, 58., 2.6, .9)

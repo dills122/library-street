@@ -107,6 +107,7 @@ class Signs(unittest.TestCase):
             m.make(Mesh(), 'summer')
         said = {s['text'] for s in fronts.SIGNS}
         self.assertTrue({'MOOTZ', 'SEVEN GREENS', 'VICENTE’S', 'PIZZA', 'GUCCI'} <= said, said)
+        self.assertLess(max(max(s['color']) for s in fronts.SIGNS if s['text'] == 'GUCCI'), .2, 'dark letters, or the lit glass behind them swallows them at night')
         for s in fronts.SIGNS:
             self.assertEqual(len(s['at']), 4)
             self.assertEqual(len(s['color']), 3)

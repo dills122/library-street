@@ -73,6 +73,12 @@ class Pack(unittest.TestCase):
         half = layers(8, 8); half['K'][::2] = .1; half['s'][::2] = 2.; one = pack.shrink([half] * 4)                     # dark but brightly lit rows next to pale dim ones
         self.assertAlmostEqual(float((one['K'] * one['s'])[0, 0, 0]), (.1 * 2 + .5 * .3) / 2, 5)
 
+    def test_a_pane_that_shows_now_and_then_takes_the_depth_of_the_room_behind_it(self):
+        r = np.random.default_rng(3); z = np.full((60, 60), 88., np.float32); K = np.full((60, 60, 3), .2, np.float32); pane = r.random((60, 60)) < .18; z[pane] = 84.
+        z[:, 30:32] = 84.; K[:, 30:32] = .6; z[40:, :] = 60.; K[40:, :] = .21           # a white bar in front, and a wall of nearly the room's color nearer to us
+        out = pack.behind(z, K); self.assertLess((out[2:38, 2:28] < 87).mean(), .002); self.assertTrue((out[2:38, 30:32] == 84).all()); self.assertTrue((out[42:] == 60).all())
+        self.assertTrue((pack.behind(np.full((9, 9), 70., np.float32), K[:9, :9]) == 70).all())
+
     def test_plate_says_where_we_stand_and_which_pieces_there_are(self):
         with tempfile.TemporaryDirectory() as t:
             for f in [p + k + '.webp' for p in ('1-0-0', '8-3-5') for k in 'kslwdn'] + ['s0.webp']:

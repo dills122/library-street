@@ -92,11 +92,24 @@ def channels(path):
 normals = lambda c: np.stack([c[next(k for k in c if '.Normal.' in k and k.endswith('.' + v))] for v in 'XYZ'], -1)
 
 
+def behind(z, K):
+    """Glass is there for some pixels and not for others. A pane would stand in the sun with its room in the dark, as white specks, so a pixel of
+    the same color as those around it takes the distance most of them have. A bar or a frame has a color of its own and stays."""
+    r = [(y, x) for y in range(-2, 3) for x in range(-2, 3)]; h, w = z.shape; Z, C = np.pad(z, 2, 'edge'), np.pad(K.mean(-1), 2, 'edge'); far = near = z
+    for y, x in ((0, 1), (1, 0), (0, -1), (-1, 0), (1, 1), (-1, -1), (1, -1), (-1, 1)):
+        q = Z[2 + y:2 + y + h, 2 + x:2 + x + w]; far, near = np.maximum(far, q), np.minimum(near, q)
+    a, b = np.nonzero(far > near * 1.003); out = z.copy()
+    for s in range(0, len(a), 400000):
+        y, x = a[s:s + 400000], b[s:s + 400000]; g = lambda P: np.stack([P[y + 2 + dy, x + 2 + dx] for dy, dx in r]); d, c = g(Z), g(C); m = np.partition(d, 12, 0)[12]; same = np.abs(d - m) < m * .002
+        k = (c * same).sum(0) / np.maximum(same.sum(0), 1); own = C[y + 2, x + 2]; take = (np.abs(z[y, x] - m) > m * .003) & (np.abs(z[y, x] - m) < 9) & (np.abs(own - k) < .15 * k + .01); out[y[take], x[take]] = m[take]
+    return out
+
+
 def piece(src, q, i, j):
     """Read what parts.py rendered: each light by itself, divided by the color of what it falls on."""
     (a, c), (b, _), (w, _), (t, _) = (channels(f'{src}-{q}-{i}-{j}{k}.exr') for k in 'abwt'); K = a('Diffuse Color') + .5 * a('Glossy Color') + .02; t = t('Combined'); whole = np.abs(t - t.round()) < 1e-3
     code = np.where((t[..., 0] > .5) & whole[..., 0], t[..., 0].round(), np.where((t[..., 1] > .5) & whole[..., 1], 1024 + t[..., 1].round(), 0)).astype(int); ix = lambda n: next(c[k] for k in c if n in k)
-    return dict(K=K, s=a('Combined') / K, l=b('Combined') / K, w=w('Combined'), code=code, z=ix('Depth.Z'), n=normals(c), mat=ix('Material Index'))
+    return dict(K=K, s=a('Combined') / K, l=b('Combined') / K, w=w('Combined'), code=code, z=behind(ix('Depth.Z'), K), n=normals(c), mat=ix('Material Index'))
 
 
 def shrink(four):

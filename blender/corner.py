@@ -211,9 +211,9 @@ def lower(M, F, w, n, B, lib, lit):
         store(M, F, a if i or not lib else a - .7, b, .12, 4.4, -.55, sd, 3.4 if lib else 3.)
         x, y, z = F.at(c, 2.6, .5); SPILL.append((x, y, z, F.n[0], F.n[1], (b - a) * .7, 1.))
         if lib and i == 0:
-            write(M, F, 'GUCCI', c + 1.55, 3.55, .5, -.05, '#c9a27e', .9, .0)
+            write(M, F, 'GUCCI', c + 1.55, 3.55, .56, -.04, '#6a431c', .5, .0)
         if not lib and i == len(ends) - 2:
-            write(M, F, 'GUCCI', c - 1.7, 3.55, .5, -.05, '#c9a27e', .9, .0)
+            write(M, F, 'GUCCI', c - 1.7, 3.55, .56, -.04, '#6a431c', .5, .0)
     for c in ([3.4, 7.2, 10.2, 13.6, 17.4] if lib else [2., 6.4, 10., 14.5, 18., 22.4, 26.6]):
         x, y, _ = F.at(c, 0, 1.15); POTS.append((x, y))
 

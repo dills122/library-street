@@ -26,6 +26,7 @@ Needs Blender 5.2. From this folder, the first time, go down the list from "Draw
 | Step | Command | Time on four processor cores |
 |---|---|---|
 | Render the empty street's light in parts, soft pieces first | `blender -b build/summer.blend --python-exit-code 1 -P parts.py -- view summer first,sharp,rest` | about 10 min a piece, 33 pieces; one that is there is skipped |
+| After a small change to the scene: render one patch again and set it into every finished piece | `parts.py -- patch view summer .285,.604,.300,.621` (left, top, right, bottom, as shares of the picture), then pack | 10 s a part |
 | Pack them small | `python pack.py parts summer-view 8`, then `4`, `2`, `1` and `looks` | 9 s a piece |
 | Measure the light, the ground and the shadows at street level | `live.py`, see its first lines | 20 min |
 | The sky's colors | `sky.py`, only if the sky model changes | 1 min |
