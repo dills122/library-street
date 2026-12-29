@@ -365,13 +365,13 @@ def vicente(M):
     M.box('matte', F, .8, 5.02, 3.68, 4.9, -.2, -.06, '#101214', 'b')                 # the blue name, on dark
     blue = (.05, .36, 1.)
     write(M, F, 'VICENTE’S', 2.9, 4.32, .46, .0, blue, 3.4, .35, squeeze=1.05); write(M, F, 'CUBAN CUISINE', 2.9, 3.76, .38, .0, blue, 3.4, .35, squeeze=.98); x, y, z = P(2.9, 4.2, .9); SMALL.append((x, y, z, 1.2, (.2, .5, 1.)))
-    n = 18; a, b = 5.5, 11.9                                                       # the curved steel canopy
+    n = 18; a, b = 6.1, 12.3                                                       # the curved steel canopy
     for i in range(n):
         u0, u1 = a + (b - a) * i / n, a + (b - a) * (i + 1) / n; h = lambda u: 4.55 + .75 * math.sin(math.pi * (u - a) / (b - a))
         M.add('iron', [P(u0, h(u0), 1.6), P(u1, h(u1), 1.6), P(u1, h(u1) + .1, .1), P(u0, h(u0) + .1, .1)], [(0, 1, 2, 3)], '#c9ced0'); M.add('iron', [P(u0, h(u0) - .07, .1), P(u1, h(u1) - .07, .1), P(u1, h(u1) - .07, 1.6), P(u0, h(u0) - .07, 1.6)], [(0, 1, 2, 3)], shade(steel, .7)); M.quad('iron', P(u0, h(u0) - .07, 1.6), P(u1, h(u1) - .07, 1.6), P(u1, h(u1), 1.6), P(u0, h(u0), 1.6), '#d6dadb')
         if i % 3 == 1:
             M.box('iron', F, u0 - .03, u0 + .03, h(u0) - .2, h(u0) - .07, .1, 1.8, shade(steel, .8))
-    for u in (5.3, 11.):
+    for u in (6.2, 12.2):
         M.tube('iron', P(u, 3.7, .2), P(u, 4.72, 1.7), .05, .05, steel, 6); M.tube('iron', P(u, 3.7, .2), P(u, 5., .2), .05, .05, steel, 6)
     # the upright sign at the left edge, red neon down both faces
     M.box('iron', F, .22, .5, 5.9, 9.3, .2, 1.05, '#1b1413'); M.box('iron', F, .18, .54, 9.3, 9.42, .16, 1.09, '#c9a35c'); M.box('iron', F, .18, .54, 5.8, 5.9, .16, 1.09, '#c9a35c')

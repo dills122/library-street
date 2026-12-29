@@ -153,7 +153,7 @@ def write(M, F, text, u, z, size, w, col, glow=0., day=.0, mat='glow', thick=.06
     M.add(mat, [at(v, w) for v in V] + [at(v, w + thick) for v in V], [(a, b, b + m, a + m) for a, b in side], shade(col, .7), aux=(0, glow * .4, day))
     e.to_mesh_clear(); wide = (max(v[0] for v in V) - min(v[0] for v in V)) * k * squeeze
     if mat == 'glow' and glow > 1:
-        SIGNS.append(dict(text=text, where=M.obj, at=[[round(float(q), 2) for q in F.at(u + a * wide / 2, z + b * size, w + thick)] for a, b in ((-1, 0), (1, 0), (1, 1), (-1, 1))]))
+        SIGNS.append(dict(text=text, where=M.obj, color=[round(float(q), 3) for q in lin(col)], at=[[round(float(q), 2) for q in F.at(u + a * wide / 2, z + b * size, w + thick)] for a, b in ((-1, 0), (1, 0), (1, 1), (-1, 1))]))
     for q in (o, o2):
         d = q.data; bpy.data.objects.remove(q); bpy.data.curves.remove(d)
     return wide

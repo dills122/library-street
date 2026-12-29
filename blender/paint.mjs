@@ -20,7 +20,8 @@ const server = createServer((ask, answer) => {
   answer.setHeader('content-type', types[extname(full)] || 'application/octet-stream'); createReadStream(full).pipe(answer)
 })
 await new Promise((done) => server.listen(0, '127.0.0.1', done))
-const { chromium } = createRequire(import.meta.url)('playwright')
+let chromium
+try { ({ chromium } = createRequire(import.meta.url)('playwright')) } catch { console.error('Painting needs Playwright: npm install --no-save playwright && npx playwright install chromium'); process.exit(1) }
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 let failed = 0
 for (const job of names) {

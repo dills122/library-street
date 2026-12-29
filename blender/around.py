@@ -3,6 +3,7 @@ import math
 
 from fronts import SMALL, SPILL, edges, inset, number, sweep, window, write
 from kit import Frame, inside, pick, rnd, shade, stand, wall
+from osm import TOWER, TRACK as START
 from people import HAIR, SKIN, person
 from place import LIBRARY_ST, PLAN, front, outline
 
@@ -173,7 +174,7 @@ def tower(M):
     """The tower we stand on. It is never in the picture, but its shadow is, and its light."""
     M.obj = 'around/tower'
     for b in PLAN['buildings']:
-        if b['part'] and b['name'] != 'The Z' and b['height'] and 1565621013 <= b['id'] <= 1565621018:
+        if b['part'] and b['name'] != 'The Z' and b['height'] and b['id'] in TOWER:
             H = 49.9 if b['id'] == 1565621013 else b['height']
             for F, l, p, q in edges(b['pts']):
                 M.box('mirror', F, 0, l, 0, H, -.2, 0, '#7f93a3', 'dt')
@@ -232,7 +233,7 @@ def at(s):
 def mover(M):
     import numpy as np
     import ground
-    line = next(r for r in PLAN['rails'] if math.dist(r[0], (93.42, 6.28)) < .2); s = 0
+    line = next(r for r in PLAN['rails'] if math.dist(r[0], START) < .2); s = 0
     for q in soft([tuple(p) for p in line]):
         s += math.dist(TRACK[-1], q) if TRACK else 0
         if s > 420:

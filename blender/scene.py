@@ -72,9 +72,17 @@ def lights(street, fronts):
     return li
 
 
+def ground_pictures(folder):
+    """The two pictures ground.py draws, or a word about how to get them."""
+    paths = [f'{folder}/ground-{n}.png' for n in ('color', 'surface')]
+    if not all(map(os.path.exists, paths)):
+        raise SystemExit('The ground has not been drawn yet. Run ground.py first; it takes two or three minutes.')
+    return paths
+
+
 def build(season):
-    t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; root = sc.collection
-    im, ro = (bpy.data.images.load(f'{HERE}/build/ground-{n}.png') for n in ('color', 'surface')); ro.colorspace_settings.name = 'Non-Color'
+    pictures = ground_pictures(f'{HERE}/build'); t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; root = sc.collection
+    im, ro = (bpy.data.images.load(p) for p in pictures); ro.colorspace_settings.name = 'Non-Color'
     mats.KNOBS.clear(); K = mats.make(dict(col=im, rough=ro, rect=(ground.X0, ground.Y0, ground.X1 - ground.X0, ground.Y1 - ground.Y0)))
     import fronts
     for q in (fronts.SPILL, fronts.SMALL, fronts.SIGNS, fronts.ROOMS, fronts.NUMBER):

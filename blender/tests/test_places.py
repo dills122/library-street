@@ -1,4 +1,5 @@
 """What makes each place recognizable is really there. The counts are kept by the code as it builds."""
+import math
 import os
 import sys
 import unittest
@@ -123,7 +124,6 @@ class Library(unittest.TestCase):
         self.assertGreater(area(flat), 300)
 
     def test_lincoln_faces_the_street(self):
-        import math
         x, y, a = self.mod.LINCOLN
         self.assertLess(math.dist((x, y), (-7, 47)), .5)
         away = math.atan2(y - 33, x - 5.5)                       # he has his back to the round end of the library
@@ -179,6 +179,43 @@ class Around(unittest.TestCase):
                 self.assertFalse([p for p in pts if p[1] > TERRACE[1] + .5 and p[2] > TERRACE[2] - 1.6 and p[0] > -6], name)
 
 
+def corners(car):
+    """Nine points of a car seen from above: corners, middles of the sides, center."""
+    x, y, a, kind = car[:4]
+    l, w = {'truck': (2.8, 1.), 'van': (2.55, .99)}.get(kind, (2.4, .95))
+    return [(x + math.cos(a) * i * l - math.sin(a) * j * w, y + math.sin(a) * i * l + math.cos(a) * j * w) for i in (-1, 0, 1) for j in (-1, 0, 1)]
+
+
+def level(car):
+    """How high a car stands: 0 on the street, its deck's height in the garage."""
+    return car[6] if len(car) > 6 else 0
+
+
+def gap(car, other):
+    """Metres between a car and another car or a person (x, y), measured square to a side of one of them. 0 or less: they touch."""
+    A, B = corners(car), corners(other) if len(other) > 2 else [other]
+    apart = []
+    for a in (car[2], car[2] + math.pi / 2) + ((other[2], other[2] + math.pi / 2) if len(other) > 2 else ()):
+        p, q = ([x * math.cos(a) + y * math.sin(a) for x, y in S] for S in (A, B))
+        apart.append(max(min(p) - max(q), min(q) - max(p)))
+    return max(apart)
+
+
+class Gap(unittest.TestCase):
+    def test_a_car_parked_into_another(self):
+        a = (0, 0, .3, 'car')
+        self.assertLessEqual(gap(a, (2.45 * math.cos(.3), 2.45 * math.sin(.3), .3, 'car')), 0)
+        self.assertLessEqual(gap(a, (1., 1., 1.8, 'truck')), 0)
+
+    def test_someone_inside_a_car(self):
+        self.assertLessEqual(gap((0, 0, 0, 'car'), (1.2, .45)), 0)
+
+    def test_side_by_side_and_nose_to_tail(self):
+        self.assertAlmostEqual(gap((0, 0, 0, 'car'), (0, 2.5, 0, 'car')), .6)
+        self.assertAlmostEqual(gap((0, 0, 0, 'car'), (5.3, 0, 0, 'car')), .5)
+        self.assertAlmostEqual(gap((0, 0, 0, 'car'), (0, 1.45)), .5)
+
+
 class Street(unittest.TestCase):
     """Nobody walks through a wall, and nothing stands where something else already does."""
     @classmethod
@@ -193,7 +230,7 @@ class Street(unittest.TestCase):
         cls.np, cls.ground, cls.street = np, ground, street
         for m in (corner, garage, library, around):
             m.make(Mesh(), 'summer')
-        cls.deck = list(garage.CARS)
+        cls.deck = street.decked()
         cls.seasons = {}
         for season in ('summer', 'autumn', 'winter'):
             M = Mesh()
@@ -214,12 +251,6 @@ class Street(unittest.TestCase):
         one = lambda v: self.np.array([[float(v)]])
         return min(float(self.ground.seg(one(x), one(y), a, b)[0][0, 0]) for c in PLAN['crossings'] for a, b in zip(c, c[1:]))
 
-    def corners(self, car):
-        import math
-        x, y, a, kind = car[:4]
-        l, w = {'truck': (2.8, 1.), 'van': (2.55, .99)}.get(kind, (2.4, .95))
-        return [(x + math.cos(a) * i * l - math.sin(a) * j * w, y + math.sin(a) * i * l + math.cos(a) * j * w) for i in (-1, 0, 1) for j in (-1, 0, 1)]
-
     def test_a_lively_street(self):
         self.assertGreaterEqual(len(self.seasons['summer']['people']), 45)
         self.assertGreaterEqual(len(self.seasons['winter']['people']), 15)
@@ -232,20 +263,19 @@ class Street(unittest.TestCase):
             for x, y, *_ in s['posts']:
                 self.assertIsNone(self.solid(x, y), (name, x, y))
             for c in s['cars']:
-                for x, y in self.corners(c):
+                for x, y in corners(c):
                     self.assertIsNone(self.solid(x, y), (name, c))
 
     def test_cars_on_roads_people_off_them(self):
         for name, s in self.seasons.items():
             for c in s['cars']:
-                self.assertLess(max(self.road(x, y) for x, y in self.corners(c)), .05, (name, c))
+                self.assertLess(max(self.road(x, y) for x, y in corners(c)), .05, (name, c))
             for x, y, *_ in s['posts']:
                 self.assertGreater(self.road(x, y), .3, (name, x, y))
             for p in s['people']:
                 self.assertTrue(self.road(p['x'], p['y']) > .25 or self.crossing(p['x'], p['y']) < 1.6 or p['at'] == 'bike', (name, p['x'], p['y']))
 
     def test_nobody_stands_in_anybody(self):
-        import math
         import around
         for name, s in self.seasons.items():
             P = [(p['x'], p['y']) for p in s['people']]
@@ -258,16 +288,15 @@ class Street(unittest.TestCase):
                     self.assertGreater(math.dist(a, c), 1., (name, a, c))
 
     def test_cars_do_not_touch(self):
-        import math
         for name, s in self.seasons.items():
-            C = s['cars']
+            C = s['cars'] + self.deck
             for i, a in enumerate(C):
                 for b in C[i + 1:]:
-                    self.assertGreater(min(math.dist(p, q) for p in self.corners(a) for q in self.corners(b)), .3, (name, a, b))
-                    self.assertGreater(math.dist(a[:2], b[:2]), 2.3, (name, a, b))
-            for c in C:
+                    if math.dist(a[:2], b[:2]) < 7 and abs(level(a) - level(b)) < 1:
+                        self.assertGreater(gap(a, b), .1, (name, a, b))
+            for c in s['cars']:
                 for p in s['people']:
-                    self.assertGreater(min(math.dist(q, (p['x'], p['y'])) for q in self.corners(c)), .6, (name, c, p['x'], p['y']))
+                    self.assertGreater(gap(c, (p['x'], p['y'])), .3, (name, c, p['x'], p['y']))
         self.assertGreater(len(self.deck), 60)
 
     def test_winter_shuts_the_patios(self):

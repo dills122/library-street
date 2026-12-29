@@ -13,6 +13,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LAT, LON = 42.3338, -83.0471
 BOXES = ('-83.0510,42.3310,-83.0430,42.3370', '-83.0580,42.3370,-83.0420,42.3460', '-83.0430,42.3325,-83.0320,42.3450')      # the block, north, northeast
 NAMED = {'1274': 469336101, '1260': 469336098, '1250': 469336125, 'garage': 249261813, 'library': 68997032, 'ymca': 69349712, 'hudsons': 1105871813, 'tower': 1105871812, 'queens': 69349725}
+SHAPE = {           # where each one's middle is, in metres, and how many square metres it covers: how we notice that somebody redrew it
+    '1274': (-12.6, 100.8, 660), '1260': (2.5, 92.3, 420), '1250': (15.5, 85., 506), 'garage': (41.2, 94., 4940), 'library': (22.4, 16.8, 1314), 'ymca': (-46.6, 156.6, 2937), 'hudsons': (-63.7, 16.5, 5415), 'tower': (-27.7, -45.9, 2044), 'queens': (-81.1, 84.6, 542)}
+TOWER = {1565621013: (-5.7, -33.2, 495), 1565621014: (-52., -59.9, 332), 1565621015: (-42.9, -54.6, 308), 1565621016: (-34.4, -49.7, 293), 1565621017: (-17.3, -39.8, 318), 1565621018: (-26., -44.9, 297)}      # the tower's steps, the same way
+TRACK = (93.42, 6.28)       # where the stretch of People Mover track through the picture begins
 NEAR = 260          # metres from the street's middle; beyond that a building is only a shape on the skyline
 
 
@@ -27,8 +31,33 @@ def number(v):
         return None
 
 
+def middle(p):
+    """An outline's middle and area."""
+    t = [(a, b, a[0] * b[1] - b[0] * a[1]) for a, b in zip(p, p[1:] + p[:1])]; s = sum(q[2] for q in t) or 1e-9
+    return sum((a[0] + b[0]) * k for a, b, k in t) / s / 3, sum((a[1] + b[1]) * k for a, b, k in t) / s / 3, abs(s) / 2
+
+
+def changed(plan):
+    """What we model by hand that the map no longer shows the way we know it, by name."""
+    out, by = [], {b['id']: b for b in plan['buildings']}
+    for name, i, was in [(n, NAMED[n], SHAPE[n]) for n in NAMED] + [('a step of the tower', i, w) for i, w in TOWER.items()]:
+        if i not in by:
+            out.append(f'{name} ({i}) is not a building any more')
+            continue
+        x, y, area = middle(by[i]['pts']); off = math.dist((x, y), was[:2])
+        if abs(area / was[2] - 1) > .05:
+            out.append(f'{name} ({i}) covers {area:.0f} m² instead of {was[2]}')
+        elif off > 1.5:
+            out.append(f'{name} ({i}) has moved {off:.0f} m')
+        elif name not in NAMED and i != 1565621013 and not by[i]['height']:
+            out.append(f'{name} ({i}) has lost its height')
+    if not any(math.dist(r[0], TRACK) < .2 and sum(map(math.dist, r, r[1:])) > 420 for r in plan['rails']):
+        out.append("the People Mover's track no longer begins at " + str(TRACK))
+    return out
+
+
 def convert(elements):
-    """The map's elements as (plan, far). Stops if a building we model by hand is not there."""
+    """The map's elements as (plan, far). Stops if a building we model by hand is not there, or not as we know it."""
     nodes = {e['id']: e for e in elements if e['type'] == 'node'}
     ways = {e['id']: e for e in elements if e['type'] == 'way'}
     lost = [f'{name} ({i})' for name, i in NAMED.items() if i not in ways]
@@ -60,6 +89,9 @@ def convert(elements):
         elif t.get('railway') == 'light_rail' and away < NEAR:
             plan['rails'].append(pts)
     plan['trees'] = [local(n['lat'], n['lon']) for _, n in sorted(nodes.items()) if n.get('tags', {}).get('natural') == 'tree' and math.dist(local(n['lat'], n['lon']), (10, 60)) < NEAR]
+    wrong = changed(plan)
+    if wrong:
+        raise SystemExit('OpenStreetMap was redrawn: ' + '; '.join(wrong) + '. Compare it with the street, then change osm.py and whatever is built on it. Nothing was written.')
     return plan, far
 
 

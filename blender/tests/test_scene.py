@@ -52,6 +52,46 @@ class Scene(unittest.TestCase):
         self.assertLess(share, .5)
         self.assertEqual(blocker, 'test/box')
 
+    def test_a_place_that_is_missing_or_moved_is_not_fine(self):
+        import check
+        from kit import Mesh, stand
+        import mats
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        self.assertEqual(check.seen('Lincoln')[0], 0)
+        self.assertGreaterEqual(check.report(), 14)
+        K, M = mats.make(), Mesh()
+        M.obj = 'lawn/Lincoln'
+        M.box('iron', stand(200, 200, 0), -.4, .4, 0, 4.4, -.4, .4, '#444444')
+        M.build(K, bpy.context.scene.collection)
+        self.assertEqual(check.seen('Lincoln')[0], 0)
+
+    def test_a_board_on_the_same_wall_is_noticed(self):
+        import check
+        import garage
+        from kit import Mesh
+        import mats
+        from place import LIBRARY_ST, front
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        K, M = mats.make(), Mesh()
+        garage.make(M, 'summer')
+        F, _ = front('garage', LIBRARY_ST)
+        M.obj = 'shops/banner'
+        M.box('cloth', F, 14, 29.5, 0, 9, 4.6, 4.7, '#884444')
+        M.build(K, bpy.context.scene.collection)
+        share, blocker = check.seen('Mootz')
+        self.assertLess(share, .3)
+        self.assertEqual(blocker, 'shops/banner')
+
+    def test_everything_the_design_calls_fully_visible_is_checked(self):
+        from place import MUST_SEE
+        self.assertTrue({'the train', 'the track', 'the copper roof'} <= {m[0] for m in MUST_SEE})
+
+    def test_build_says_when_the_ground_was_never_drawn(self):
+        import tempfile
+        import scene
+        with tempfile.TemporaryDirectory() as d, self.assertRaisesRegex(SystemExit, 'ground.py'):
+            scene.ground_pictures(d)
+
     def test_letters_are_as_tall_as_asked(self):
         import fronts
         from kit import Mesh, stand

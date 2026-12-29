@@ -36,6 +36,41 @@ class Place(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, '1274'):
             osm.convert([])
 
+    def elements(self, change=lambda name, b: b):
+        """What OpenStreetMap would answer for the buildings and the track we depend on, after some change to them."""
+        import math
+        import osm
+        from place import PLAN
+        out, k = [], 1
+        keep = {i: n for n, i in osm.NAMED.items()} | {i: 'tower' for i in osm.TOWER}
+        lines = [(keep[b['id']], b['id'], dict(b['tags'] if 'tags' in b else {'building:part' if b['part'] else 'building': 'yes'}, height=str(b['height'] or '')), b['pts']) for b in PLAN['buildings'] if b['id'] in keep]
+        lines += [('track', 7000 + i, {'railway': 'light_rail'}, r) for i, r in enumerate(PLAN['rails'])]
+        for name, i, tags, pts in lines:
+            tags, pts = change(name, (tags, [tuple(q) for q in pts]))
+            ids = []
+            for x, y in pts:
+                out.append(dict(type='node', id=k, lat=osm.LAT + y / 111132, lon=osm.LON + x / 111320 / math.cos(math.radians(osm.LAT)))); ids.append(k); k += 1
+            out.append(dict(type='way', id=i, tags=tags, nodes=ids + ids[:1] if name != 'track' else ids))
+        return out
+
+    def test_fetch_accepts_the_map_as_it_is(self):
+        import osm
+        plan, _ = osm.convert(self.elements())
+        self.assertEqual(sum(b['id'] in osm.NAMED.values() for b in plan['buildings']), len(osm.NAMED))
+
+    def test_fetch_stops_when_something_was_redrawn(self):
+        import osm
+        only = lambda who, f: lambda name, b: f(*b) if name == who else b
+        for who, what in (('1274', 'moved'), ('garage', 'moved'), ('tower', 'moved')):
+            with self.assertRaisesRegex(SystemExit, f'{who}.*{what}'):
+                osm.convert(self.elements(only(who, lambda t, q: (t, [(x + 40, y) for x, y in q]))))
+        with self.assertRaisesRegex(SystemExit, '1274.*m²'):
+            osm.convert(self.elements(only('1274', lambda t, q: (t, q[:3]))))
+        with self.assertRaisesRegex(SystemExit, '1274.*not a building'):
+            osm.convert(self.elements(only('1274', lambda t, q: ({}, q))))
+        with self.assertRaisesRegex(SystemExit, 'People Mover'):
+            osm.convert(self.elements(only('track', lambda t, q: (t, [(x + 1, y) for x, y in q]))))
+
     def test_map_holds_the_street(self):
         from place import PLAN as plan
         names = {r['name'] for r in plan['roads']}
