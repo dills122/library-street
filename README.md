@@ -10,7 +10,9 @@ Open the [live painting](https://dills122.github.io/library-street/) or open `in
 
 With no saved moment in the address, the painting follows Detroit local time. The first seed is 1274. Choose the sliders to enter another seed or shuffle, then apply it. The browser remembers the seed when local storage is available. The date, seed and clock determine the scene, so you can return after closing the window without leaving a process running.
 
-Choose fullscreen to fill the available frame. The art keeps its original proportions. Let the pointer rest for about five seconds to fade the controls. Move the pointer or tap the canvas to bring them back. Click the artwork or press H to keep the controls hidden until you click or press H again. Space pauses playback. With reduced motion enabled, playback starts paused.
+The painting fills the browser window and keeps its original proportions. Drag to see the edges on a narrow or panoramic screen. Press **F** or use the picture icon to switch between the entire composition and the window-filling view. The adjacent fullscreen button hides the browser controls on supported devices.
+
+The controls fade after a few seconds. Move the pointer, tap the painting or press Tab to bring them back. Click the artwork while the controls are visible or press H to keep them hidden until you click or press H again. Space pauses playback. With reduced motion enabled, playback starts paused.
 
 ## Listen from the tower
 
