@@ -180,5 +180,112 @@ class Around(unittest.TestCase):
                 self.assertFalse([p for p in pts if p[1] > TERRACE[1] + .5 and p[2] > TERRACE[2] - 1.6 and p[0] > -6], name)
 
 
+class Street(unittest.TestCase):
+    """Nobody walks through a wall, and nothing stands where something else already does."""
+    @classmethod
+    def setUpClass(cls):
+        import numpy as np
+        import corner
+        import garage
+        import ground
+        import library
+        import around
+        import street
+        cls.np, cls.ground, cls.street = np, ground, street
+        for m in (corner, garage, library, around):
+            m.make(Mesh(), 'summer')
+        cls.deck = list(garage.CARS)
+        cls.seasons = {}
+        for season in ('summer', 'autumn', 'winter'):
+            M = Mesh()
+            Q = street.make(M, season)
+            cls.seasons[season] = dict(people=list(street.PEOPLE), cars=street.cars(season), posts=list(street.POSTS), shut=list(street.SHUT), mesh=M, crowd=Q)
+
+    def road(self, x, y):
+        one = lambda v: self.np.array([[float(v)]])
+        return float(self.ground.road_sdf(one(x), one(y))[0, 0])
+
+    def solid(self, x, y):
+        from kit import inside
+        from place import PLAN
+        return next((b['name'] or b['id'] for b in PLAN['buildings'] if not b['part'] and inside(b['pts'], x, y)), None)
+
+    def crossing(self, x, y):
+        import math
+        from place import PLAN
+        one = lambda v: self.np.array([[float(v)]])
+        return min(float(self.ground.seg(one(x), one(y), a, b)[0][0, 0]) for c in PLAN['crossings'] for a, b in zip(c, c[1:]))
+
+    def corners(self, car):
+        import math
+        x, y, a, kind = car[:4]
+        l, w = {'truck': (2.8, 1.), 'van': (2.55, .99)}.get(kind, (2.4, .95))
+        return [(x + math.cos(a) * i * l - math.sin(a) * j * w, y + math.sin(a) * i * l + math.cos(a) * j * w) for i in (-1, 0, 1) for j in (-1, 0, 1)]
+
+    def test_a_lively_street(self):
+        self.assertGreaterEqual(len(self.seasons['summer']['people']), 45)
+        self.assertGreaterEqual(len(self.seasons['winter']['people']), 15)
+        self.assertGreaterEqual(len(self.seasons['summer']['cars']), 18)
+
+    def test_nothing_is_inside_a_building(self):
+        for name, s in self.seasons.items():
+            for p in s['people']:
+                self.assertIsNone(self.solid(p['x'], p['y']), (name, p['x'], p['y']))
+            for x, y, *_ in s['posts']:
+                self.assertIsNone(self.solid(x, y), (name, x, y))
+            for c in s['cars']:
+                for x, y in self.corners(c):
+                    self.assertIsNone(self.solid(x, y), (name, c))
+
+    def test_cars_on_roads_people_off_them(self):
+        for name, s in self.seasons.items():
+            for c in s['cars']:
+                self.assertLess(max(self.road(x, y) for x, y in self.corners(c)), .05, (name, c))
+            for x, y, *_ in s['posts']:
+                self.assertGreater(self.road(x, y), .3, (name, x, y))
+            for p in s['people']:
+                self.assertTrue(self.road(p['x'], p['y']) > .25 or self.crossing(p['x'], p['y']) < 1.6 or p['at'] == 'bike', (name, p['x'], p['y']))
+
+    def test_nobody_stands_in_anybody(self):
+        import math
+        import around
+        for name, s in self.seasons.items():
+            P = [(p['x'], p['y']) for p in s['people']]
+            for i, a in enumerate(P):
+                for b in P[i + 1:]:
+                    self.assertGreaterEqual(math.dist(a, b), .45, (name, a, b))
+                for x, y, r in s['posts']:
+                    self.assertGreater(math.dist(a, (x, y)), r + .2, (name, a, (x, y)))
+                for c in around.COLUMNS:
+                    self.assertGreater(math.dist(a, c), 1., (name, a, c))
+
+    def test_cars_do_not_touch(self):
+        import math
+        for name, s in self.seasons.items():
+            C = s['cars']
+            for i, a in enumerate(C):
+                for b in C[i + 1:]:
+                    self.assertGreater(min(math.dist(p, q) for p in self.corners(a) for q in self.corners(b)), .3, (name, a, b))
+                    self.assertGreater(math.dist(a[:2], b[:2]), 2.3, (name, a, b))
+            for c in C:
+                for p in s['people']:
+                    self.assertGreater(min(math.dist(q, (p['x'], p['y'])) for q in self.corners(c)), .6, (name, c, p['x'], p['y']))
+        self.assertGreater(len(self.deck), 60)
+
+    def test_winter_shuts_the_patios(self):
+        self.assertFalse(any(p['at'] == 'table' for p in self.seasons['winter']['people']))
+        self.assertTrue(all(self.seasons['winter']['shut']) and self.seasons['winter']['shut'])
+        self.assertFalse(any(self.seasons['summer']['shut']))
+        self.assertGreater(sum(p['at'] == 'table' for p in self.seasons['summer']['people']), 15)
+
+    def test_made_twice_it_is_the_same(self):
+        M = Mesh()
+        Q = self.street.make(M, 'autumn')
+        for a, b in ((M, self.seasons['autumn']['mesh']), (Q, self.seasons['autumn']['crowd'])):
+            self.assertEqual(a.g.keys(), b.g.keys())
+            for k in a.g:
+                self.assertEqual(a.g[k]['v'], b.g[k]['v'])
+
+
 if __name__ == '__main__':
     unittest.main(argv=sys.argv[:1])

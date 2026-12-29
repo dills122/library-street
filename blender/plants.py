@@ -1,4 +1,4 @@
-"""Trees that grow toward light, tall grasses and shrubs."""
+"""Trees that grow toward light, clipped hedges, shrubs and evergreens in pots."""
 import math
 import numpy as np
 from kit import Mesh, lin, pick, shade
@@ -65,21 +65,6 @@ def tree(seed, H, R, season, name, lights=False):
     return M
 
 
-def tall_grass(seed, season, name):
-    rng = np.random.default_rng(seed); S = SEASON[season]; M = Mesh(); M.obj = name; V, F, C = [], [], []
-    for t in range(15):
-        cx, cy, h = rng.random() * 1.1 - .55, rng.random() * 1.1 - .55, .6 + .75 * rng.random(); col = pick(S['grass'], rng.random())
-        for b in range(26):
-            a, l = rng.random() * 6.283, .12 + .42 * rng.random(); d = np.array((math.cos(a), math.sin(a))); w = np.array((-d[1], d[0])) * (.008 + .007 * rng.random()); hh = h * (.6 + .5 * rng.random()); k = len(V)
-            for q in (0, .45, .8, 1.):
-                x, y = cx + d[0] * l * q ** 1.8, cy + d[1] * l * q ** 1.8; z = hh * (q - .18 * q ** 3); f = (1 - q * .75)
-                V += [(x - w[0] * f, y - w[1] * f, z), (x + w[0] * f, y + w[1] * f, z)]
-            c = shade(col, .7 + .55 * rng.random())
-            for q in range(3):
-                F.append((k + 2 * q, k + 2 * q + 1, k + 2 * q + 3, k + 2 * q + 2)); C.append(shade(c, .8 + .25 * q))
-    M.add('leaf', V, F, C); return M
-
-
 def shrub(seed, season, name, R=.5, flowers=False):
     rng = np.random.default_rng(seed); S = SEASON[season]; M = Mesh(); M.obj = name; V, F, C = [], [], []
     for i in range(520):
@@ -91,3 +76,38 @@ def shrub(seed, season, name, R=.5, flowers=False):
         for i in range(46):
             d = rng.normal(size=3); d /= np.linalg.norm(d); d[2] = abs(d[2]) + .2; M.ball('leaf', tuple(d * R * 1.03 + (0, 0, .1)), .035 + .02 * rng.random(), shade(c if rng.random() < .75 else pick(S['flower'], rng.random()), .8 + .4 * rng.random()), 5, 3)
     return M
+
+
+GOLD = {'summer': ['#7d9a40', '#93ad50', '#6a8a36', '#a6b95e', '#5c7c30'], 'autumn': ['#e0b52e', '#d4a020', '#ecc94a', '#b9a035', '#c98a1c'], 'winter': []}
+
+
+def locust(seed, H, R, season, name):
+    """An old honey locust: a leaning trunk, wide arms, and small leaves that let the light through."""
+    rng = np.random.default_rng(seed); M = Mesh(); M.obj = name; P, par = grow(rng, H, R, H * .26, 760, .34, 3., .62); n = len(P)
+    r, kids = np.zeros(n), np.zeros(n, int)
+    for i in range(n - 1, 0, -1):
+        r[i] = r[i] if kids[i] else .009 ** 2.3
+        r[par[i]] += r[i]; kids[par[i]] += 1
+    r = np.minimum(r ** (1 / 2.3) * 1.5, .3); bark = '#4b4038'
+    for i in range(1, n):
+        q = par[i]; M.tube('bark', P[q], P[i], max(r[i], min(r[q], r[i] * 1.25)), r[i], bark, 8 if r[i] > .06 else 4, False)
+    M.tube('bark', (0, 0, -.05), (0, 0, .4), r[1] * 1.6, r[1] * 1.02, bark, 10, False)
+    if not GOLD[season]:
+        return M
+    V, F, C = [], [], []; per = 36 if season == 'summer' else 26
+    for i in [i for i in range(n) if not kids[i] and P[i][2] > H * .24 or r[i] < .03 and P[i][2] > H * .3]:
+        clump = rng.random() * .6
+        for _ in range(per):                                # a leaf is a drooping feather; two quads stand for one
+            o = P[i] + rng.normal(size=3) * (.34, .34, .2); a = rng.random() * 6.283; u = np.array((math.cos(a), math.sin(a), -.35 - .4 * rng.random())); u /= np.linalg.norm(u); v = np.cross(u, (rng.normal() * .3, rng.normal() * .3, 1.)); v /= np.linalg.norm(v); s = .1 + .06 * rng.random(); k = len(V)
+            V += [tuple(o - u * s), tuple(o + v * s * .34), tuple(o + u * s), tuple(o - v * s * .34)]; F.append((k, k + 1, k + 2, k + 3)); C.append(shade(pick(GOLD[season], min(.999, clump + rng.random() * .4)), .74 + .5 * rng.random()))
+    M.add('leaf', V, F, C); return M
+
+
+def cone(seed, H, R, name):
+    """A clipped yew in the shape of a cone. Green all year."""
+    rng = np.random.default_rng(seed); M = Mesh(); M.obj = name; V, F, C = [], [], []
+    M.tube('leaf', (0, 0, 0), (0, 0, H * .97), R * .86, .02, '#1f3320', 14, False)
+    for i in range(1500):
+        t = 1 - math.sqrt(rng.random()); a = rng.random() * 6.283; k = R * (1 - t) * (.9 + .16 * rng.random()); o = np.array((math.cos(a) * k, math.sin(a) * k, H * t)); d = np.array((math.cos(a), math.sin(a), .5)); u = np.cross(d, rng.normal(size=3)); u /= np.linalg.norm(u); v = np.cross(d, u); s = .022 + .02 * rng.random(); q = len(V)
+        V += [tuple(o - u * s), tuple(o + v * s * .6 + d * .012), tuple(o + u * s), tuple(o - v * s * .6)]; F.append((q, q + 1, q + 2, q + 3)); C.append(shade(pick(['#2f4a2c', '#3a5a34', '#26402a', '#47683c'], rng.random()), .7 + .6 * rng.random()))
+    M.add('leaf', V, F, C); return M

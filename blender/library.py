@@ -5,7 +5,7 @@ from fronts import SMALL, along, edges, inset, loft, room, sweep, window, write
 from kit import inside, rnd, shade, stand, wall
 from place import outline
 
-STONE, COPPER = '#d8cbb4', '#4c907d'
+STONE, COPPER = '#d8cbb4', '#5f917f'
 GUTTER, RIDGE, DEEP = 11.1, 14.6, 7.4                    # height of the gutter, of the ridge, and how far in the ridge is
 LINCOLN = (-7., 47., math.atan2(47 - 33, -7 - 5.5))      # stands with his back to the round end of the library
 TREES = [(-12.7, 42., 9.2), (-2.6, 51.2, 10.5), (-14.4, 55.2, 8.), (-4.2, 32.6, 8.2), (7.2, 45., 8.8), (10.6, 4.6, 8.4), (22.4, -15.4, 9.), (32., -9.8, 7.4), (50., 4., 9.6)]        # old honey locusts, from the map and the photographs

@@ -389,6 +389,11 @@ def inset(pts, d):
     return out
 
 
+def front_at(F, s, w):
+    """A frame facing sideways out of another, w metres out from it: for signs that hang from an arm."""
+    x, y, z = F.at(0, 0, w); t, n = (F.n, tuple(-v for v in F.t)) if s > 0 else (tuple(-v for v in F.n), F.t); return Frame((x, y), t[:2], n[:2], z)
+
+
 def ring(M, mat, F, c, sp, r, rise, r2, rise2, w0, w1, col, K=14):
     """A raised band that follows an arch, from one half-oval to a bigger one."""
     e = lambda i, a, b: (c - math.cos(math.pi * i / K) * a, sp + math.sin(math.pi * i / K) * b); P = F.at
