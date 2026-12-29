@@ -6,7 +6,7 @@ const read=name=>fs.readFileSync(name,'utf8')
 const {streetLevels,firstScore,scores,seamless,streetRecordings}=vm.runInNewContext(
   ['brush.js','sound.js','assets/soundbank.js'].map(read).join('\n')+
   '\n;({streetLevels,firstScore,scores,seamless,streetRecordings})')
-const engine=vm.runInThisContext(read('assets/living-timeline.global.js')+';LivingTimeline')
+const engine=require('ordinary-hours')
 const make=require('./world.js')
 
 for(const id of [...scores.map(s=>s.id),'city','terrace','roll','rain','rail']){

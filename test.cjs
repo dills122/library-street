@@ -1,8 +1,6 @@
 'use strict'
-const fs=require('node:fs')
-const vm=require('node:vm')
 const assert=require('node:assert/strict')
-const engine=vm.runInThisContext(fs.readFileSync('assets/living-timeline.global.js','utf8')+';LivingTimeline')
+const engine=require('ordinary-hours')
 const make=require('./world.js')
 const seeds=['1274','Violet','Snow','Starlight']
 const d=(y,m,n)=>(Date.UTC(y,m-1,n)-Date.UTC(2026,10,6))/86400000

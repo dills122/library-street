@@ -57,7 +57,7 @@ body>main,#restore,dialog{display:none!important}
   // The offline desk drives the same draw() and clock as the live painting.
   // Keep its fixed seed and playback controls separate from gallery settings.
   paused=true;follow=false;tour=null;pinned=true
-  key='1274';world=streets(LivingTimeline,key)
+  key='1274';world=streets(OrdinaryHours,key)
   window.addEventListener('keydown',e=>e.stopPropagation(),true)
   const desk=$('studyDesk'),print=$('printStudy'),pen=print.getContext('2d')
   const dial=$('dial'),rate=$('rateStudy'),date=$('dateStudy'),sky=$('skyStudy')

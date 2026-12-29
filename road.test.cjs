@@ -1,7 +1,6 @@
 'use strict'
 const assert=require('node:assert/strict')
-const fs=require('node:fs'),vm=require('node:vm')
-const engine=vm.runInThisContext(fs.readFileSync('assets/living-timeline.global.js','utf8')+';LivingTimeline')
+const engine=require('ordinary-hours')
 const road=require('./road.js'),world=require('./world.js')
 const near=(a,b,tol=1e-7)=>assert(Math.abs(a-b)<tol, a+' != '+b)
 let samples=0,turns=0,positions=0,worst=Infinity

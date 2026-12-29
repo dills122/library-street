@@ -66,21 +66,16 @@ Use **Shop lights** to replay a closing from two seconds before the lights start
 
 ## Development
 
-Run from the extracted directory with modern Node.js. No package installation is required. The build produces one self-contained file, `Library-Street.html`. On pushes to main, GitHub Actions runs the tests and deploys that file as the Pages index.
+Use Node.js 22.12 or newer. The Pages workflow tests the street and builds one self-contained file, `Library-Street.html`.
 
 ```sh
-node test.cjs
-node parking.test.cjs
-node road.test.cjs
-node daybook.test.cjs
-node night.test.cjs
-node finish.test.cjs
-node sound.test.cjs
-node architecture.test.cjs
-node build.mjs
+npm ci
+npm run check
 ```
 
-- calendar.js holds annual windows and continuously varying amounts. world.js schedules traffic, passing figures, service and host appearances through the bundled Living Timeline 0.3.0-alpha.3 browser runtime.
+The tests import [Ordinary Hours](https://www.npmjs.com/package/ordinary-hours) from npm. To keep `index.html` usable offline without installing anything, the browser script and license are also checked into `assets/`. After updating the exact dependency, run `npm run sync:engine` and commit both files with the lockfile. The checks compare them byte for byte with the installed package.
+
+- calendar.js holds annual windows and continuously varying amounts. world.js schedules traffic, passing figures, service and host appearances through the bundled Ordinary Hours 0.3.0-alpha.7 browser runtime.
 - architecture.js aligns rooflines and upper windows with the storefronts and maps the original walking schedules to six entrances. architecture.test.cjs checks the alignment, turns, pair spacing at the door and repeatability in both directions.
 - finish.js applies the selected style after the street and weather are drawn. A brush map built once from the buildings keeps the marks steady during motion. finish.test.cjs checks style selection and the blend through sunrise and sunset.
 - sound.js reads the current frame and mixes the sounds in assets/soundbank.js. listen.js handles the mixer and starts decoding only when the speaker is pressed. sound.test.cjs checks the mix against simulated traffic, weather and the calendar.

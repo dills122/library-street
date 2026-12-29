@@ -1,7 +1,6 @@
 'use strict'
 const assert=require('node:assert/strict')
-const fs=require('node:fs'),vm=require('node:vm')
-const engine=vm.runInThisContext(fs.readFileSync('assets/living-timeline.global.js','utf8')+';LivingTimeline')
+const engine=require('ordinary-hours')
 const streets=require('./world.js'),DAY=86400
 let dates=0,events=0,sills=0
 const listed=['closing','pickup','round','sill','walk','walk']

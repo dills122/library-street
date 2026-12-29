@@ -213,7 +213,7 @@ function streets(engine, seed) {
       }
     }
     // Short windows keep scrubbing and far-future dates inexpensive even with
-    // hundreds of journeys. Living Timeline owns event ordering and lifetimes.
+    // hundreds of journeys. Ordinary Hours owns event ordering and lifetimes.
     const world=engine.createWorld({
       epoch,seed:seed+'/'+city+'/'+slot,
       rules:Object.fromEntries(['car','curb','side','run','pickup','meal','setup','switch','round','walk','closing','shop','sill'].map(k=>[k,{}])),
