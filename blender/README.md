@@ -19,6 +19,21 @@ Needs Blender 5.2. From this folder, the first time, go down the list from "Draw
 | Are the lit signs still legible? Needs a dusk or snow picture, 1920 wide or a lean-in | `blender -b --python-exit-code 1 -P check.py -- signs build/dusk-view` | 2 s |
 | Tests, from the folder above | `python -m unittest discover -s blender/tests` | 1 min |
 
+## For the moving view
+
+[`../live`](../live/README.md) shows this block moving, at any hour of a June day. It is fed from here:
+
+| Step | Command | Time on four processor cores |
+|---|---|---|
+| Render the empty street's light in parts, soft pieces first | `blender -b build/summer.blend --python-exit-code 1 -P parts.py -- view summer first,sharp,rest` | about 10 min a piece, 33 pieces; one that is there is skipped |
+| Pack them small | `python pack.py parts summer-view 8`, then `4`, `2`, `1` and `looks` | 9 s a piece |
+| Measure the light, the ground and the shadows at street level | `live.py`, see its first lines | 20 min |
+| The sky's colors | `sky.py`, only if the sky model changes | 1 min |
+
+The order to do it in is at the end of the live view's README.
+
+## Good to know
+
 - **Python without Blender** works too: `pip install bpy==5.2.* numpy openexr openimageio opencolorio`, then `python scene.py -- build summer` and so on, with the same words after `--`.
 - **Looks** (`LOOKS` in `scene.py`): noon, dusk, autumn, snow. "noon" is the summer day look and stands at 16:20, when the sun reaches both fronts of 1274; at midday it only grazes them. Add a clock time to try another hour, such as `noon@13:30`. The sun stands where it really stands over Detroit at that minute.
 - **Viewpoints** (`CAMS` in `place.py`): `view` is the picture. The others lean in from the same spot: `king` (1274), `vicente`, `stroll` (Mootz to 7 Greens), `lawn`, `ymca`, `train` and more. `lincoln` is the only one that stands somewhere else.
