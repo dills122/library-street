@@ -10,8 +10,8 @@ export class Train {
   at_(d) { const { P, S } = this; d = Math.max(0, Math.min(S.at(-1), d)); let a = 0, b = S.length - 1; while (b - a > 1) { const m = a + b >> 1; S[m] <= d ? a = m : b = m } const k = (d - S[a]) / (S[b] - S[a]); return [P[a][0] + (P[b][0] - P[a][0]) * k, P[a][1] + (P[b][1] - P[a][1]) * k] }
   /** one of its cars, whose wheels stand four metres before and behind its middle */
   on(d) { const a = this.at_(d - 4), b = this.at_(d + 4); return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, d: Math.atan2(b[1] - a[1], b[0] - a[0]) } }
-  /** all: hours, as the page counts them. Its two cars, or nothing */
-  at(all) { const s = day(all); if (s < FROM) return []; const u = (s - FROM) % EVERY / STEP, i = Math.floor(u); if (i >= this.D.length - 1) return []; const d = this.D[i] + (this.D[i + 1] - this.D[i]) * (u - i); return [-1, 1].map((k, j) => ({ ...this.on(d + k * HALF), kind: 'train' + j })) }
+  /** all: hours, as the page counts them. t: the clock that feet and wheels go by, whose pace trains keep even while a day flies past, run times faster than life. One that would set off too early or arrive too late does not run. Its two cars, or nothing */
+  at(all, t = all * 3600, run = 1) { const gone = ((t % EVERY) + EVERY) % EVERY, off = day(all - gone * run / 3600 + 1e-6); if (off < FROM || off + this.lasts * run > UNTIL) return []; const u = gone / STEP, i = Math.floor(u); if (i >= this.D.length - 1) return []; const d = this.D[i] + (this.D[i + 1] - this.D[i]) * (u - i); return [-1, 1].map((k, j) => ({ ...this.on(d + k * HALF), kind: 'train' + j })) }
   /** how many hours until the next one comes by */
   next(all) { const s = day(all); return (s < FROM ? FROM - s : s + EVERY > UNTIL ? UNTIL - s + FROM : EVERY - (s - FROM) % EVERY) / 3600 }
 }

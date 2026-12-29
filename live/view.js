@@ -4,6 +4,8 @@ export const CLOSE = .04
 const MIDDLE = { cx: ASPECT / 2, cy: .5, h: 1 }, most = (a) => Math.min(1, ASPECT / a)
 /** the part of the picture that is seen, for a window a times as wide as it is high */
 export const framed = (v, a) => { const h = Math.min(most(a), Math.max(CLOSE, v.h)), w = h * a; return { h, w, x: Math.max(0, Math.min(ASPECT - w, v.cx - w / 2)), y: Math.max(0, Math.min(1 - h, v.cy - h / 2)) } }
+/** how much height to show of a place that is h high in a wide window: on an upright phone more, or its sides would be cut off */
+export const closeUp = (h, a) => h / Math.min(1, a)
 export class View {
   constructor() { this.goal = { ...MIDDLE }; this.now = { ...MIDDLE }; this.whole = false; this.place() }
   /** where the picture sits on the page: all over it, or whole, with room left over */

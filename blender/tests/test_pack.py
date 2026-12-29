@@ -75,10 +75,16 @@ class Pack(unittest.TestCase):
 
     def test_plate_says_where_we_stand_and_which_pieces_there_are(self):
         with tempfile.TemporaryDirectory() as t:
-            for f in ('1-0-0k.webp', '8-3-5k.webp', '8-3-5d.webp', 's0.webp'):
+            for f in [p + k + '.webp' for p in ('1-0-0', '8-3-5') for k in 'kslwdn'] + ['s0.webp']:
                 open(f'{t}/{f}', 'w').close()
             pack.plate(t, camera()); p = json.loads(pathlib.Path(t, 'plate.json').read_text())
         self.assertEqual(p['eye'], list(TERRACE)); self.assertEqual(p['tiles'], [[1, 0, 0], [8, 3, 5]]); self.assertAlmostEqual(p['tan'], math.tan(math.radians(40)))
+
+    def test_a_piece_with_a_file_missing_is_not_listed(self):
+        with tempfile.TemporaryDirectory() as t:
+            for f in [f'1-0-0{k}' for k in 'kslwdn'] + [f'4-1-2{k}' for k in 'kslwd'] + ['s0']:
+                pathlib.Path(t, f + '.webp').write_bytes(b'')
+            self.assertEqual(pack.plate(t, camera()), [[1, 0, 0]])
 
     def test_color_recipe_is_the_one_the_finished_pictures_use(self):
         import finish

@@ -19,5 +19,5 @@ export class Traffic {
     g = cars.filter((c) => c.D.length > 1); this.known.set(key, g); if (this.known.size > 90) this.known.delete(this.known.keys().next().value); return g }
   /** every car on the street at one moment */
   at(t) { const out = [], k = Math.floor(t / CYCLE); for (const L of LANES) for (let q = k - 3; q <= k + 1; q++) for (const c of this.#group(L, q)) { const u = (t - c.from) / STEP, i = Math.floor(u); if (i < 1 || i >= c.D.length - 2) continue
-    const f = u - i, [a, b, e, g] = [c.D[i - 1], c.D[i], c.D[i + 1], c.D[i + 2]], d = b + .5 * f * (e - a + f * (2 * a - 5 * b + 4 * e - g + f * (3 * (b - e) + g - a))), brake = Math.min(1, Math.max(0, -(c.A[i] * (1 - f) + c.A[i + 1] * f) * .9)), v = (e - b) / STEP; out.push({ id: c.id, way: c.way.name, ...c.way.path.on(d), kind: c.kind, color: c.color, brake: v < .3 ? 1 : brake, v }) } return out }
+    const f = u - i, [a, b, e, g] = [c.D[i - 1], c.D[i], c.D[i + 1], c.D[i + 2]], d = b + .5 * f * (e - a + f * (2 * a - 5 * b + 4 * e - g + f * (3 * (b - e) + g - a))), brake = Math.min(1, Math.max(0, -(c.A[i] * (1 - f) + c.A[i + 1] * f) * .9)), v = (e - b) / STEP; out.push({ id: c.id, from: c.from, way: c.way.name, ...c.way.path.on(d), kind: c.kind, color: c.color, brake: v < .3 ? 1 : brake, v }) } return out }
 }

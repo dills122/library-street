@@ -135,8 +135,8 @@ def recipe(have, q, i, j):
 
 
 def plate(dst, cam):
-    """Where we stand, and which pieces there are."""
-    made = sorted([int(v) for v in f[:-6].split('-')] for f in os.listdir(dst) if f.endswith('k.webp') and f[0] != 's'); Path(dst, 'plate.json').write_text(json.dumps(dict(eye=list(TERRACE), turn=cam['turn'], tan=cam['tan'], shift=cam['shift'], tiles=made))); return made
+    """Where we stand, and which pieces are there with all their pictures."""
+    files = set(os.listdir(dst)); made = sorted([int(v) for v in f[:-6].split('-')] for f in files if f.endswith('k.webp') and all(f[:-6] + k + '.webp' in files for k in 'kslwdn')); Path(dst, 'plate.json').write_text(json.dumps(dict(eye=list(TERRACE), turn=cam['turn'], tan=cam['tan'], shift=cam['shift'], tiles=made))); return made
 
 
 def parts(name, sizes='8,4,2,1'):

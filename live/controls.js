@@ -1,6 +1,7 @@
 // Everything around the picture: live and visits, the track of the day, the daybook, and leaning in. It opens live and comes back to it.
 import { dayOf, hourOf, timeLabel, SUN_TIMES } from './clock.js'
-import { View } from './view.js'
+import { View, closeUp } from './view.js'
+import { Pace } from './pace.js'
 import { phase, MOMENTS, PLACES } from './daybook.js'
 const $ = (s) => document.querySelector(s), el = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text, ...more })
 const PLAY = 'M5 2l13 8-13 8z', HOLD = 'M4 3h4v14H4zm8 0h4v14h-4z'
@@ -24,7 +25,7 @@ export function open({ clock, canvas, stage, resize, draw, STEPS }) {
 
   // --- the daybook: hours to visit, places to lean in on
   const row = (title, right, small) => { const b = el('button', ''), l = el('span', title); if (small) l.append(el('small', small)); b.append(l); if (right) b.append(el('time', right)); return b }
-  const lean = (p) => { place = p; const [x, y] = stage.whereabouts(p.at); view.goal = { cx: x, cy: y, h: p.h }; view.hold(); lens(); stale = 90 }
+  const lean = (p) => { place = p; const [x, y] = stage.whereabouts(p.at); view.goal = { cx: x, cy: y, h: closeUp(p.h, view.a) }; view.hold(); lens(); stale = 90 }
   $('#places').append(...PLACES.map((p) => { const b = row(p.name, '', p.note); b.addEventListener('click', () => { book.close(); lean(p) }); return b }))
   $('#moments').append(...MOMENTS.map((m) => { const b = row(m.title, timeLabel(m.at)); b.addEventListener('click', () => { book.close(); go(dayOf(clock.all) + m.at) }); return b }))
   const read = () => { if (book.open) return; book.showModal(); book.scrollTop = 0 }; for (const k of ['#book', '#cue']) $(k).addEventListener('click', read); $('#close').addEventListener('click', () => book.close()); book.addEventListener('click', (e) => { if (e.target === book) book.close() }); book.addEventListener('close', () => reveal())
@@ -49,10 +50,10 @@ export function open({ clock, canvas, stage, resize, draw, STEPS }) {
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); document.body.classList.add('away'); const again = () => { if (!document.hidden) location.reload() }; if (document.hidden) document.addEventListener('visibilitychange', again); else setTimeout(again, 1500) })
 
   // --- every picture. Quality eases off, one step at a time, if this computer cannot keep up
-  let step = matchMedia('(pointer:coarse)').matches ? 1 : 0, last = 0, n = 0, spent = 0, slow = 0; const size = () => { const b = view.place(); Object.assign(canvas.style, { width: b.w + 'px', height: b.h + 'px', left: b.x + 'px', top: b.y + 'px' }); resize(b.w, b.h, step); lens() }
+  const pace = new Pace(STEPS.length, matchMedia('(pointer:coarse)').matches ? 1 : 0); let last = 0, n = 0, spent = 0; const size = () => { const b = view.place(); Object.assign(canvas.style, { width: b.w + 'px', height: b.h + 'px', left: b.x + 'px', top: b.y + 'px' }); resize(b.w, b.h, pace.step); lens() }
   addEventListener('resize', size); size(); view.jump(); told(); reveal()
-  window.pace = () => ({ frames: n, ms: spent / n, step, size: [canvas.width, canvas.height] }); window.tuned = { clock, view, live, go, lean, PLACES }
-  const loop = (ms) => { requestAnimationFrame(loop); if (document.hidden) return; const gone = ms - last; if (gone < 1000 / 30 - 3 || !clock.running && view.settled && --stale < 0 && gone < 240) return; last = ms; n++; spent += Math.min(gone, 500); slow = gone < 400 && clock.running ? slow * .97 + (gone > 46 ? .03 : 0) : slow; if (n > 60 && slow > .5 && step < STEPS.length - 1) { step++; slow = 0; n = 1; spent = gone; size() }
+  window.pace = () => ({ frames: n, ms: spent / n, step: pace.step, size: [canvas.width, canvas.height] }); window.tuned = { clock, view, live, go, lean, PLACES }
+  const loop = (ms) => { requestAnimationFrame(loop); if (document.hidden) return; const gone = ms - last; if (gone < 1000 / 30 - 3 || !clock.running && view.settled && --stale < 0 && gone < 240) return; last = ms; n++; spent += Math.min(gone, 500); if (pace.beat(gone, clock.running)) { n = 1; spent = gone; size() }
     clock.step(); draw(clock.t, view.step(gone, place ? 520 : 160), clock.all, clock.rate); show(); if (!window.ready) { window.ready = true; document.body.classList.add('ready') } }
-  requestAnimationFrame(loop)
+  requestAnimationFrame(loop); return { wake: () => { stale = Math.max(stale, 90) } }
 }

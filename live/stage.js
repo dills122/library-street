@@ -14,6 +14,7 @@ const SKY = `uniform sampler2D uSky;uniform vec3 uCloud;uniform vec4 uAir;vec2 g
 float cloud(vec3 d){vec2 q=(d.xy/(max(d.z,0.)+.11)+uAir.z*vec2(.8,-.6))*.62;q+=.35*vec2(gn(q+3.7),gn(q+vec2(9.1,5.3)));float s=0.,a=.5;for(int i=0;i<6;i++){s+=a*gn(q);q=q*2.03+vec2(11.3,7.9);a*=.57;}return smoothstep(.72-.5*uAir.w,.9-.42*uAir.w,.5+s*.95)*.86;}
 vec3 sky(vec3 d){float a=acos(clamp(dot(normalize(d.xy),normalize(uSun.xy)),-1.,1.))/3.14159;vec3 s=texture(uSky,vec2(a,sqrt(asin(clamp(d.z,0.,1.))/1.5708))).rgb;float l=dot(s,vec3(.2126,.7152,.0722)),k=cloud(d);s=mix(s,l*uCloud,k);l=dot(s,vec3(.2126,.7152,.0722));s=max(l+(s-l)*uAir.y,0.)*uAir.x;float u=acos(clamp(dot(d,uSun),-1.,1.));return s+uSunlight*(1.-k)*70.*smoothstep(.0105,.0065,u);}`
 
+const free = (x) => { x.dispose(); x.image.close?.() }
 export class Stage {
   constructor(gl, plate, base) {
     this.gl = gl; this.P = plate; this.base = base; this.view = { x: 0, y: 0, w: ASPECT, h: 1 }; this.tiles = new Map(); this.sprites = []
@@ -65,16 +66,21 @@ void main(){vec4 s=texture(uScene,v);vec3 c=s.rgb+.10*(.55*B(4.)+.3*B(14.)+.15*B
  if(b.w>0.){k*=b.w>1.5?1.:1.-smoothstep(.0,1.,t)*.75;o=vec4(1.-c.rgb*k,1.);}else{k*=smoothstep(0.,.12,t)*(1.-smoothstep(.25,1.,t));o=vec4(1.+c.rgb*k,1.);}}` })); this.markMesh.frustumCulled = false
   }
   async ready() {
-    const tex = async (f, near, raw) => { const r = await fetch(this.base + f); if (!r.ok) throw new Error(f + ' is missing'); const t = new T.Texture(await createImageBitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; t.needsUpdate = true; t.colorSpace = T.NoColorSpace; t.generateMipmaps = false; t.minFilter = t.magFilter = near ? T.NearestFilter : T.LinearFilter; if (raw) t.wrapS = t.wrapT = T.ClampToEdgeWrapping; return t }; this.tex = tex
+    const tex = async (f, near, raw) => { const r = await fetch(this.base + f); if (!r.ok) throw new Error(f + ' is missing'); const t = new T.Texture(await createImageBitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; t.needsUpdate = true; t.colorSpace = T.NoColorSpace; t.generateMipmaps = false; t.minFilter = t.magFilter = near ? T.NearestFilter : T.LinearFilter; if (raw) t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.onUpdate = () => t.image.close?.(); /* the graphics chip has it now */ return t }; this.tex = tex
     const [a, b, ...suns] = await Promise.all([tex('color-dark.png', 0, 1), tex('color-day.png', 0, 1), ...[0, 1, 2, 3, 4, 5].map((k) => tex(`${this.P.name}/s${k}.webp`))]), { G } = this; G.uDark.value = a; G.uDay.value = b
     // sunlight that has bounced off something first, known for six places of the sun and mixed for where it stands now
     this.bounced = new T.WebGLRenderTarget(suns[0].image.width, suns[0].image.height, { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter }); G.uB.value = this.bounced.texture
     this.mixBounce = pass(`uniform sampler2D ${suns.map((_, k) => 's' + k)};uniform float uBounce[6];out vec4 o;void main(){vec3 c=vec3(0.),q;${suns.map((_, k) => `q=texture(s${k},v).rgb;c+=2.*q*q*uBounce[${k}];`).join('')}o=vec4(c,1.);}`, { uBounce: G.uBounce, ...Object.fromEntries(suns.map((t, k) => ['s' + k, { value: t }])) }); await this.want(1, 0, 0)
   }
-  async want(q, i, j) { const k = [q, i, j].join('-'); if (this.tiles.has(k)) return; this.tiles.set(k, null); try { const d = `${this.P.name}/${k}`, own = await Promise.all([...'kslwdn'].map((k) => this.tex(`${d}${k}.webp`, k === 'd' || k === 'n'))); this.tiles.set(k, { mesh: this.piece(own, [q, i, j]), q, i, j, used: 0, born: q === 1 || this.instant ? -1e9 : performance.now(), own }) } catch (e) { this.tiles.delete(k); if (q === 1) throw e; console.warn(String(e)) } }
+  /** a piece that is not here yet. One that did not arrive is asked for again after five seconds, then ten, then twenty, up to two minutes */
+  ask(k, now = performance.now()) { this.late ??= new Map(); if (this.tiles.has(k) || now < this.late.get(k)?.at) return; this.want(...k.split('-').map(Number), now) }
+  async want(q, i, j, now = 0) { const k = [q, i, j].join('-'); if (this.tiles.has(k)) return; this.tiles.set(k, null); const d = `${this.P.name}/${k}`, got = await Promise.allSettled([...'kslwdn'].map((k) => this.tex(`${d}${k}.webp`, k === 'd' || k === 'n'))), lost = got.find((r) => r.reason)
+    if (lost) { for (const { value: x } of got) if (x) free(x); this.tiles.delete(k); if (q === 1) throw lost.reason; const wait = Math.min(12e4, 2 * (this.late.get(k)?.wait ?? 2500)); this.late.set(k, { wait, at: now + wait }); return console.warn(String(lost.reason)) }
+    this.late?.delete(k); const own = got.map((r) => r.value); this.tiles.set(k, { mesh: this.piece(own, [q, i, j]), q, i, j, used: 0, born: q === 1 || this.instant ? -1e9 : performance.now(), own }) }
   #lay(t, clear = 1) { t.mesh.material.uniforms.uIn.value = clear; this.gl.render(t.mesh, nobody) }
-  // let go of sharp pieces nobody has looked at for a while
-  tidy(most = 9) { const t = [...this.tiles].filter(([, t]) => t && t.q >= 4).sort((a, b) => a[1].used - b[1].used); for (const [k, v] of t.slice(0, Math.max(0, t.length - most))) if (this.frame - v.used > 90) { for (const x of v.own) { x.dispose(); x.image.close?.() } v.mesh.material.dispose(); this.tiles.delete(k) } }
+  // let go of sharp pieces nobody has looked at for a while. spare: how many to keep all the same
+  spare = 9
+  tidy(most = this.spare) { const t = [...this.tiles].filter(([, t]) => t && t.q > 1).sort((a, b) => a[1].used - b[1].used); for (const [k, v] of t.slice(0, Math.max(0, t.length - most))) if (this.frame - v.used > 90) { for (const x of v.own) free(x); v.mesh.material.dispose(); this.tiles.delete(k) } }
   // light at street level, measured in the same parts; mixed for the moment into one small picture that people and cars are lit from
   light(parts, h) { const n = h.nx * 5 * h.ny, tex = parts.map((data) => { const four = new Uint16Array(n * 4).fill(15360); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) four[i * 4 + k] = data[i * 3 + k]; const g = new T.DataTexture(four, h.nx * 5, h.ny, T.RGBAFormat, T.HalfFloatType); g.minFilter = g.magFilter = T.NearestFilter; g.needsUpdate = true; return g })
     this.grid = new T.WebGLRenderTarget(h.nx * 5, h.ny, { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter }); this.G.uGridAt.value.set(h.x0, h.y0, h.nx, h.ny); this.G.uGrid.value = this.grid.texture
@@ -95,14 +101,14 @@ void main(){vec4 s=texture(uScene,v);vec3 c=s.rgb+.10*(.55*B(4.)+.3*B(14.)+.15*B
   /** a soft dark mark from (x0,y0) to (x1,y1), r0 and r1 wide */
   shadow(x0, y0, x1, y1, r0, r1, c, w = 1) { this.#mark(x0, y0, x1, y1, r0, r1, w, c) }
   beam(x0, y0, x1, y1, r0, r1, c) { this.#mark(x0, y0, x1, y1, r0, r1, -1, c) }
-  #mark(x0, y0, x1, y1, r0, r1, w, c) { const f = this.fade ?? 1; if (f < 1) c = c.map((v) => v * f); const M = this.marks, i = 4 * M.n++; if (M.n > 899) { M.n--; return } M.a.set([x0, y0, r0, 1], i); M.b.set([x1, y1, r1, w], i); M.c.set([c[0], c[1], c[2], 1], i) }
+  #mark(x0, y0, x1, y1, r0, r1, w, c) { const f = (this.fade ?? 1) * (this.here ?? 1); if (f < 1) c = c.map((v) => v * f); const M = this.marks, i = 4 * M.n++; if (M.n > 899) { M.n--; return } M.a.set([x0, y0, r0, 1], i); M.b.set([x1, y1, r1, w], i); M.c.set([c[0], c[1], c[2], 1], i) }
   draw(time, things, painted = true) {
     const { gl, G, view } = this, go = (m, t) => { gl.setRenderTarget(t); gl.render(m, nobody) }; gl.autoClear = false; G.uTime.value = time
     // sharper pieces as you come closer
     const has = this.has ??= new Set(this.P.tiles.map((t) => t.join('-'))), beat = performance.now(), show = [], done = new Set(); this.frame = (this.frame ?? 0) + 1; this.missing = false
-    for (const k of pieces(view, this.h / view.h / 1440, has)) { const t = this.tiles.get(k); if (t) { t.used = this.frame; t.clear = Math.min(1, (beat - t.born) / 700); show.push([k, t]); if (t.clear === 1) done.add(k) } else { this.missing = true; if (t === undefined) this.want(...k.split('-').map(Number)) } }
+    for (const k of pieces(view, this.h / view.h / 1440, has)) { const t = this.tiles.get(k); if (t) { t.used = this.frame; t.clear = Math.min(1, (beat - t.born) / 700); show.push([k, t]); if (t.clear === 1) done.add(k) } else { this.missing = true; if (t === undefined) this.ask(k, beat) } }
     if (this.frame % 60 === 0) this.tidy()
-    this.shader.update(this.sunDir, G); G.uSun.value.set(...this.sunDir); this.shader.movers(things.map((m) => m.twin), G.uSunlight.value.x > 1e-4 && this.sunDir[2] > 0); go(this.mixGrid, this.grid); go(this.mixBounce, this.bounced)
+    this.shader.update(this.sunDir, G); G.uSun.value.set(...this.sunDir); this.shader.movers(things.map((m) => m.twin), G.uSunlight.value.x > 1e-4 && this.sunDir[2] > 0); if (this.grid) go(this.mixGrid, this.grid); go(this.mixBounce, this.bounced)
     const V0 = G.uView.value.clone(); G.uView.value.set(0, 0, ASPECT, 1); G.uTime.value = 0; G.uMeterOn.value = 1; const whole = this.tiles.get('1-0-0'); gl.setRenderTarget(this.meter); this.#lay(whole); G.uView.value.copy(V0); gl.setRenderTarget(this.meterIn); this.#lay(whole); G.uMeterOn.value = 0; G.uTime.value = time
     gl.setRenderTarget(this.A); for (const [k, t] of show) if (!hidden(k, view, done)) this.#lay(t, t.clear)
     G.uColor.value = this.A.textures[0]; G.uZ.value = this.A.textures[1]

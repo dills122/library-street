@@ -1,0 +1,9 @@
+import '../three.mjs'; import { test } from 'node:test'; import assert from 'node:assert/strict'
+const { Stage } = await import('../stage.js')
+// a stage without a graphics chip: just its pieces, and a server that has lost one file
+const bare = (lost) => { const s = Object.create(Stage.prototype), got = [], freed = []; Object.assign(s, { tiles: new Map(), P: { name: 'x' }, frame: 1, asked: 0, instant: true, piece: () => ({ material: { dispose() {} } }), tex: async (f) => { s.asked++; if (lost(f)) throw new Error(f + ' is missing'); const t = { f, dispose: () => freed.push(f), image: { close() {} } }; got.push(f); return t } }); return { s, got, freed } }
+const rest = () => new Promise((r) => setTimeout(r, 0))
+test('a piece that does not arrive is asked for again after a while, not on every picture', async () => { const { s, got, freed } = bare((f) => f.endsWith('w.webp')), warn = console.warn; console.warn = () => {}
+  try { for (let ms = 0; ms < 4000; ms += 33) { s.ask('4-1-2', ms); await rest() } assert.equal(s.asked, 6, 'one round in four seconds'); for (let ms = 4000; ms < 60000; ms += 100) { s.ask('4-1-2', ms); await rest() } assert.ok(s.asked >= 12 && s.asked <= 30, `${s.asked / 6} rounds in a minute`); assert.deepEqual(freed, got, 'what did arrive is let go') } finally { console.warn = warn } })
+test('a piece that arrives is asked for once', async () => { const { s } = bare(() => false); for (let ms = 0; ms < 9000; ms += 100) { s.ask('4-1-2', ms); await rest() } assert.equal(s.asked, 6); assert.ok(s.tiles.get('4-1-2')) })
+test('sharp pieces nobody looks at are let go, sooner on a phone', async () => { for (const [spare, left] of [[9, 9], [1, 1]]) { const { s } = bare(() => false); s.spare = spare; for (let i = 0; i < 16; i++) s.ask(`4-${i % 4}-${i >> 2}`, 0); s.ask('1-0-0', 0); await rest(); s.frame = 200; s.tidy(); assert.equal([...s.tiles].filter(([k]) => k !== '1-0-0').length, left); assert.ok(s.tiles.get('1-0-0')) } })
