@@ -55,6 +55,20 @@ class Parts(unittest.TestCase):
         parts.state('t'); self.assertEqual(shown(), {'tag'})
         parts.state('w'); self.assertNotIn('tag', shown())
 
+    def test_a_piece_holds_every_channel_the_packer_reads(self):
+        import tempfile
+        import parts, scene
+        import OpenEXR
+        from finish import layers
+        lit_scene(); [scene.collection(n) for n in scene.LIVING]; c = bpy.data.cameras.new('camera'); o = bpy.data.objects.new('camera', c); bpy.context.scene.collection.objects.link(o); bpy.context.scene.camera = o
+        with tempfile.TemporaryDirectory() as d:
+            parts.go('view', 'summer', '2-0-1', 1, 'a,t', d, 64); self.assertEqual(sorted(f for f in os.listdir(d) if f.endswith('.exr')), ['summer-view-2-0-1a.exr', 'summer-view-2-0-1t.exr'])
+            with OpenEXR.File(f'{d}/summer-view-2-0-1a.exr', separate_channels=True) as f:
+                names = ' '.join(k for i in range(len(f.parts)) for k in f.channels(i))
+            for n in ('Combined.R', 'Diffuse Color.R', 'Glossy Color.R', 'Depth.Z', 'Normal.X', 'Material Index'):
+                self.assertIn(n, names)
+            self.assertEqual(layers(f'{d}/summer-view-2-0-1a.exr')['z'].shape, (36, 64))
+
     def test_first_set_covers_the_whole_picture_at_level_two(self):
         from parts import SETS
         first = set(SETS['first'])

@@ -102,7 +102,7 @@ def go(view, season, sets, samples, only='', folder=f'{HERE}/build/parts', width
                     continue
                 w = width // 4 if sun else width; n = 1 if part == 't' else 512 if sun else max(16, samples // 2) if part == 'w' else samples; t0 = time.time(); sc.world = bpy.data.worlds['sky']
                 scene.setup('empty-noon', view, f'{w * q}x{w * q * 9 // 16}' + (f'/{i},{j},{q},{q}' if q > 1 else ''), n, out + '.part'); state(part)
-                v = sc.view_layers[0]; v.use_pass_diffuse_indirect = True
+                v = sc.view_layers[0]; v.use_pass_glossy_color = v.use_pass_diffuse_indirect = True
                 bpy.ops.render.render(write_still=True); os.replace(out + '.part.exr', out + '.exr'); os.replace(out + '.part.json', out + '.json'); print('part', part, q, i, j, round(time.time() - t0, 1), 's', flush=True)
 
 
