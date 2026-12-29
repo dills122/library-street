@@ -2,7 +2,7 @@
 import math
 
 from fronts import SMALL, SPILL, blank, edges, inset, pierced, room, store, window, write
-from kit import Frame, inside, lin, pick, rnd, shade, stand
+from kit import Frame, inside, pick, rnd, shade
 from place import LIBRARY_ST, front, outline
 
 CONCRETE, SALMON = '#b8b1a6', '#b26a58'
@@ -222,7 +222,7 @@ def grid(M, F, u0, u1, z0, z1, n, m, w, col, t=.03):
 
 
 def lelabo(M, F):
-    M.obj = 'shops/lelabo'; K, P = '#17181a', F.at
+    M.obj = 'shops/lelabo'; K = '#17181a'
     M.box('paint', F, .0, 14.55, 3.75, BASE, -.6, .32, '#c4bdb0', 'b'); M.box('paint', F, 0, 1.7, 0, 3.75, -.6, .3, '#a39c90', 'b'); M.box('iron', F, 1.7, 14.5, 3.5, 3.78, -.5, .22, K, 'b')
     M.box('iron', F, 1.7, 11., 0, .85, -.5, .2, K, 'b'); M.box('iron', F, 1.7, 2., .85, 3.5, -.5, .2, K, 'b'); M.box('iron', F, 14.1, 14.55, 0, 3.5, -.5, .2, K, 'b'); M.box('iron', F, 11., 11.4, 0, 3.5, -.5, .2, K, 'b')
     grid(M, F, 2., 11., .85, 3.5, 6, 4, .05, K, .035); store(M, F, 1.8, 11.2, .1, 3.7, -.1, 'lelabo', 5., 'bottles', '#8a5a3a')
@@ -232,7 +232,7 @@ def lelabo(M, F):
 
 
 def mootz(M, F):
-    M.obj = 'shops/mootz'; K, P, Y = '#15171a', F.at, '#e9b61f'; a, b = 14.75, 28.7
+    M.obj = 'shops/mootz'; K, P, Y = '#15171a', F.at, '#e9b61f'; b = 28.7
     M.box('paint', F, 14.55, 29.2, 3.9, BASE, -.6, .1, '#a9a297', 'b'); M.box('matte', F, 14.55, 14.8, 0, 3.9, -.5, .15, K, 'b')
     grid(M, F, 14.8, 18.6, .5, 3.6, 4, 3, -.1, K, .04); M.box('matte', F, 14.8, 18.6, 0, .5, -.4, .0, K, 'b'); room(M, F, 14.7, 18.7, 0, 3.8, -.25, 'mootz-slice', True)
     M.box('matte', F, 18.6, 18.95, 0, 3.7, -.5, .2, '#4a3324', 'b'); M.box('matte', F, 28.6, 29.1, 0, 3.9, -.5, .3, '#4a3324', 'b')
@@ -344,7 +344,7 @@ def greens(M, F):
 
 
 def corner(M, F):
-    M.obj = 'shops/corner'; P = F.at; rust = '#4a3a32'
+    M.obj = 'shops/corner'; rust = '#4a3a32'
     M.box('iron', F, 56., 59.7, 4.1, 7.1, -.6, .42, rust, 'b'); M.box('iron', F, 56., 56.9, 0, 4.1, -.6, .36, rust, 'b'); M.box('iron', F, 59.3, 59.7, 0, 4.1, -.6, .36, rust, 'b'); M.box('iron', F, 56.9, 59.3, 0, .3, -.5, .2, rust, 'b')
     grid(M, F, 56.9, 59.3, .3, 4.1, 2, 3, .1, '#141617', .04); store(M, F, 56.7, 59.5, .1, 4.3, -.05, 'cornershop', 4., 'bags', '#ddd8cc'); M.box('glow', F, 57.2, 59., 2.86, 3.24, .13, .17, (.85, .08, .05), '', (0, 1.4, .4))
     sign(M, F, 'corner shop', 'OPEN', 58.1, 2.95, .2, .18, '#ffffff', 2.2, .8, thick=.02); spill(F, 58., 2.6, .9)

@@ -3,8 +3,8 @@ import math
 
 import numpy as np
 
-from fronts import blank, edges, facade, fire_escape, roof
-from kit import area, inside, lin, pick, rnd, shade, stand
+from fronts import blank, edges, facade, roof
+from kit import area, inside, pick, rnd, shade, stand
 from osm import NAMED
 from place import FAR, PLAN, TERRACE
 

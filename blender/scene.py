@@ -20,7 +20,7 @@ from mathutils import Vector
 
 import ground
 import mats
-from kit import Mesh, instance, rnd
+from kit import Mesh, instance
 from place import CAMS, sun
 
 PLACES = [m for m in ('city', 'corner', 'garage', 'library', 'around') if os.path.exists(f'{HERE}/{m}.py')]

@@ -1,7 +1,7 @@
 """The Skillman branch library with its copper roof, the lawn, and Lincoln."""
 import math
 
-from fronts import SMALL, along, edges, inset, loft, room, sweep, window, write
+from fronts import SMALL, along, edges, inset, loft, sweep, window, write
 from kit import inside, rnd, shade, stand, wall
 from place import outline
 
@@ -135,7 +135,7 @@ def roof(M):
         if dot < .93:
             k = 1 + dot; d = min(DEEP, *(far(q, *P[i]) / g for q in range(n) if q not in (i, (i - 1) % n) for g in [1 - (side[q][0].n[0] * (F.n[0] + G.n[0]) + side[q][0].n[1] * (F.n[1] + G.n[1])) / k] if g > 1e-6)); cap((*P[i], GUTTER), (P[i][0] - (F.n[0] + G.n[0]) / k * d, P[i][1] - (F.n[1] + G.n[1]) / k * d, up(d)))
     # gutter with a crest of small leaves
-    loop = P + P[:1]; mid = tuple((a + b) / 2 for a, b in zip(P[0], P[1])); path = [mid] + P[1:] + P[:1] + [mid]
+    mid = tuple((a + b) / 2 for a, b in zip(P[0], P[1])); path = [mid] + P[1:] + P[:1] + [mid]
     sweep(M, 'copper', path, [(-.5, GUTTER - .32), (.1, GUTTER - .32), (.16, GUTTER - .1), (.16, GUTTER + .1), (.02, GUTTER + .1), (0, GUTTER - .02), (-.3, GUTTER + .1)], shade(COPPER, .75), False)
     for F in along(path, .42)[0]:
         for x, h in ((0, .34), (-.13, .22), (.13, .22)):

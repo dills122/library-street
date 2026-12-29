@@ -1,7 +1,7 @@
 """Trees that grow toward light, clipped hedges, shrubs and evergreens in pots."""
 import math
 import numpy as np
-from kit import Mesh, lin, pick, shade
+from kit import Mesh, pick, shade
 
 SEASON = {
     'summer': dict(leaf=['#51752b', '#668a33', '#406228', '#86a342', '#5b7f2f'], grass=['#a9b27c', '#8b9a5e', '#c2bd8c', '#7a8d50', '#cdbf94'], shrub=['#3f5f30', '#567a3a', '#6b8f45'], flower=['#e8e2d2', '#c65a78', '#d8a13a', '#a83e52', '#e3c6cf'], dense=24),

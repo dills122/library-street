@@ -1,7 +1,7 @@
 """What stands around the street: the YMCA, the Hudson's block and its tower, the Queens corner, and the People Mover."""
 import math
 
-from fronts import SMALL, SPILL, edges, inset, number, pierced, store, sweep, window, write
+from fronts import SMALL, SPILL, edges, inset, number, sweep, window, write
 from kit import Frame, inside, pick, rnd, shade, stand, wall
 from people import HAIR, SKIN, person
 from place import LIBRARY_ST, PLAN, front, outline
@@ -91,7 +91,7 @@ def ymca(M):
     M.obj = 'around/ymca-roof'; M.poly('roof', p, H - .25, '#5b5c5c')
     for E, k, a, b_ in edges(p):
         M.box('iron', E, 0, k, H - .4, H + .12, -.35, .0, shade(METAL, 1.05), 'd')
-    A = Frame(P(l, 0, 0)[:2], tuple(-v for v in F.t), F.n, H - .25); B = Frame(P(l - 5.5, 0, -7.)[:2], F.t, F.n, H - .25)
+    B = Frame(P(l - 5.5, 0, -7.)[:2], F.t, F.n, H - .25)
     box = [B.at(u, 0, w)[:2] for u, w in ((-13, 0), (0, 0), (0, -16), (-13, -16))]
     for E, k, a, b_ in edges(box):
         ribs(M, Frame(E.o, E.t, E.n, H - .25), 0, k, 0, 4.4 if E.n[0] < .8 else 2.7)
@@ -273,7 +273,7 @@ def mover(M):
 
 def carriage(M, x, y, d, i):
     """One car: a rounded white shell, a dark window band, doors, a lit inside with people in it."""
-    F = stand(x, y, d - math.pi / 2, RAIL + .05); A = Frame((x, y), (math.cos(d), math.sin(d)), (math.sin(d), -math.cos(d)), RAIL + .05); L, W = 6.2, 1.25; no = number(M, A, 0, 1.5, 0, f'mover-{i}', True); lit = (.3, .9, no); white, teal = '#e9ebea', '#12776f'
+    A = Frame((x, y), (math.cos(d), math.sin(d)), (math.sin(d), -math.cos(d)), RAIL + .05); L, W = 6.2, 1.25; no = number(M, A, 0, 1.5, 0, f'mover-{i}', True); lit = (.3, .9, no); white, teal = '#e9ebea', '#12776f'
     prof = [(1.02, .42), (1.2, .55), (W, 1.05), (W, 1.28), (W - .03, 2.35), (W - .1, 2.75), (.95, 3.02), (.5, 3.12)]           # half of the section: out, up
     ring = [(w, z) for w, z in prof] + [(-w, z) for w, z in prof[::-1]]; end = lambda s: 1 - .16 * max(0., (abs(s) - L + .7) / .7) ** 2; xs = [-L, -L + .3, -L + .7, L - .7, L - .3, L]
     skin = [[A.at(u, .42 + (z - .42) * (1 if abs(u) < L - .5 else .985), w * end(u)) for w, z in ring] for u in xs]; n = len(ring)
@@ -284,7 +284,7 @@ def carriage(M, x, y, d, i):
             continue
         V = [v for r in skin for v in (r[j], r[j + 1])]; M.add('carpaint', V, [(2 * k, 2 * k + 2, 2 * k + 3, 2 * k + 1) for k in range(len(xs) - 1)], col, smooth=True)
     for s in (0, -1):                                      # ends: a big dark window over a white nose
-        r = skin[s]; u = xs[s]; e = 1 if u > 0 else -1; low = [v for v, (w, z) in zip(r, ring) if z < 1.3]; order = lambda q: q if e < 0 else q[::-1]
+        r = skin[s]; u = xs[s]; e = 1 if u > 0 else -1; order = lambda q: q if e < 0 else q[::-1]
         M.add('carpaint', order(r), [tuple(range(len(r)))], white)
         g = lambda w, z: A.at(u + e * .02, z, w * .84); q = [g(-1.05, 1.35), g(1.05, 1.35), g(1., 2.6), g(-1., 2.6)]; M.add('carglass', q if e > 0 else q[::-1], [(0, 1, 2, 3)], (0, 0, 0)); g2 = lambda w, z: A.at(u + e * .03, z, w)
         for w in (-.72, .72):

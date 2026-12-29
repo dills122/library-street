@@ -2,7 +2,7 @@
 import math
 
 from fronts import SMALL, SPILL, along, arch, blank, blind, edges, lines, number, office, panel, ring, room, roof, store, stud, sweep, window, write
-from kit import Frame, lin, pick, rnd, shade
+from kit import Frame, pick, rnd, shade
 from place import GRAND, HEIGHT, LIBRARY_ST, front, outline
 
 WHITE, GREEN = '#e8e4db', '#0b6b47'
@@ -64,7 +64,7 @@ def king(M):
         for u0, u1 in [far] + [(B[i][1] + .17, B[i + 1][0] - .17) for i in range(n - 1)]:
             M.box('stone', F, u0, u1, 9.5, 23.8, -.5, 0, WHITE, 'bd'); M.box('stone', F, u0 - .05, u1 + .05, 9.5, 10.08, -.1, .1, WHITE, 'b'); M.box('stone', F, u0 - .02, u1 + .02, 10.08, 10.18, -.1, .05, WHITE, 'b')
         for i, (a, b) in enumerate(B):
-            sd = f'1274-{name}{i}'; c = (a + b) / 2; n_arch += 1; n_attic += 1
+            c = (a + b) / 2; n_arch += 1; n_attic += 1
             # the flattened arch: a beaded inner edge, a moulded band, a scrolled keystone
             arch(M, 'stone', F, a - .17, b + .17, 9.5, 23.75, a, b, 21.95, -.12, WHITE, .4, .36)
             arch(M, 'stone', F, a - .18, b + .18, 21.9, 23.75, a - .17, b + .17, 21.95, 0, WHITE, .14, .42)

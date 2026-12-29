@@ -115,7 +115,6 @@ class Library(unittest.TestCase):
         from kit import inside
         M = Mesh()
         self.mod.make(M, 'summer')
-        d = M.g[('library/flat', 'roof')]
         area = lambda p: sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(p, p[1:] + p[:1])) / 2
         flat = self.mod.FLAT
         self.assertTrue(all(inside(self.mod.EAVE, x, y) for x, y in flat))
@@ -211,7 +210,6 @@ class Street(unittest.TestCase):
         return next((b['name'] or b['id'] for b in PLAN['buildings'] if not b['part'] and inside(b['pts'], x, y)), None)
 
     def crossing(self, x, y):
-        import math
         from place import PLAN
         one = lambda v: self.np.array([[float(v)]])
         return min(float(self.ground.seg(one(x), one(y), a, b)[0][0, 0]) for c in PLAN['crossings'] for a, b in zip(c, c[1:]))

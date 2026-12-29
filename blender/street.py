@@ -9,7 +9,7 @@ import library
 import plants
 from fronts import SMALL, along, front_at, write
 from ground import A_, FARMER, GRAND_N, LIBRARY, U_, road_sdf
-from kit import Mesh, inside, lin, pick, rnd, shade, stand
+from kit import Mesh, lin, pick, rnd, shade, stand
 from people import HAIR, SKIN, dog, person
 from place import LIBRARY_ST, PLAN, front, outline
 
@@ -172,7 +172,6 @@ def small_things(M):
             M.tube('matte', F.at(-.025, .1, w), F.at(.025, .1, w), .1, .1, '#111213', 12)
     for i in range(4):                                      # bicycles by the salad shop
         x, y = lib(78.4 + i * .55, 8.1); POSTS.append((x, y, .3)); bicycle(M, x, y, NORTH + .12, ('#c4312a', '#2b5c8a', '#e4e0d4', '#1d1f21')[i])
-    x, y = lib(79.2, 8.1); F = stand(x, y, NORTH)
     for s in (12.6, 32.3, 58., 72.):                        # pay stations
         x, y = lib(s, 6.75); F = stand(x, y, SOUTH); POSTS.append((x, y, .15)); M.box('paint', F, -.14, .14, .02, 1.45, -.11, .11, '#2f3b46', ''); M.box('glow', F, -.09, .09, 1.18, 1.34, .11, .115, (.6, .85, 1.), 'b', (0, 2.5, .3))
 
@@ -313,7 +312,7 @@ def patios(M, Q):
 
 def walkers(M, Q, season):
     """People, each where somebody would be. (along the street, across it, heading) and what they are up to."""
-    E, W, N, S = EAST, WEST, NORTH, SOUTH; F, _ = front('garage', LIBRARY_ST)
+    E, W, N = EAST, WEST, NORTH; F, _ = front('garage', LIBRARY_ST)
     out = [(-27.2, 9.8, E - .4, 'stand', folk('w1', pack='#2a3a52')), (-26.3, 9.2, W + .5, 'stand', folk('w2', bag='#1d1d1d')), (-19.8, 8.4, W, 'walk', folk('w3', walk=1, pack='#7a2a1c')), (-12.6, 10.2, N, 'walk', folk('w4', walk=1, pack='#22252a')),
            (-3.4, 9.6, E, 'walk', folk('w5', walk=1, long=1)), (-3.3, 8.9, E, 'walk', folk('w6', walk=-1)), (3.6, 8.7, W, 'walk', folk('w7', walk=1.35, short=1)), (18.8, 8.6, E, 'dog', folk('w8', walk=1)),
            (24.6, 9., W, 'walk', folk('w9', walk=1, bag='#c99a4a')), (29.6, 10.9, N, 'stand', folk('w10', long=1, bag='#e9e0cc')), (30.4, 10.7, N + .3, 'stand', folk('w11')), (35.4, 9.3, E, 'walk', folk('w12', walk=1)),
