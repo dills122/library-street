@@ -7,6 +7,6 @@ for(const name of ['empty','fleet','library','spring','summer','winter','maples'
  const f='assets/'+name+'.webp'
  html=html.replaceAll(f,()=>uri(f,'image/webp'))
 }
-html=html.replace('</html>',()=>'<!--\n'+source('assets/Living-Timeline-LICENSE')+'\n'+source('assets/Cormorant-LICENSE')+'\n-->\n</html>')
+html=html.replace('</html>',()=>'<!--\n'+source('assets/Ordinary-Hours-LICENSE')+'\n'+source('assets/Cormorant-LICENSE')+'\n-->\n</html>')
 write('Library-Street.html',html)
 console.log('Packed',html.length,'characters')

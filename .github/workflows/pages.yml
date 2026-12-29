@@ -27,19 +27,11 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
-      - name: Test the street and calendar
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Test the street and build the self-contained painting
         run: |
-          node test.cjs
-          node daybook.test.cjs
-          node night.test.cjs
-          node finish.test.cjs
-          node sound.test.cjs
-          node architecture.test.cjs
-          node parking.test.cjs
-          node road.test.cjs
-      - name: Build the self-contained painting
-        run: |
-          node build.mjs
+          npm run check
           mkdir -p dist
           cp Library-Street.html dist/index.html
       - name: Upload the painting

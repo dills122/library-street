@@ -12,4 +12,4 @@ The viewing height, street width, visible storefronts, street furniture, traffic
 
 The six seasonal plates share one camera position. The renderer blends registered regions on the calendar and clears the painted curb before drawing the active traffic. The twelve vehicle cutouts cover parking and the far lane. The near lane uses curved panels with projected wheels, surface brushwork and moving reflections. The figures, animals, window silhouettes, steam and lighting are drawn with Canvas.
 
-The bundled [Living Timeline](https://github.com/dills122/living-timeline) runtime and Cormorant font retain their respective notices in [Living-Timeline-LICENSE](assets/Living-Timeline-LICENSE) and [Cormorant-LICENSE](assets/Cormorant-LICENSE). The standalone build embeds both notices.
+The bundled [Ordinary Hours](https://github.com/dills122/ordinary-hours) runtime and Cormorant font retain their respective notices in [Ordinary-Hours-LICENSE](assets/Ordinary-Hours-LICENSE) and [Cormorant-LICENSE](assets/Cormorant-LICENSE). The standalone build embeds both notices.

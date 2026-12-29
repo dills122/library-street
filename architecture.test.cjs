@@ -5,7 +5,7 @@ const vm=require('node:vm')
 const read=name=>fs.readFileSync(name,'utf8')
 const {facadeY,entrances,visitPose,W}=vm.runInNewContext(
   read('brush.js')+'\n'+read('architecture.js')+'\n;({facadeY,entrances,visitPose,W})')
-const engine=vm.runInThisContext(read('assets/living-timeline.global.js')+';LivingTimeline')
+const engine=require('ordinary-hours')
 const make=require('./world.js')
 
 // Each source column remains ordered and meets the unmodified street.

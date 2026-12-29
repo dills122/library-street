@@ -27,7 +27,7 @@ stylePick.onchange=()=>{
   dirty=true
   showControls()
 }
-let world=streets(LivingTimeline,key)
+let world=streets(OrdinaryHours,key)
 const bound=t=>clamp(t,minDay*daySec,(maxDay+1)*daySec-.01)
 const hasMoment=qs.has('at')&&Number.isFinite(+qs.get('at'))
 let time=hasMoment?bound(+qs.get('at')):39*daySec+62752
@@ -259,7 +259,7 @@ $('close').onclick=()=>$('book').close()
 $('roll').onclick=()=>{$('key').value=['Elm','Gable','Violet','Brick','Rain','Teal','Maple'][Math.floor(Math.random()*7)]+' '+(100+Math.floor(Math.random()*900))}
 function apply(){
   const next=$('key').value.trim()||'1274'
-  if(next!==key){world=streets(LivingTimeline,next);key=next;try{localStorage.setItem('libraryStreet.seed',key)}catch{}}
+  if(next!==key){world=streets(OrdinaryHours,next);key=next;try{localStorage.setItem('libraryStreet.seed',key)}catch{}}
   weather=$('weather').value;dirty=true
 }
 $('apply').onclick=()=>{apply();$('book').close();clearLink()}

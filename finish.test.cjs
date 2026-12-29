@@ -6,7 +6,7 @@ const read=name=>fs.readFileSync(name,'utf8')
 const {streetNight,paintStyle,pastelAmount}=vm.runInNewContext(
   ['brush.js','patio.js','finish.js'].map(read).join('\n')+
   '\n;({streetNight,paintStyle,pastelAmount})')
-const engine=vm.runInThisContext(read('assets/living-timeline.global.js')+';LivingTimeline')
+const engine=require('ordinary-hours')
 const make=require('./world.js')
 
 assert.equal(paintStyle(null,null),'afterglow')
