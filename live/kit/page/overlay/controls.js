@@ -52,7 +52,8 @@
       </div>
     </footer>`
 
-  function level(id, caption, trim, initial = 30) {
+  const ambience = new Set(['street', 'city', 'town', 'streetLevel', 'cityLevel', 'townLevel'])
+  function level(id, caption, trim, initial = ambience.has(id) ? 20 : 30) {
     const label = document.createElement('label')
     const input = document.createElement('input')
     const value = document.createElement('output')
@@ -60,7 +61,7 @@
     input.id = id
     input.min = 0
     input.max = trim ? 150 : 100
-    input.value = trim ? 100 : initial
+    input.defaultValue = trim ? 100 : initial
     input.setAttribute('aria-label', caption + (trim ? ' relative volume' : ' volume'))
     value.id = id + 'Pct'
     value.textContent = input.value + '%'

@@ -190,7 +190,6 @@ export function mixLevels($, getAudio, prefix) {
   for (const el of inputs) {
     const street = el.id === 'streetLevel'
     const key = prefix + el.id + (street ? '.v2' : '')
-    el.defaultValue = el.value
     try {
       let saved = localStorage.getItem(key)
       if (street && saved === null) {

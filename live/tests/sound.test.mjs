@@ -1,11 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { Train } from '../train.js'
 import { terraceState } from '../terrace.js'
 import { mixLevels } from '../detroit.js'
 import { Roof, ROUND, SPOTS, garageVisit } from '../roof.js'
-import { activityMix } from '../kit/page/sound/adaptive.js'
+import { activityMix, DEFAULT_STREET_VOLUME } from '../kit/page/sound/adaptive.js'
 import { whereabouts } from '../pieces.js'
 import { SEASONS, plowed } from '../season.js'
 const data = (file) => JSON.parse(readFileSync(new URL('../data/' + file + '.json', import.meta.url)))
@@ -23,6 +24,22 @@ const scene = {
   tables: new Map(),
   walkers: [],
 }
+test('the terrace and tower load the same SDK controls and inherit the Street default', () => {
+  const read = file => readFileSync(new URL(file, import.meta.url), 'utf8')
+  const overlay = JSON.parse(read('../kit/overlay.json'))
+  for (const file of ['page/overlay/controls.js', 'page/overlay/controls.css']) {
+    const digest = createHash('sha256').update(read('../kit/' + file)).digest('hex')
+    assert.equal(digest, overlay.files[file])
+  }
+  for (const [file, prefix] of [['../index.html', ''], ['../../first/index.html', '../live/']]) {
+    const page = read(file)
+    assert.ok(page.includes('href="' + prefix + 'kit/page/overlay/controls.css"'))
+    assert.ok(page.includes('src="' + prefix + 'kit/page/overlay/controls.js"'))
+    assert.equal(page.match(/LivingControls\.mount\(/g)?.length, 1)
+    assert.doesNotMatch(page, /streetLevel\s*:\s*\d+/)
+  }
+})
+
 test('a music adjustment never pins an old Street default or overwrites an explicit level', (t) => {
   const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
   const saved = new Map([['roof.streetLevel', '33'], ['roof.songLevel', '24'], ['tower.streetLevel', '11']])
@@ -34,10 +51,10 @@ test('a music adjustment never pins an old Street default or overwrites an expli
   })
   function load(prefix) {
     const slider = (id, value) => ({
-      id, value, get valueAsNumber() { return +this.value },
+      id, value, defaultValue: value, get valueAsNumber() { return +this.value },
       setAttribute() {}, style: { setProperty() {} },
     })
-    const ui = { songLevel: slider('songLevel', '30'), streetLevel: slider('streetLevel', '20'),
+    const ui = { songLevel: slider('songLevel', '30'), streetLevel: slider('streetLevel', String(100 * DEFAULT_STREET_VOLUME)),
       songLevelValue: {}, streetLevelValue: {} }
     mixLevels(id => ui[id], () => ({ levels: (...pair) => { ui.levels = pair } }), prefix)
     return ui
