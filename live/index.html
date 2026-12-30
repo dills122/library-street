@@ -19,47 +19,20 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--ground);color:var(--paper);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-header,footer,nav,.row,.tools,.brand,.stamp{display:flex;align-items:center}
-header,footer,.row{justify-content:space-between}
-header{gap:12px}
-h1,h2,p{margin:0}
-h1,h2,#stamp{font:normal 32px/1 Gallery,Georgia,serif;letter-spacing:-.03em}
-.brand,.tools,nav{gap:13px}
-.brand span,.eyebrow{color:var(--gold);font-size:10px;font-weight:550;letter-spacing:.17em;text-transform:uppercase}
-.brand span{border-left:1px solid #ffffff33;padding:3px 0 3px 15px;margin-left:3px}
+h2,p{margin:0}
+h2{font:normal 32px/1 Gallery,Georgia,serif;letter-spacing:-.03em}
+.eyebrow{color:var(--gold);font-size:10px;font-weight:550;letter-spacing:.17em;text-transform:uppercase}
 svg{display:block;width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.brand svg{color:var(--gold);width:31px;height:40px;stroke-width:1.18}
 button,input,select{color:inherit;font:inherit;accent-color:var(--gold)}
 button{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border:0;background:none;padding:0;gap:8px;min-height:38px}
 button,select{transition:color .2s,background-color .2s}
 button:hover,a:hover,button[aria-pressed=true]{color:var(--gold)}
 :focus-visible{outline:2px solid var(--gold);outline-offset:4px}
-nav{gap:22px;color:#f7ebd6}nav .tools{gap:2px}
-nav svg{color:var(--gold)}
-#live{border-radius:23px;padding:0 14px;min-height:32px;font-size:13px;border:1px solid #ffffff38}
-#live:before{content:"";border:1px solid;border-radius:50%;width:6px;height:6px}
-#live[aria-pressed=true]{border-color:#dfb47a66;background:#dbab6710}
-#live[aria-pressed=true]:before{background:var(--gold);box-shadow:0 0 9px #edbf7999}
 .icon{min-width:37px;border-radius:50%}.icon:hover{background:#ffffff0e}
-.pick{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:38px}.pick select{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer;font-size:16px}.pick option{background:#181e20}.pick:has(:focus-visible){outline:2px solid var(--gold);outline-offset:4px}
 canvas{cursor:grab;touch-action:none}
 canvas:active{cursor:grabbing}
 #wait{position:absolute;z-index:1;inset:46% 8% auto;margin:0;text-align:center;font:22px Gallery,Georgia,serif;text-shadow:0 1px 8px #000,0 0 2px #000;opacity:0;animation:come 1s 1s forwards}.ready #wait,.failed #wait{display:none}
-footer{gap:22px}
-.stamp{gap:14px;min-width:192px;white-space:nowrap}
-#stamp{font-variant-numeric:tabular-nums;font-size:29px}
-#date{color:#f2e9da;font-size:12px}#viewpoint,small,a{color:var(--muted);font-size:12px;text-underline-offset:3px}
-#place{color:var(--gold);font-size:12px}
-#pause{border:1px solid #d1ac796e;border-radius:50%;width:38px;color:var(--gold);flex:none}
-#pause svg{width:16px;fill:currentColor;stroke:none}
-.timeline{flex:1;min-width:0;display:flex;align-items:center;gap:16px}
-.track{flex:1;position:relative;display:flex;--from:27%;--to:80%}
-.track:before{content:"";position:absolute;left:0;right:0;top:calc(50% - 2px);height:4px;background:linear-gradient(90deg,#526280 0%,#735e69 calc(var(--from) - 6%),#c88e6e var(--from),#dfc091 calc(var(--from) + 10%),#dfbf91 calc(var(--to) - 10%),#ce8967 var(--to),#745a6a calc(var(--to) + 6%),#455471 100%);border-radius:5px}
-input[type=range]{margin:0;appearance:none;position:relative;width:100%;height:34px;background:transparent;cursor:pointer}
-input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;background:var(--paper);box-shadow:0 0 0 3px #16161677}
-input[type=range]::-moz-range-thumb{border:none;width:13px;height:13px;border-radius:50%;background:var(--paper);box-shadow:0 0 0 3px #16161677}
-#cue{font-size:13px;color:var(--gold);white-space:nowrap}
-#cue span{text-align:left;min-width:127px}#cue svg{width:17px}
+#viewpoint,small,a{color:var(--muted);font-size:12px;text-underline-offset:3px}
 
 dialog{width:min(432px,94vw);max-height:92svh;overflow:auto;border:1px solid #71726c66;border-radius:15px;padding:22px 25px;background:#181e20;color:var(--paper);box-shadow:0 24px 120px #0008}
 dialog::backdrop{background:#06090ab8;backdrop-filter:blur(5px)}
@@ -71,12 +44,6 @@ dialog h2{margin:6px 0 13px;font-size:33px}
 #seasons,#air{display:flex;gap:6px;padding:0 0 11px}:is(#seasons,#air) button{flex:1;min-height:34px;border:1px solid #ffffff24;border-radius:18px;font-size:13px}:is(#seasons,#air) button[aria-pressed=true]{border-color:#dfb47a66;background:#dbab6710}#air button{font-size:12px;min-height:30px}
 #viewpoint{border-top:1px solid var(--rule);padding-top:12px;line-height:1.6}
 #viewpoint p{margin-bottom:7px}
-.capsule{display:flex;align-items:center}
-.capsule button{min-width:37px;border-radius:50%}
-.capsule button:disabled{color:#dfd9ca8c;cursor:default}
-#center{position:relative}
-#center:before{content:"";position:absolute;left:0;height:15px;border-left:1px solid var(--rule)}
-#magnification{font:500 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;text-align:center;min-width:35px}
 /* Only the picture is cropped. The controls float inside the safe area. */
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
 main{height:100vh;height:100dvh;position:relative;isolation:isolate;
@@ -84,96 +51,43 @@ main{height:100vh;height:100dvh;position:relative;isolation:isolate;
 canvas{display:block;position:absolute;width:100%;height:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;opacity:0;transition:opacity 1.6s}
 .ready canvas{opacity:1}.ready.away canvas{opacity:0;transition-duration:.6s}.ready #first{animation:gone .1s 1.8s both}
 #first{position:absolute;inset:0;background:center/cover;filter:blur(1.2vmax);scale:1.08;opacity:0;animation:come .5s forwards}@keyframes come{to{opacity:1}}@keyframes gone{from{opacity:1}to{opacity:0}}main{overflow:hidden;overflow:clip}
-header,footer{
-  position:absolute;z-index:1;inset-inline:0;justify-content:space-between;
-  padding-inline:max(var(--edge),env(safe-area-inset-left)) max(var(--edge),env(safe-area-inset-right));
-  color:#fff3dd;text-shadow:0 1px 4px #060b0e,0 1px 14px #060b0e99;
-  transition:opacity .22s ease;pointer-events:none;
-}
-header{top:0;padding-top:max(var(--inset),env(safe-area-inset-top));padding-bottom:44px;
-  background:linear-gradient(#080f15c9,#080f1563 58%,transparent)}
-footer{bottom:0;padding-top:48px;padding-bottom:max(var(--inset),env(safe-area-inset-bottom));
-  background:linear-gradient(transparent,#060c136b 38%,#060c13d6)}
-:is(header,footer) :is(button,input,select,label,[role=group],section){pointer-events:auto}
-:is(header,footer) button{text-shadow:inherit}
-:is(header,footer) svg{filter:drop-shadow(0 1px 2px #081114a6)}
-#fit[aria-pressed=true]{color:var(--gold)}
-body.idle :is(header,footer){opacity:0;transition-duration:.8s}
-body.idle :is(header,footer) *{pointer-events:none}
-body.idle canvas:not(:active){cursor:none}
-@media(max-width:840px){main{--edge:14px}}
-@media(max-width:370px){main{--edge:8px}}
-@media(max-height:540px){main{--inset:6px}header{padding-bottom:24px}footer{padding-top:26px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-@media(max-width:1020px){
-  .brand span{display:none}footer{gap:12px}.stamp{min-width:0;gap:9px}
-  #stamp{font-size:26px}nav{gap:15px}
-  #cue span{min-width:0}#cue svg{display:none}
-}
-@media(max-width:800px){
-  footer{display:grid;grid-template-columns:auto minmax(0,1fr) 72px 74px;gap:4px 8px}
-  .timeline{grid-area:2/1/3/3;gap:12px}
-  .track{min-width:0}#time{min-width:0}
-  footer>.capsule{grid-area:2/3/3/5;justify-self:end}
-  .stamp{grid-area:1/1}
-  #cue{grid-area:1/2/2/4;justify-self:center;font-size:12px}
-  #cue span{text-align:center;white-space:normal;text-wrap:balance}
-  h1{font-size:27px}.brand{gap:7px}.brand svg{width:24px;height:31px}
-  nav{gap:10px;font-size:13px}
-}
-@media(max-width:640px){
-  nav,nav .tools{gap:0}nav button:not(#live){min-width:36px}nav button span{display:none}
-  #live{font-size:12px;min-height:30px;padding:0 9px;margin-right:6px}
-  dialog{padding:17px}#stamp{font-size:23px}#date,#place{font-size:11px}
-  #cue{line-height:1.25}.capsule button{min-width:34px}
-}
-@media(max-width:405px){
-  header{gap:4px}h1{font-size:23px}.brand svg{display:none}
-  nav button:not(#live){min-width:32px}#live{margin-right:2px}
-  .stamp{gap:5px}#place,#date{font-size:10px}
-  footer{column-gap:6px;grid-template-columns:auto minmax(0,1fr) 66px 68px}.timeline{gap:9px}
-}
-@media(max-width:355px){#cue{font-size:11px}#stamp{font-size:20px}#live{padding:0 6px}}
 #say{position:fixed;z-index:3;inset:0;display:none;place-content:center;gap:1em;padding:2em;text-align:center;background:#101416d0;font:20px/1.4 Gallery,Georgia,serif}.failed #say{display:grid}#say button{justify-self:center;padding:0 18px;border-radius:20px;border:1px solid #ffffff38;font-size:14px}
 @media(pointer:coarse){#moments button,#seasons button{min-height:44px}#air button{min-height:40px}}
+
+.row{display:flex;align-items:center;justify-content:space-between}
+@media(max-width:640px){dialog{padding:17px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<link rel="stylesheet" href="kit/page/overlay/controls.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 <body>
 <main>
-<header>
-<div class="brand">
+<template id="paintingMark">
 <svg aria-hidden="true" viewBox="0 0 39 35"><path d="M1 3h37M3 6h33M5 8v23M34 8v23M2 32h35M5 22h29M5 25h29M9 30v-4m9 4v-4m10 4v-4M8 20v-7a2.1 2.1 0 0 1 4.2 0v7m2 0v-7a2.1 2.1 0 0 1 4.2 0v7m2 0v-7a2.1 2.1 0 0 1 4.2 0v7m2 0v-7a2.1 2.1 0 0 1 4.2 0v7"/></svg>
-<h1>Library Street</h1><span>From the terrace</span>
-</div>
-<nav aria-label="Painting controls">
-<button id="live" aria-pressed="true" title="Tune in to Detroit, right now (L)">Live</button>
-<button id="tour" aria-label="Watch a day" aria-pressed="false" title="Watch a day in 90 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17h20M5 21h14M6 14a6 6 0 0 1 12 0M12 2v3M4 6l2 2m14-2-2 2"/></svg><span>Watch a day</span></button>
-<button id="book" aria-label="Daybook" aria-haspopup="dialog" title="Daybook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span>Daybook</span></button>
-<div class="tools">
-<div class="icon pick" title="How it is painted (S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.6 0 2-1 1.6-2.2-.5-1.5.3-2.8 2-2.8H18a3 3 0 0 0 3-3.2C20.7 7 17 3 12 3"/><path d="M7.5 12v.01M9.5 7.8v.01M14.5 7.5v.01" stroke-width="2.6"/></svg><select id="style" aria-label="How it is painted"></select></div>
-<button class="icon" id="fit" aria-pressed="false" title="Show whole painting (F)" aria-label="Show whole painting"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m5 15 4-4 3 3 3-4 4 5"/></svg></button>
-<button class="icon" id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
-</div>
-</nav>
-</header>
+</template>
+<template id="paintingStyle">
+<select title="How it is painted (S)" id="style" aria-label="How it is painted"></select>
+</template>
 <div id="first"></div>
 <script>/* a blurred glimpse of the season and the hour while the picture loads */{const p={};for(const{type,value}of new Intl.DateTimeFormat("en-US",{timeZone:"America/Detroit",hourCycle:"h23",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric"}).formatToParts(new Date()))p[type]=+value;let w;try{w=sessionStorage.getItem("library-street")}catch{}const o=parseFloat(new URLSearchParams(location.hash.slice(1)).get("at")),was=Math.abs(o)<2e9&&new Date(Date.UTC(2026,10,6)+o*1e3);w=new URLSearchParams(w??(name.startsWith("library-street?")?name.slice(15):was?`date=${was.toISOString().slice(0,10)}&at=${was.getUTCHours()}`:location.search));const m=(w.get("date")??"").slice(5).split("-"),k=m.length>1?+m[0]*100+ +m[1]:p.month*100+p.day,now=k>=1201||k<316?"winter":k<601?"spring":k<922?"summer":"autumn",s=/^(winter|spring|summer|autumn)$/.test(w.get("season"))&&m.length<2?w.get("season"):now,h=w.has("at")?+w.get("at"):p.hour+p.minute/60,[a,b]={winter:[8,17.2],spring:[6.4,20.6],summer:[6,21.2],autumn:[7.7,18.8]}[s];document.querySelector("#first").style.backgroundImage=`url(data/first/${s}-${h>a+.3&&h<b-.2?"day":h>a-.8&&h<b+.7?"dusk":"night"}.webp)`}</script>
 <canvas tabindex="0" aria-label="Library Street, painted, from a roof terrace: the shops under the garage, the corner at Grand River and the People Mover" aria-description="Drag or use the arrow keys to look around. Scroll, pinch or press plus and minus to lean in."></canvas>
 <p id="wait" role="status">Opening the window…</p>
-<footer>
-<div class="stamp"><output id="stamp" for="time" aria-live="off"></output><div><div id="place">Detroit, MI</div><div id="date"></div></div></div>
-<div class="timeline">
-<button id="pause" aria-label="Pause" title="Pause or play"><svg viewBox="0 0 20 20" aria-hidden="true"><path id="toggle" d="M4 3h4v14H4zm8 0h4v14h-4z"/></svg></button>
-<div class="track"><input type="range" id="time" aria-label="Time in Detroit" min="0" max="1439" step="1" value="720"></div>
-</div>
-<button id="cue" aria-haspopup="dialog" title="Explore the daybook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg><span id="phase"></span></button>
-<div class="capsule" role="group" aria-label="Window view">
-<button id="wider" title="Zoom out (−)" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-<span id="magnification">100%</span>
-<button id="closer" title="Zoom in (+)" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
-<button id="center" title="Show the whole street (0)" aria-label="Reset view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/><circle cx="12" cy="12" r="3.2"/></svg></button>
-</div>
-</footer>
+<script src="kit/page/overlay/controls.js"></script>
+<script>
+const overlay = LivingControls.mount({
+  title:'Library Street', subtitle:'From the terrace', place:'Detroit, MI',
+  liveTitle:'Tune in to Detroit, right now (L)', resetTitle:'Show the whole street (0)',
+  channels:{ songLevel:'Music', streetLevel:'Street' }, levels:{ streetLevel:20 },
+  ids:{
+    audio:'listen', adjust:'soundMenu', mix:'mixer', song:'trackName', next:'nextTrack',
+    songLevelPct:'songLevelValue', streetLevelPct:'streetLevelValue'
+  },
+  moments:{
+    live:'Live Detroit time', first:'Early morning', lunch:'Lunch on the patios',
+    rush:'Evening rush', garage:'Leaving the garage', rail:'The People Mover', late:'After hours'
+  }
+})
+</script>
 </main>
 <dialog id="daybook" aria-labelledby="book-title">
 <div class="row"><span class="eyebrow">Detroit · Michigan</span><button class="icon" id="close" aria-label="Close daybook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>

@@ -6,10 +6,11 @@ import { STYLES, chosen, after, withStyle } from './styles.js'
 import { View, closeUp } from './view.js'
 import { Pace } from './pace.js'
 import { phase, moments, PLACES } from './daybook.js'
+import { garageVisit } from './roof.js'
 const $ = (s) => document.querySelector(s), el = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text, ...more })
 const PLAY = 'M5 2l13 8-13 8z', HOLD = 'M4 3h4v14H4zm8 0h4v14h-4z'
 /** wish: what somebody asked for. asked: the season that belongs to it; season: the one that is shown, which is summer if the other cannot be had. seen: the hour that light and people go by */
-export function open({ clock, canvas, stage, resize, draw, STEPS, wish, asked, season, seen, setSky }) {
+export function open({ audio, clock, canvas, stage, resize, draw, STEPS, wish, asked, season, seen, setSky }) {
   const view = new View(), book = $('#daybook'), slider = $('#time'), calm = matchMedia('(prefers-reduced-motion: reduce)'), whole = season === asked; let stale = 0, turning = 0, sky = whole ? wish.sky : 'clear', leaving = false
   if (wish.all !== null || wish.sky !== 'any') clock.visit(wish.all ?? clock.all, !wish.paused)
   if (calm.matches && clock.running) clock.pause()
@@ -17,11 +18,30 @@ export function open({ clock, canvas, stage, resize, draw, STEPS, wish, asked, s
   // --- going to another moment. A small step just happens; a jump fades out and in; another season is another picture, so the page opens again in it. Only once: if it stays, this picture comes back
   const fade = (go) => { document.body.classList.add('away'); clearTimeout(turning); turning = setTimeout(() => { go(); stale = 1e9; turning = setTimeout(() => document.body.classList.remove('away'), 260) }, 620) }
   const there = (all) => ({ date: keyOf(all), at: hourOf(all).toFixed(4), sky: whole ? sky : 'any' }), go = (all, play = clock.running || !calm.matches) => seasonOn(all) !== asked ? reopen(() => there(all)) : fade(() => { clock.visit(all, play); told() })
-  const reopen = (ask) => { if (leaving) return; leaving = true; document.body.classList.add('away'); setTimeout(() => { leave(ask()); location.reload(); setTimeout(() => document.body.classList.remove('away'), 9000) }, 620) }
+  const reopen = (ask) => { if (leaving) return; leaving = true; audio?.fade(); document.body.classList.add('away'); setTimeout(() => { leave(ask()); location.reload(); setTimeout(() => document.body.classList.remove('away'), 9000) }, 620) }
   const now = () => seasonOn(new Clock().all), live = () => { if (now() !== asked) return reopen(() => ({ live: 1 })); if (clock.mode !== 'live' || sky !== 'any' && whole) fade(() => { if (whole) setSky(sky = 'any'); clock.live(); told() }) }
   const turn = (name) => { book.close(); if (name === now()) return live(); if (name !== asked) reopen(() => ({ season: name, at: hourOf(clock.all).toFixed(4) })) }, air = (v) => { if (v === sky) return; fade(() => { setSky(sky = v); clock.visit(clock.all, clock.running); told() }) }
   const watch = () => { if (clock.mode === 'day') { clock.visit(clock.all, true); return told() } const was = { mode: clock.mode, all: clock.all, running: clock.running }; fade(() => { clock.watch(() => { told(); setTimeout(() => { if (clock.mode !== 'visit' || Math.abs(clock.all - clock.end) > .02) return; was.mode === 'live' ? live() : go(was.all, was.running) }, 2600) }); told() }) }
   const pause = () => { clock.pause(); told() }
+
+  // Visit an actual pass on the wheels clock. The picture and the sound
+  // both see this train, including when the previous visit was after hours.
+  $('#hearAt').onchange = e => {
+    const key = e.target.value
+    e.target.value = ''
+    if (!key) return
+    if (key === 'live') return live()
+    const hour = { first:7.25, rush:17.5, lunch:12.5, garage:17.5, rail:18.25, late:2 }[key]
+    fade(() => {
+      clock.visit(dayOf(clock.all) + hour, true)
+      if (key === 'rail') clock.t = Math.floor(clock.t / 180) * 180 - 3
+      if (key === 'garage') clock.t = garageVisit(clock.t)
+      const place = { rail: 'The People Mover', lunch: 'The patios', garage: 'The garage roof' }[key]
+      if (place) lean(PLACES.find(p => p.name === place))
+      else home()
+      told()
+    })
+  }
 
   // --- the words and the track
   let minute = '', cue = '', date = '', place = null; const told = () => { stale = Math.max(stale, 40); const tour = clock.mode === 'day'; $('#pause').setAttribute('aria-label', clock.running ? 'Pause' : 'Play'); $('#toggle').setAttribute('d', clock.running ? HOLD : PLAY); $('#live').setAttribute('aria-pressed', clock.mode === 'live'); $('#tour').setAttribute('aria-pressed', tour); $('#tour span').textContent = tour ? 'Stay here' : 'Watch a day'; $('#tour').setAttribute('aria-label', tour ? 'Stay here' : 'Watch a day'); $('#tour').title = tour ? 'Stay at this hour' : 'Watch a day in 90 seconds' }
@@ -55,7 +75,7 @@ export function open({ clock, canvas, stage, resize, draw, STEPS, wish, asked, s
   canvas.addEventListener('dblclick', (e) => { free(); view.at(view.goal.h > .2 ? .4 : 30, e.clientX, e.clientY); lens() })
 
   // --- the controls leave when nobody needs them, and come back with the first move
-  let idle = 0; const reveal = () => { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => { if (book.open || document.querySelector('button:active,input:active') || document.activeElement?.matches('header :focus-visible,footer :focus-visible')) return reveal(); document.body.classList.add('idle') }, 3400) }
+  let idle = 0; const reveal = () => { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => { if (book.open || !$('#mixer').hidden || document.querySelector('button:active,input:active') || document.activeElement?.matches('header :focus-visible,footer :focus-visible')) return reveal(); document.body.classList.add('idle') }, 3400) }
   for (const k of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'focusin']) addEventListener(k, reveal, { passive: true }); document.addEventListener('fullscreenchange', reveal)
   // a phone may take the graphics chip away from a page in the background: start afresh once somebody looks again
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); document.body.classList.add('away'); const again = () => { if (!document.hidden) { leave(clock.mode === 'live' && (sky === 'any' || !whole) ? { live: 1 } : there(clock.all)); location.reload() } }; if (document.hidden) document.addEventListener('visibilitychange', again); else setTimeout(again, 1500) })

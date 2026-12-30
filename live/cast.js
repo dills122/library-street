@@ -82,7 +82,7 @@ export class Cast {
     const laid = new Map(), lay = (s, fed) => { if (s.at !== 'table') return; const k = party(s), T = laid.get(k) ?? { s, fed: 0, who: [] }; T.fed = Math.max(T.fed, fed); T.who.push([s, fed]); laid.set(k, T) }
     for (const o of guests?.still ?? []) { B.fade = stage.fade = 1; this.#guest(o, t, B, stage); lay(o.s, o.fed) }
     for (const s of this.seats) { if (guests && this.diners.guests.has(s)) continue; const k = here(s.at, party(s), H, this.rate); if (k > 0) { B.fade = stage.fade = k; this.#seat(s, t, B, stage); lay(s, k) } }
-    for (const T of laid.values()) this.#table(T, t, B); B.fade = stage.fade = 1; this.falling(t, B); return now }
+    this.laid = laid; for (const T of laid.values()) this.#table(T, t, B); B.fade = stage.fade = 1; this.falling(t, B); return now }
   /** people up on the garage's roof, as roof.js gives them, and the dark at their feet */
   upstairs(folk, deck, B, stage) { stage.floor = deck; for (const p of folk) { const w = this.looks.get(p.id) ?? this.dress(p.id), z = deck + p.z; if (this.looks.size > 60) this.looks.clear(); this.looks.set(p.id, w); B.fade = stage.fade = p.fade
     person(B, { x: p.x, y: p.y, z, d: p.d, walked: p.walked, stride: p.stride, go: p.go, nod: .1, lean: .02 + .03 * p.go + .5 * Math.sin(Math.PI * p.sit) * .6, low: p.sit > 0 ? .75 * ease(p.sit) : 0, stance: .6 }, w); this.ground(stage, p.x, p.y, .3 * w.k, 1.5 * w.k) }

@@ -5,6 +5,12 @@ import { cars as share } from './hours.js'
 const Q = Math.PI / 2, WHEELS = 1.35, SLOW = 1.7, PACE = 3.9, PULL = .85, FOOT = 1.22, SIT = 1.7
 /** how long one coming or going has, in seconds */
 export const ROUND = 75
+/** The next driver to collect a car from the last space, beside the mural. */
+export function garageVisit(t) {
+  const cycle = 2 * SPOTS.length * ROUND
+  const at = ((SPOTS.length - 1) * 2 + SPOTS.length) * ROUND
+  return at + Math.ceil((t - at) / cycle) * cycle
+}
 const UP = 55.1, CROSS = 54.8, BACK = -26.1, BOTTOM = 16          // the way past the mural, in and out, the way along the back, and where on the ramp a car is out of sight
 /** the spaces that take turns, all of them empty in the picture. nose: which way a car stands there. bay: it is backed into */
 export const SPOTS = [{ u: 46.72, w: -15.65, nose: Q, bay: true }, { u: 36.27, w: -21.2, nose: Q }, { u: 49.72, w: -3.8, nose: Q }, { u: 41.47, w: -21.2, nose: Q }, { u: UP, w: -3.8, nose: Q }]
@@ -78,8 +84,8 @@ export class Roof {
         const p = this.#foot(f, way, w, home), e = ease(sit), q = this.#world({ u: p.u - p.side * .75 * e, w: p.w, a: sit > 0 ? mix(p.a, p.a + Math.atan2(Math.sin(s.nose - p.a), Math.cos(s.nose - p.a)), ease(clamp(sit * 1.5))) : p.a }), gone = Math.hypot(p.u - door[0], p.w - door[1])
         folk.push({ id: f.id, ...q, z: 0, walked: p.d, go: sit > 0 ? 0 : clamp(Math.min(w, len - w) / .5, .0, 1), stride: f.stride, sit, at: sit > 0 ? 'car' : gone < .5 ? 'door' : 'way', fade: Math.min(clamp((1 - sit) * 2.2), clamp((gone - .1) / .75)) }) }
       if (t < back) { const start = from + 2 + 8 * who.late, u = t - start, long = way.in.long; if (u < 0) return
-        const p = way.in.on(u), stop = u > long; put(p, { brake: stop ? u < long + 1.5 ? 1 : 0 : p.slows ? 1 : 0, on: u < long + 2 ? 1 : 0 }); who.folk.forEach((f, i) => feet(f, u - long - 2.2 - 1.1 * i, true)) }
+        const p = way.in.on(u), stop = u > long; put(p, { parkAt: start + long, doorAt: start + long + 2.2 + SIT + 1.1 * (who.folk.length - 1), brake: stop ? u < long + 1.5 ? 1 : 0 : p.slows ? 1 : 0, on: u < long + 2 ? 1 : 0 }); who.folk.forEach((f, i) => feet(f, u - long - 2.2 - 1.1 * i, true)) }
       else { const start = back + 1 + 6 * who.soon, late = Math.max(...walks), u = t - start, off = u - late - 1.1 - 2.6, p = way.out.on(Math.max(0, off)); if (off > way.out.long) return
-        who.folk.forEach((f, i) => feet(f, u - 1.1 * i, false)); put(p, { brake: off > -1.6 && off < .2 || off > 0 && p.slows ? 1 : 0, on: off > -1.8 ? 1 : 0 }) } })
+        who.folk.forEach((f, i) => feet(f, u - 1.1 * i, false)); put(p, { leaveAt: t - off, doorAt: start + Math.max(...walks.map((v, i) => v + 1.1 * i)), brake: off > -1.6 && off < .2 || off > 0 && p.slows ? 1 : 0, on: off > -1.8 ? 1 : 0 }) } })
     return { cars, folk, deck } }
 }

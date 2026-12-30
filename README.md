@@ -30,7 +30,9 @@ Then open <http://127.0.0.1:4330>.
 | [`first/`](first/README.md) | the first version, as it was public until 30 December 2026 |
 | [`docs/superpowers/`](docs/superpowers) | the design, the plans, and [every decision made on the way](docs/superpowers/plans/2026-12-30-library-street-decisions.md) |
 
-Still to come: rain, sound and music, and small stories with people you can follow. The palette button, or S, changes how it is painted: oil, ink and watercolor, screenprint or gouache. Outlines, streets and rails are from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, ODbL.
+Tap the speaker and open its arrow for [**Listen at…**](SOUND.md). Follow the People Mover from the roof or hear a car pull away from the curb in the first edition. Both use the same sound player.
+
+Rain and small stories with people you can follow are still to come. Use the palette button or press S to choose oil, ink and watercolor, screenprint or gouache. Outlines, streets and rails are from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, ODbL.
 
 ## The first version
 
