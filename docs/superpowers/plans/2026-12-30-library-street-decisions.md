@@ -110,3 +110,11 @@ Known and left as it is:
 - How fast the streets clear is made up: two tracks under falling snow, everything but the banks after six hours. Cars do not slow down in snow.
 - One frame costs less than before (2.4 against 2.9 s here, in software), because the glow round the lamps is now worked out once at half the size. Not measured on a real graphics card or phone.
 - `check.mjs detail` in winter at 13:36 falls below its bar at the gym in ink, print and gouache (print also at 1274's brick side). It did before this change as well; the bars were set on summer. Left as it is.
+
+## The garage's roof (30 December 2026)
+
+- The owner asked for people coming to their cars on the roof and leaving, and to keep it simple. Every 75 seconds one thing happens: a car leaves, or one arrives. Five spaces near the mural that are empty in the picture take turns, so the parked cars that are part of the picture stay as they are.
+- Everything follows from the clock, so any moment can be drawn on its own. Fewer cars come at night, by the same made-up hours as the street.
+- People use the door in the mural. Cars follow the painted arrows and go down the ramp at the back, where the picture hides them. Whether the real ramp is there is not known; it is where the scene has it.
+- The light on the roof is measured in Blender like the street's, and kept in the cells of the light map that lie inside the building, which nobody on the street uses. So there is no extra file to load but `roof.json` (2 KB).
+- Cars that come and go carry no snow in winter, as they come from the covered floors. The cars that always stand there do.

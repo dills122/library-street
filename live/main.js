@@ -12,6 +12,7 @@ import { open } from './controls.js'
 import { styleNamed } from './styles.js'
 import { Bodies, Cars, signals } from './figures.js'
 import { Traffic } from './traffic.js'
+import { Roof } from './roof.js'
 import { Train } from './train.js'
 import { Cast, crowns } from './cast.js'
 import { lamp } from './streets.js'
@@ -33,8 +34,8 @@ try {
   const back = still || time === asked ? 0 : dayOf(wish.all ?? clock.all) - season.day, seen = (all) => all >= 1000 ? all - back : time === 'summer' ? all : season.day + all + (all < 4 ? 24 : 0)          // the tools give an hour alone
   // then everybody on it. since: the second they were here; whoever is under way by then drives and walks in, unless they were in time for the first picture
   let since = -Infinity, page; const LIGHTS = ['a', 'b', 'w', 's0', 's1', 's2', 's3', 's4', 's5'], people = async () => {
-    const [routes, ways, waits, track, ch, lh, cb, ...lb] = await Promise.all([J('routes.json'), J('ways.json'), J('waits.json'), J('track.json'), J('cars.json'), J('light.json'), ...['cars.bin', ...LIGHTS.map((k) => own(`light-${k}.bin`))].map(BIN)]), parts = lb.map((b) => new Uint16Array(b))
-    stage.light(parts, lh); Object.assign(api, { bodies: new Bodies(stage.G, 6000), cars: new Cars(stage.G, ch, cb), traffic: new Traffic(), train: new Train(track), cast: new Cast({ routes, ways, waits, place, season: time, trees: crowns(th.put, season.falls), grid: { ...lh, parts } }) }); if (window.ready && clock.running) since = clock.t; page?.wake() }
+    const [routes, ways, waits, track, deck, ch, lh, cb, ...lb] = await Promise.all([J('routes.json'), J('ways.json'), J('waits.json'), J('track.json'), J('roof.json'), J('cars.json'), J('light.json'), ...['cars.bin', ...LIGHTS.map((k) => own(`light-${k}.bin`))].map(BIN)]), parts = lb.map((b) => new Uint16Array(b))
+    stage.light(parts, lh); Object.assign(api, { bodies: new Bodies(stage.G, 6000), cars: new Cars(stage.G, ch, cb), traffic: new Traffic(), roof: new Roof(deck), train: new Train(track), cast: new Cast({ routes, ways, waits, place, season: time, trees: crowns(th.put, season.falls), grid: { ...lh, parts } }) }); if (window.ready && clock.running) since = clock.t; page?.wake() }
   const come = async (wait = 5000) => { try { await people() } catch (e) { if (still) throw e; console.warn(String(e)); await new Promise((r) => setTimeout(r, wait)); return come(Math.min(12e4, wait * 2)) } }
   // finest brush and full size to begin with
   const STEPS = [[5, 1440], [4, 1440], [4, 1080], [3, 900]], resize = (w, h, step) => { const [fine, tall] = still ? [+(q.get('fine') ?? 5), 1440] : STEPS[step], k = still ? 1 : Math.min(devicePixelRatio, tall / h); gl.setSize(Math.round(w * k) & ~1, Math.round(h * k) & ~1, false); stage.size(canvas.width, canvas.height, { fine }) }
@@ -42,11 +43,15 @@ try {
   let shown = null; const moment = (all) => { if (shown != null && Math.abs(all - shown) < 1e-4) return; shown = all; const ms = sunlit(all), D = day.at(ms, hourOf(all), weather(all, sky)), s = sun(Math.floor(ms / 4000) * 4000), c = Math.cos(s.el * Math.PI / 180); stage.sunDir = [Math.sin(s.az * Math.PI / 180) * c, Math.cos(s.az * Math.PI / 180) * c, Math.sin(s.el * Math.PI / 180)]; stage.G.uPlow.value = plowed(all, sky); stage.moment(D, (all % 1536) * .5) }
   /** t: the clock feet and wheels go by, in seconds. all: hours. crowd: whether anybody is out. run: how fast the day goes */
   function draw(t, view, painted = true, crowd = true, all = 21.4667, run = 1) {
-    all = seen(all); moment(all); stage.look(view); stage.marks.n = 0; let list = [], { cast, traffic, train, cars, bodies } = api; crowd &&= !!cast
-    if (crowd) { traffic.hourAt = cast.hourAt = run > 60 ? () => all : (u) => all + (u - t) * run / 3600; cast.rate = run; bodies.here = stage.here = Math.max(0, Math.min(1, (t - since) / 2)); bodies.begin(); signals(bodies, place.signals, (street) => lamp(street, t)); list = traffic.at(t).filter((c) => c.from >= since)
+    all = seen(all); moment(all); stage.look(view); stage.marks.n = 0; let list = [], { cast, traffic, roof, train, cars, bodies } = api; crowd &&= !!cast
+    if (crowd) { traffic.hourAt = roof.hourAt = cast.hourAt = run > 60 ? () => all : (u) => all + (u - t) * run / 3600; cast.rate = run; bodies.here = stage.here = Math.max(0, Math.min(1, (t - since) / 2)); bodies.begin(); signals(bodies, place.signals, (street) => lamp(street, t)); list = traffic.at(t).filter((c) => c.from >= since)
       // what is dark under a car, and the light its lamps throw ahead
       for (const c of list) { const x = Math.cos(c.d), y = Math.sin(c.d), at = (a) => [c.x + x * a, c.y + y * a]; stage.shadow(...at(-1.6), ...at(1.6), 1.05, 1.05, [.8, .78, .72], 2); stage.beam(...at(1.6), ...at(17), .8, 2.7, BEAM.map((v) => v * stage.D.lamps)) }
-      stage.people = cast.frame(t, bodies, stage); if (t % 180 < t - since) list = [...list, ...train.at(all, t, run)] }
+      stage.people = cast.frame(t, bodies, stage); if (t % 180 < t - since) list = [...list, ...train.at(all, t, run)]
+      // and up on the garage's roof
+      const top = roof.at(t); stage.people = [...stage.people, ...cast.upstairs(top.folk, top.deck, bodies, stage)]; stage.floor = top.deck
+      for (const c of top.cars) { const x = Math.cos(c.d), y = Math.sin(c.d), at = (a) => [c.x + x * a, c.y + y * a]; if (c.z > -.3) stage.shadow(...at(-1.6), ...at(1.6), 1.05, 1.05, [.8, .78, .72], 2); if (c.on && c.z > -1) stage.beam(...at(1.6), ...at(13), .8, 2.5, BEAM.map((v) => v * stage.D.lamps)) }
+      stage.floor = 0; list = [...list, ...top.cars.map((c) => ({ ...c, z: c.z + top.deck, here: stage.here }))] }
     stage.draw(t % 7200, crowd ? [...cars.place(list), bodies.end(), ...hung(all)] : hung(all), painted); return list }
   const hung = (all) => { const m = green.at(festive(all)); if (m) m.hangs = true; return m ? [m] : [] }
   const middle = { cx: ASPECT / 2, cy: .5, h: 1 }; if (still) resize(+(q.get('w') ?? 2560), +(q.get('h') ?? 1440))
