@@ -3,6 +3,8 @@ globalThis.libraryAudio={}
 const {openSoundBank,createAdaptive,listeningPanel,mixLevels,audition}=(()=>{
 // Two clocks. The painting decides what is present, Web Audio decides how
 // quickly it can change. No playback rate is derived from simulation speed.
+const DEFAULT_STREET_VOLUME = 0.2
+
 async function decodeLayers(ctx, data, decode, windowTunes) {
   // Decode short layers first. One whole song at a time saves ~150 MB.
   const beds = Object.fromEntries(Object.entries(data).filter(([k]) => !(k in windowTunes)))
@@ -614,7 +616,7 @@ function createSound(
       glide(voices.gain, people, t, 0.14)
       glide(weather.gain, sky, t, 0.14)
     },
-    levels: (m, s, t = ctx.currentTime) => {
+    levels: (m = 0, s = DEFAULT_STREET_VOLUME, t = ctx.currentTime) => {
       glide(music.gain, 1.84 * m, t, 0.11)
       glide(city.gain, 1.95 * s, t, 0.11)
     },
@@ -836,7 +838,6 @@ function mixLevels($, getAudio, prefix) {
   for (const el of inputs) {
     const street = el.id === 'streetLevel'
     const key = prefix + el.id + (street ? '.v2' : '')
-    el.defaultValue = el.value
     try {
       let saved = localStorage.getItem(key)
       if (street && saved === null) {

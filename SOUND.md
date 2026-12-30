@@ -8,7 +8,7 @@ Each view remembers the sliders you change. Earlier copies saved the 33% Street 
 
 The header, clock, sound panel and zoom controls come from the Living Painting Kit. `live/kit/overlay.json` pins the shared script and stylesheet. The terrace loads the controls directly. The original view inlines them from the same directory during its build. Its calendar, playback speed and scene notes are local extensions.
 
-From the kit checkout, run `node tool/copy-overlay.mjs check /path/to/painting/live/kit` to verify both files. Use `copy` to update them. Keep the sound and overlay pins independent.
+Both views inherit the starting volumes from the SDK overlay. From an up-to-date kit checkout, check the controls and sound together with `node tool/check-paintings.mjs /path/to/library-street/live/kit`. To update the controls, run `node tool/copy-overlay.mjs copy /path/to/library-street/live/kit`. After a sound update, regenerate the tower player with `node tools/sound.mjs --sync` from `first/`. Run `npm run check` at the painting root before publishing.
 
 ## From the tower
 
