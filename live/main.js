@@ -26,7 +26,7 @@ try {
   // first the street itself, with its light and shadows
   const phone = matchMedia('(pointer:coarse)').matches, [place, sh, sb, [plate, th, tv, ti, tt]] = await Promise.all([J('place.json'), J('sky.json'), BIN('sky.bin'), first().catch((e) => { if (time === 'summer' || still) throw e; console.warn(String(e)); time = 'summer'; sky = 'clear'; return first() })])
   const stage = new Stage(gl, { ...plate, name: time + '-view' }, 'data/'); stage.instant = still; if (phone) stage.spare = 2; await stage.ready(); stage.shader = new Shade(gl, { v: new Float32Array(tv), i: new Uint32Array(ti), trees: new Uint16Array(tt), head: th }, still && +q.get('sun') || (phone ? 2048 : 4096))
-  const day = new Day(sh, sb, place.rooms), BEAM = [1.15, .9, .5], api = window.api = { stage, day, gl }, green = new Garlands(place.garlands, new Bodies(stage.G, 1600)), season = SEASONS[time]
+  const day = new Day(sh, sb, place.rooms), BEAM = [1.15, .9, .5], api = window.api = { stage, day, gl }, green = new Garlands(place.garlands, new Bodies(stage.G, 2600)), season = SEASONS[time]
   const back = still || time === asked ? 0 : dayOf(wish.all ?? clock.all) - season.day, seen = (all) => all >= 1000 ? all - back : time === 'summer' ? all : season.day + all + (all < 4 ? 24 : 0)          // the tools give an hour alone
   // then everybody on it. since: the second they were here; whoever is under way by then drives and walks in, unless they were in time for the first picture
   let since = -Infinity, page; const LIGHTS = ['a', 'b', 'w', 's0', 's1', 's2', 's3', 's4', 's5'], people = async () => {

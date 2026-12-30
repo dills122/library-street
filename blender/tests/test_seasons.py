@@ -88,7 +88,13 @@ class Garlands(unittest.TestCase):
                 n, k = len(V), 0; V += d['v']
                 for c in d['n']:
                     F.append(tuple(i + n for i in d['i'][k:k + c])); k += c
-        cls.near = BVHTree.FromPolygons(V, F)
+        cls.near = BVHTree.FromPolygons(V, F); V, F = [], []
+        for (o, m), d in M.g.items():
+            if o.split('/')[0] in ('corner', 'garage', 'shops', 'library') or o == 'street/lamps':
+                n, k = len(V), 0; V += d['v']
+                for c in d['n']:
+                    F.append(tuple(i + n for i in d['i'][k:k + c])); k += c
+        cls.all_there = BVHTree.FromPolygons(V, F)
 
     def test_garlands_hang_on_the_fronts_and_not_in_the_air(self):
         self.assertGreater(len(self.all), 30)
@@ -96,6 +102,14 @@ class Garlands(unittest.TestCase):
             p = g['points'] if g['kind'] == 'wrap' else (g['points'][0], g['points'][-1])
             for q in p:
                 self.assertLess(self.near.find_nearest(q)[3], .22, (g['kind'], q))
+
+    def test_every_garland_can_be_seen_from_the_terrace(self):
+        from mathutils import Vector
+        from place import TERRACE
+        eye = Vector(TERRACE)
+        for i, g in enumerate(self.all):
+            seen = [self.all_there.ray_cast(eye, (Vector(p) - eye).normalized(), (Vector(p) - eye).length - .06)[0] is None for p in g['points']]
+            self.assertGreater(sum(seen) / len(seen), .4, (i, g['kind'], g['points'][0]))
 
     def test_nobody_walks_into_one(self):
         self.assertGreater(min(q[2] for g in self.all if g['kind'] == 'swag' for q in g['points']), 2.6)

@@ -2,11 +2,11 @@
 import math
 
 import street
-from place import GRAND, LIBRARY_ST, front
+from place import LIBRARY_ST, front
 
 # which front, from and to along it, how high, how far out, how wide one swag is, how much it sags
-FRONTS = [('1274', LIBRARY_ST, 1.1, -.1, 5.42, .19, 3.4, .5), ('1274', GRAND, .1, -1.1, 5.42, .19, 3.4, .5), ('1260', LIBRARY_ST, .1, -.1, 4.06, .24, 3.2, .42), ('1250', LIBRARY_ST, .1, -.1, 5.38, .38, 3.2, .42),
-          ('garage', LIBRARY_ST, .2, 14.4, 4.92, .36, 3.5, .45), ('garage', LIBRARY_ST, 29.2, 38., 4.9, .06, 2.9, .4), ('garage', LIBRARY_ST, 38.1, 48., 4.98, .16, 3.3, .42), ('garage', LIBRARY_ST, 48.2, 55.9, 4.92, .17, 2.6, .36)]
+FRONTS = [('1274', LIBRARY_ST, 1.1, -.1, 5.42, .19, 3.4, .5), ('1260', LIBRARY_ST, .1, -.1, 4.06, .24, 3.2, .42), ('1250', LIBRARY_ST, .1, -.1, 5.38, .38, 3.2, .42),
+          ('garage', LIBRARY_ST, .2, 14.4, 5.08, .8, 3.5, .32), ('garage', LIBRARY_ST, 29.2, 38., 5.08, .8, 2.9, .3), ('garage', LIBRARY_ST, 38.1, 55.9, 5.08, .8, 3.3, .32)]        # over the garage's shops, on the edge of the ledge, clear of their signs
 
 
 def swag(F, u0, u1, z, w, drop, n=8):
@@ -23,5 +23,5 @@ def places():
     for name, way, a, b, z, w, wide, drop in FRONTS:
         F, l = front(name, way); b = l + b if b < 0 else b; n = round((b - a) / wide)
         out += [('swag', swag(F, a + (b - a) * i / n, a + (b - a) * (i + 1) / n, z, w, drop)) for i in range(n)]
-    out += [('wrap', wrap(*street.lib(*at))) for side in street.TALL for at in side]
+    out += [('wrap', wrap(*street.lib(*at))) for at in street.TALL[0] + street.TALL[1][:1]]          # the others stand behind the library, where nobody would see them
     return [dict(kind=k, points=p, stage=round(i / len(out), 3)) for i, (k, p) in enumerate(out)]
