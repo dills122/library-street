@@ -14,9 +14,9 @@ export function sun(ms) {
 }
 // everything that follows the height of the sun
 const STRENGTH = [[-.9, 0], [0, 1.2], [2, 5], [5, 10], [10, 14], [23.4, 20], [40, 31], [58, 38], [72, 40]], TINT = [[-1, [1, .30, .10]], [1, [1, .40, .15]], [5, [1, .53, .24]], [12, [1, .66, .38]], [23.4, [1, .88, .74]], [30, [1, .95, .87]]]
-const CLOUD = [[-12, [1, 1, 1.1]], [-3.2, [1.35, 1, 1.05]], [1, [1.9, 1.15, .95]], [6, [2.2, 1.4, .95]], [23.4, [2.1, 1.6, 1.15]], [45, [2.3, 2.3, 2.4]]]
-const HAZE = [[-14, [.36, .33, .42, 1500]], [-8, [.32, .35, .56, 1350]], [-3.2, [.42, .42, .62, 1250]], [1, [.86, .58, .54, 2300]], [6, [1, .68, .44, 3000]], [23.4, [1, .78, .56, 2600]], [45, [.62, .72, .86, 2600]]], COOL = [.66, .74, .86]
-const MOOD = [[-13, -.85], [-3.2, -.2], [3, .08], [23, .14], [45, .06]], SKY = [[-3.4, [1, 1]], [-1.5, [.8, 1.2]], [1, [.5, 1.45]], [6, [.46, 1.45]], [23.4, [.62, 1.5]], [58, [.5, 1.5]]]
+const CLOUD = [[-12, [1, 1, 1.1]], [-3.2, [1.35, 1, 1.05]], [1, [1.9, 1.15, .95]], [6, [2.2, 1.4, .95]], [23.4, [2.1, 1.6, 1.15]], [30, [2.2, 2.15, 2.15]], [45, [2.3, 2.3, 2.4]]]
+const HAZE = [[-14, [.36, .33, .42, 1500]], [-8, [.32, .35, .56, 1350]], [-3.2, [.42, .42, .62, 1250]], [1, [.86, .58, .54, 2300]], [6, [1, .68, .44, 3000]], [23.4, [1, .78, .56, 2600]], [30, [.74, .78, .86, 2600]], [45, [.62, .72, .86, 2600]]], COOL = [.66, .74, .86]
+const MOOD = [[-13, -.85], [-3.2, -.2], [3, .08], [23, .14], [31, .28], [40, .16], [45, .06]], SKY = [[-3.4, [1, 1]], [-1.5, [.8, 1.2]], [1, [.5, 1.45]], [6, [.46, 1.45]], [23.4, [.62, 1.5]], [31, [.51, 1.5]], [58, [.5, 1.5]]]
 const SIDES = [300, 60, 180], SUNS = [[75, 18], [112, 40], [178, 62], [178, 26], [245, 45], [285, 18]], dir = (az, el) => [sin(az * rad) * cos(el * rad), cos(az * rad) * cos(el * rad), sin(el * rad)]
 // under low cloud the light of dusk goes back and forth between snow and cloud, and gains by it
 const BACK = [[-12, 1.35], [-7, 1.9], [-2.6, 2.4], [0, 1.6], [4, 1]]
@@ -40,7 +40,7 @@ export class Day {
     D.lamps = ramp(.3, -2.9, el); D.shops = max(.1, D.lamps) * (1 - .65 * ramp(1.4, 1.7, local) * (1 - ramp(5.8, 6.1, local))); D.dark = ramp(1.5, -2.8, el); D.mood = read(MOOD, el) + grey * mix(.42, .3, night); [D.skyDim, D.skyRich] = read(SKY, el).map((v, i) => mix(v, [mix(.9, .7, ramp(-1, 8, el)), 1][i], grey)); D.cloudlight = cl; D.cloudy = mix(.45, 1.35, grey); D.grey = grey; D.snow = snow
     // haze takes the brightness of the low sky; warm when we look toward a low sun, cooler with the sun behind us
     const low = []; for (let b = VIEW - 36; b < VIEW + 36; b += 6) for (const y of [4, 6, 8, 9]) { const r = abs(((b - az) % 360 + 540) % 360 - 180), q = (y * w + min(w - 1, floor(r / 180 * w))) * 3; low.push(.2126 * row[q] + .7152 * row[q + 1] + .0722 * row[q + 2]) } const ref = low.sort((a, b) => a - b)[Math.floor(low.length * .4)]
-    const thin = read([[-3.2, 1], [0, .45], [7, .3], [23.4, .45], [45, .82]], el), z = read(HAZE, el), face = ramp(-.6, .6, cos((az - VIEW) * rad)), warm = el > -3.2 ? mix(.25, 1, face) : 1, hc = [0, 1, 2].map((c) => mix(mix(COOL[c], z[c], .15), z[c], warm)), l = .2126 * hc[0] + .7152 * hc[1] + .0722 * hc[2]; D.fog = [...hc.map((v, c) => mix(v / l * ref * thin, mix(mix([1.06, 1.12, 1.23][c], [.88, 1, 1.4][c], ramp(4, 0, el)), [.82, 1.06, 1.75][c], night) * ref * back, grey * .85)), mix(z[3], mix(980, 850, night), grey) * mix(1, .5, snow)]; D.ref = ref
+    const thin = read([[-3.2, 1], [0, .45], [7, .3], [23.4, .45], [31, .78], [45, .82]], el), z = read(HAZE, el), face = ramp(-.6, .6, cos((az - VIEW) * rad)), warm = el > -3.2 ? mix(.25, 1, face) : 1, hc = [0, 1, 2].map((c) => mix(mix(COOL[c], z[c], .15), z[c], warm)), l = .2126 * hc[0] + .7152 * hc[1] + .0722 * hc[2]; D.fog = [...hc.map((v, c) => mix(v / l * ref * thin, mix(mix([1.06, 1.12, 1.23][c], [.88, 1, 1.4][c], ramp(4, 0, el)), [.82, 1.06, 1.75][c], night) * ref * back, grey * .85)), mix(z[3], mix(980, 850, night), grey) * mix(1, .5, snow)]; D.ref = ref
     // daylight inside the rooms, whiter than their lamps, as strong as the sky outside (measured against true renders of 1:36 pm)
     const inside = ramp(-2, 6, el) * min(1, (.2126 * D.sky[3][0] + .7152 * D.sky[3][1] + .0722 * D.sky[3][2]) / 6.35); D.inside = [.38 * inside, .55 * inside, .7 * inside]
     this.#windows(el, local); D.on = this.on; D.room = this.room; D.row = row; return D

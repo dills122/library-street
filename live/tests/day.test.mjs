@@ -15,6 +15,9 @@ test('at dusk snow and clouds hand the light back and forth: brighter and bluer 
   for (const base of [dusk, dusk + 3, dusk - 9]) { let last = null; for (let k = 0; k <= 1; k += .02) { const d = at(base, { grey: k, snow: k }), v = [...d.sky[0], ...d.fog.slice(0, 3)]; if (last) v.forEach((x, i) => assert.ok(Math.abs(x / last[i] - 1) < .12, `${k} ${i}`)); last = v } }
   for (let h = 15; h < 20; h += .05) { const a = at(fromKey('2026-12-28') + h, { grey: 1, snow: 1 }), b = at(fromKey('2026-12-28') + h + .05, { grey: 1, snow: 1 }); assert.ok(sum(b.sky[0]) < sum(a.sky[0]) * 1.02 + .002, `${h}`) }          // and it only gets darker
 })
+test('late morning in October is daylight, not golden hour', () => {
+  const d = at(fromKey('2026-10-18') + 11), gold = at(fromKey('2026-10-18') + 17.7); assert.ok(d.el > 28 && d.el < 33, `${d.el}`); assert.ok(d.cloudlight[0] < 1.12 * d.cloudlight[2], `${d.cloudlight}`); assert.ok(d.fog[2] > d.fog[0]); assert.ok(gold.cloudlight[0] > 1.6 * gold.cloudlight[2]); assert.ok(gold.fog[0] > gold.fog[2])
+})
 test('no hour of the day is black, and midnight does not jump', () => {
   let last = null; for (let m = 0; m <= 1440; m += 4) { const d = at((m / 60) % 24), best = Math.max(...d.sky.flat(), d.lamps, ...d.sunlight); assert.ok(best > .3, `${m / 60}: ${best}`); for (const v of [d.lamps, d.shops, d.mood, d.dark, ...d.fog, ...d.inside]) assert.ok(Number.isFinite(v)); assert.ok(d.on.every((v) => v >= 0 && v <= 1)); if (last && m) assert.ok(Math.abs(d.mood - last) < .1, `${m / 60}`); last = d.mood } 
 })
