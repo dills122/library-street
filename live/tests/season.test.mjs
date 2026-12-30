@@ -9,7 +9,7 @@ test('a season begins at midnight, also in a leap year', () => {
   for (const [name, s] of Object.entries(SEASONS)) assert.equal(seasonOn(s.day + 12), name)
 })
 test('it snows on more than half of the winter days, never outside winter, and never from one moment to the next', () => {
-  let days = 0, n = 0; for (let d = at('2026-12-01'); d < at('2027-03-16'); d += 24) { n++; let most = 0; for (let h = 0; h < 24; h += .25) most = Math.max(most, weather(d + h).snow); if (most > .2) days++ } assert.ok(days / n > .5 && days / n < .8, `${days} of ${n}`)
+  let days = 0, n = 0; for (let d = at('2026-12-01'); d < at('2027-03-16'); d += 24) { n++; let most = 0; for (let h = 0; h < 24; h += .25) most = Math.max(most, weather(d + h).snow); if (most > .2) days++ } assert.ok(days / n >= .5 && days / n <= .75, `${days} of ${n}`)
   let last = weather(at('2026-12-01')); for (let h = at('2026-12-01'); h < at('2027-01-10'); h += 1 / 60) { const w = weather(h); assert.ok(w.snow >= 0 && w.snow <= 1 && w.grey >= 0 && w.grey <= 1); assert.ok(Math.abs(w.snow - last.snow) < .03 && Math.abs(w.grey - last.grey) < .03, `${h}`); assert.ok(w.snow < .05 || w.grey > .5, 'snow falls out of a cloud'); last = w }
   for (const k of ['2027-03-16', '2027-05-05', '2027-07-04', '2027-10-18', '2027-11-30']) for (let h = 0; h < 24; h += .5) assert.equal(weather(at(k, h)).snow, 0)
   assert.equal(weather(at('2026-12-28', 17.33)).snow > .3, true, 'the evening that was painted first'); assert.deepEqual(weather(at('2026-12-28', 17.33), 'clear'), { grey: 0, snow: 0 }); for (let h = 0; h < 24; h++) assert.ok(weather(at('2027-01-20', h), 'snow').snow > .4); assert.equal(weather(at('2027-07-20', 5), 'snow').snow, 0)

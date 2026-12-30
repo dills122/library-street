@@ -12,6 +12,7 @@ test('in winter nobody lunches on the sidewalk, and the first snow of the day is
   const d = fromKey('2026-12-28'), names = moments(d + 9, 'any'); for (let h = 0; h < 24; h += .1) assert.ok(!/sidewalk|tables/.test(phase(d + h)), `${h}`); assert.ok(!names.some((m) => /sidewalk|tables/.test(m.title)))
   const snow = names.find((m) => /snow/i.test(m.title)); assert.ok(snow && weather(snow.all).snow > .3); assert.ok(names.some((m) => /garland/i.test(m.title))); assert.ok(!moments(d + 9, 'clear').some((m) => /snow/i.test(m.title))); assert.ok(moments(fromKey('2027-02-10') + 9, 'clear').every((m) => !/garland/i.test(m.title)))
   assert.match(phase(d + 17.6, 'any'), /snow/i); assert.doesNotMatch(phase(d + 17.6, 'clear'), /snow/i); assert.equal(phase(fromKey('2026-12-29') + 7.9), 'First light')
+  for (const m of moments(d + 9, 'snow')) assert.ok(!/sun|golden|first light/i.test(m.title), `${m.title} under a gray sky`); for (let h = 0; h < 24; h += .1) if (weather(d + h).grey > .7) assert.match(phase(d + h), /snow/i)
 })
 test('on an upright phone a place still shows its whole front', () => {
   for (const p of PLACES) { const [x, y] = whereabouts(plate, p.at), far = Math.hypot(...p.at.map((v, i) => v - plate.eye[i])), wide = (a) => { const f = framed({ cx: x, cy: y, h: closeUp(p.h, a) }, a); return f.w / (16 / 9) * 2 * plate.tan * far }; assert.ok(wide(9 / 19.5) > 8.4, `${p.name} shows ${wide(9 / 19.5).toFixed(1)} m`); assert.equal(closeUp(p.h, 16 / 9), p.h) }
