@@ -3,6 +3,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Train } from '../train.js'
 import { terraceState } from '../terrace.js'
+import { Roof, ROUND, SPOTS, garageVisit } from '../roof.js'
+import { activityMix } from '../kit/page/sound/adaptive.js'
+import { whereabouts } from '../pieces.js'
+import { SEASONS, plowed } from '../season.js'
 const data = (file) => JSON.parse(readFileSync(new URL('../data/' + file + '.json', import.meta.url)))
 const train = new Train(data('track'))
 const view = { x: 0, y: 0, w: 16 / 9, h: 1 }
@@ -83,4 +87,60 @@ test('only people and moving traffic in the crop count, including seated guests'
   assert.equal(lean.activity.diners, 0)
   assert.equal(lean.cars[0].presence, 0)
   assert(terraceState({ ...shot, walkers: [{ ...walker, v: 0 }] }, true, true).activity.walkers < 1)
+})
+
+test('a whole garage cycle has one approach, departure and two doors per car, with no street passes', () => {
+  const roof = new Roof(data('roof'))
+  roof.hourAt = () => 17.5
+  const cues = new Map()
+  for (let t = 0; t < 2 * SPOTS.length * ROUND; t += 0.25) {
+    const garage = roof.at(t)
+    const s = terraceState({ ...scene, t, garage }, true, true)
+    const mix = activityMix(s)
+    assert.equal(mix.movingCars, 0)
+    assert.equal(mix.murmur, 0)
+    assert(mix.walkers <= garage.folk.length)
+    for (const e of s.events) {
+      assert(Number.isFinite(e.volume) && e.volume > 0)
+      if (e.key === 'door') assert(garage.cars.every(c => !c.v))
+      if (e.key === 'stop') assert(garage.cars.some(c => c.v > 0 && c.on))
+      if (e.key === 'start') assert(garage.cars.some(c => !c.v && c.on))
+      cues.set(e.id, e.key)
+    }
+  }
+  for (const [key, n] of [['stop', 1], ['start', 1], ['door', 2]])
+    assert.equal([...cues.values()].filter(k => k === key).length, SPOTS.length * n, key)
+})
+
+test('garage sound follows the roof at its actual height, respects pause and fixed listening', () => {
+  const roof = new Roof(data('roof'))
+  roof.hourAt = () => 17.5
+  const t = garageVisit(0) + 5
+  const { deck, folk, cars } = roof.at(t)
+  const car = cars.find(c => c.leaveAt != null)
+  const [x, y] = whereabouts(scene.plate, [car.x, car.y, deck + 1])
+  const focus = { x: x - .12, y: y - .07, w: .24, h: .14 }
+  const away = { ...focus, x: 0 }
+  const at = (t, view, moving = true, follow = true) =>
+    terraceState({ ...scene, t, view, garage: roof.at(t) }, moving, follow)
+  assert(folk.length > 0)
+  assert(at(t, focus).activity.walkers > 0)
+  assert(at(t, focus).events.some(e => e.key === 'heel'))
+  assert.equal(at(t, away).activity.walkers, 0)
+  const start = car.leaveAt - 1.7
+  const engine = s => s.events.find(e => e.key === 'start')
+  assert(engine(at(start, focus)).volume > engine(at(start, away, true, false)).volume)
+  assert(!engine(at(start, away)))
+  assert.equal(at(start, focus, false).events.length, 0)
+  assert.equal(at(start + 3, view).events.length, 0)
+})
+
+test('a freshly covered lane softens the same pass after the flakes stop', () => {
+  const car = { kind: 'van', way: 'farmer', id: 1, x: -16, y: 36, v: 6.5, d: 0, brake: 0 }
+  const all = SEASONS.winter.day + 17
+  const pass = road => terraceState({ ...scene, all, season: 'winter', road, list: [car] }, true, true)
+  const covered = pass(plowed(all, 'snow')), clear = pass(plowed(all, 'clear'))
+  assert.equal(covered.snow, 0)
+  assert(covered.cars[0].gain < clear.cars[0].gain)
+  assert.deepEqual(covered.activity, clear.activity)
 })

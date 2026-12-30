@@ -5,7 +5,7 @@ import { dayOf, hourOf, sunTimes } from './clock.js'
 import { weather } from './season.js'
 import { clamp } from './kit.js'
 
-export function terraceState({ t, view, all, run, sky, season, plate, list, walkers, tables }, moving, follow) {
+export function terraceState({ t, view, all, run, sky, season, plate, list, walkers, tables, garage, road = 1 }, moving, follow) {
   const { rise, set } = sunTimes(all),
     hour = hourOf(all),
     { snow } = weather(all, sky)
@@ -35,6 +35,10 @@ export function terraceState({ t, view, all, run, sky, season, plate, list, walk
   let feet = 0,
     bearing = 0,
     lunches = 0
+
+  // The painter keeps the street partly white for hours after a snowfall.
+  // Soften tires on that surface independently of today's falling snow.
+  const tires = season === 'winter' ? 0.7 + 0.3 * clamp(road) : 1
 
   for (const c of list) {
     // Two cars, one train. The strongest part of the recording comes
@@ -84,11 +88,47 @@ export function terraceState({ t, view, all, run, sky, season, plate, list, walk
       heavy: ['suv', 'van', 'truck'].includes(c.kind),
       presence: inView(u, v) * clamp(c.v / 6) * clamp(95 / range),
       gain:
-        clamp(76 / range, 0.37, 0.97) *
+        tires * clamp(76 / range, 0.37, 0.97) *
         (0.89 - 0.23 * c.brake) *
         attention(u, v) *
         (0.65 + 0.35 * clamp(c.v / 6)),
     })
+  }
+  // The garage has its own clocked maneuvers. A car on the ramp never
+  // competes with through traffic for a street pass. Project at deck height.
+  if (garage) {
+    const { deck, folk } = garage
+    for (const p of folk) {
+      const [u, v] = projected(p, deck + p.z + 1)
+      const weight = p.fade * p.go * inView(u, v)
+      if (weight <= 0) continue
+      people += weight
+      if (moving && zoom > 0.38 && weight > 0.5)
+        events.push({
+          id: 'feet/' + p.id + '/' + Math.floor(t / 23),
+          key: season === 'winter' ? 'crunch' : 'heel',
+          x: pan(u), volume: 0.19 * weight * zoom, group: 'steps', gap: 12,
+        })
+    }
+    if (moving) for (const c of garage.cars) {
+      const [u, v] = projected(c, deck + c.z + 1)
+      const presence = inView(u, v) * attention(u, v) * (0.44 + 0.56 * zoom)
+      if (presence <= 0 || c.z < -1) continue
+      const arrive = c.parkAt != null
+      const cue = (key, at, volume) => {
+        const offset = t - at
+        if (offset >= 0 && offset < 0.55)
+          events.push({
+            id: c.id + (arrive ? '/in/' : '/out/') + key,
+            key, offset: key === 'door' ? 0 : offset, x: pan(u), volume: presence * volume, rate: 1,
+          })
+      }
+      // The approach recording reaches a stop at 4.85 s. Let the driver
+      // finish getting out or in before closing the door, once per visit.
+      cue('door', c.doorAt, 0.26)
+      if (arrive) cue('stop', c.parkAt - 4.85, 0.26)
+      else cue('start', c.leaveAt - 1.8, 0.24)
+    }
   }
   for (const p of walkers) {
     const [u, v] = projected(p)

@@ -25,7 +25,9 @@ The near lane uses the painting's road projection. The far lane uses the braking
 
 Run `node live/serve.mjs 4330` and open [the local preview](http://127.0.0.1:4330/?season=summer&at=12.5). Press M or use the speaker, then open its arrow. **The People Mover** brings the view to the track three seconds before the next crossing. Both cars make one sound. End service comes from the train simulation. **Lunch on the patios** uses the actual occupied seats. The daybook can also move the view to a specific shop.
 
-The rooftop view has seasonal daylight and winter snow. It has no rain cycle yet. Changing seasons reloads the scene and the speaker needs a fresh tap. The clock that moves the people and wheels keeps its natural pace during Watch a day.
+**Leaving the garage** takes you to the mural at 5:30 pm. Turn Music down for a moment. Watch the driver walk to the car, then listen for the door and ignition just before it backs out. **Follow zoom** brings those quiet details forward. **Fixed window** restores the rest of the block. Arrivals use the stopping time of the car in the picture. Parked cars add no traffic, and people on the roof can make footsteps without creating a street crowd.
+
+The rooftop view has seasonal daylight and winter snow. Tire sound stays softer while the road is covered and recovers as the lanes clear, even after the snow stops. There is no rain cycle yet. Changing seasons reloads the scene and the speaker needs a fresh tap. The clock that moves the people and wheels keeps its natural pace during Watch a day.
 
 ## Listening design
 

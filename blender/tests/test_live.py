@@ -180,5 +180,31 @@ class Measured(unittest.TestCase):
         self.assertTrue(around.at(t['from'] + 14)[1] < 100 and around.at(t['to'] - 14)[1] > 150)
 
 
+class Roof(unittest.TestCase):
+    def test_the_page_has_the_roof_as_the_scene_has_it(self):
+        import json
+        import live
+        fresh(); got = {}; real = live.save; live.save = lambda name, data, *_: got.update({name: data})
+        try:
+            live.deck()
+        finally:
+            live.save = real
+        with open(f'{live.OUT}/roof.json') as f:
+            self.assertEqual(json.loads(json.dumps(got['roof.json'])), json.load(f))
+
+    def test_whatever_stands_on_the_roof_is_on_the_list_of_things_to_drive_round(self):
+        import json
+        import garage, live
+        M = fresh(); garage.make(M, 'summer')
+        with open(f'{live.OUT}/roof.json') as f:
+            R = json.load(f)
+        solid = R['walls'] + [[u - .1, u + .1, w - .1, w + .1] for u, w in R['lamps']]
+        for (obj, mat), d in M.g.items():
+            V = np.array(d['v'], float).reshape(-1, 3); V = V[(V[:, 2] > R['z'] + .3) & (V[:, 2] < R['z'] + 1.9)]; x = V[:, :2] - R['o'][:2]; u, w = x @ R['t'], x @ R['n']
+            on = (u > .5) & (u < 67.5) & (w > -31.2) & (w < -.5)
+            for a, b in zip(u[on], w[on]):
+                self.assertTrue(any(q[0] - .35 < a < q[1] + .35 and q[2] - .35 < b < q[3] + .35 for q in solid), f'{obj} {mat} at {a:.1f} {b:.1f}')
+
+
 if __name__ == '__main__':
     unittest.main(argv=sys.argv[:1])

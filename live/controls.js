@@ -6,6 +6,7 @@ import { STYLES, chosen, after, withStyle } from './styles.js'
 import { View, closeUp } from './view.js'
 import { Pace } from './pace.js'
 import { phase, moments, PLACES } from './daybook.js'
+import { garageVisit } from './roof.js'
 const $ = (s) => document.querySelector(s), el = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text, ...more })
 const PLAY = 'M5 2l13 8-13 8z', HOLD = 'M4 3h4v14H4zm8 0h4v14h-4z'
 /** wish: what somebody asked for. asked: the season that belongs to it; season: the one that is shown, which is summer if the other cannot be had. seen: the hour that light and people go by */
@@ -30,11 +31,13 @@ export function open({ audio, clock, canvas, stage, resize, draw, STEPS, wish, a
     e.target.value = ''
     if (!key) return
     if (key === 'live') return live()
-    const hour = { first:7.25, rush:17.5, lunch:12.5, rail:18.25, late:2 }[key]
+    const hour = { first:7.25, rush:17.5, lunch:12.5, garage:17.5, rail:18.25, late:2 }[key]
     fade(() => {
       clock.visit(dayOf(clock.all) + hour, true)
       if (key === 'rail') clock.t = Math.floor(clock.t / 180) * 180 - 3
-      if (key === 'rail' || key === 'lunch') lean(PLACES.find(p => p.name === (key === 'rail' ? 'The People Mover' : 'The patios')))
+      if (key === 'garage') clock.t = garageVisit(clock.t)
+      const place = { rail: 'The People Mover', lunch: 'The patios', garage: 'The garage roof' }[key]
+      if (place) lean(PLACES.find(p => p.name === place))
       else home()
       told()
     })

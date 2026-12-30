@@ -6,7 +6,10 @@
   blender -b build/winter.blend --python-exit-code 1 -P live.py -- light a winter  (another season's own, into live/data/winter/; also shadows autumn: only the trees differ there)
   blender -b build/summer.blend --python-exit-code 1 -P live.py -- track           (the train's way, and where it is out of sight)
   blender -b --factory-startup --python-exit-code 1 -P live.py -- cars             (cars, and the two cars of the train)
+  blender -b --factory-startup --python-exit-code 1 -P live.py -- deck             (the garage's roof: what stands there, and which spaces are free)
+  blender -b build/summer.blend --python-exit-code 1 -P live.py -- decklight a     (the light up there, into the file light has made; for every part light is run for, and again after it)
 """
+import gzip
 import json
 import math
 import os
@@ -38,29 +41,35 @@ def rows(a):
     return a.transpose(1, 0, 2, 3).astype(np.float16).tobytes()
 
 
-def light(part, season='summer', samples=160, z=1.15):
-    samples = int(samples); assert season == 'summer' or OWN[season]['light'], f'{season} borrows the light of summer'
+def measure(part, season, at, nx, ny, samples):
+    """The light at nx times ny places, given row by row, on the five sides of a tiny cube there: (side, row, column, color)."""
     import parts, scene
     bpy.context.scene.world = bpy.data.worlds['sky']; scene.setup('empty-noon', 'view', '64x36', 1, f'{tempfile.gettempdir()}/light-{part}'); parts.state(part, season); sc = bpy.context.scene; s = .03; V, F, U = [], [], []
     for d, n in enumerate(DIRS):
         t = (0, 1, 0) if n[0] else (1, 0, 0); b = (n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0])
-        for j in range(NY):
-            for i in range(NX):
-                p = (X0 + i + n[0] * .02, Y0 + j + n[1] * .02, z + n[2] * .02); k = len(V)
+        for j in range(ny):
+            for i in range(nx):
+                p = tuple(q + .02 * e for q, e in zip(at[j * nx + i], n)); k = len(V)
                 for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-                    V.append(tuple(p[q] + s * (u * t[q] + v * b[q]) for q in range(3))); U.append(((d * NX + i + .5 + .5 * u) / (5 * NX), (j + .5 + .5 * v) / NY))
+                    V.append(tuple(p[q] + s * (u * t[q] + v * b[q]) for q in range(3))); U.append(((d * nx + i + .5 + .5 * u) / (5 * nx), (j + .5 + .5 * v) / ny))
                 F.append((k, k + 1, k + 2, k + 3))
     me = bpy.data.meshes.new('probes'); me.from_pydata(V, [], F); uv = me.uv_layers.new(); uv.data.foreach_set('uv', np.array(U, np.float32)[np.array(F).ravel()].ravel()); me.update()
-    n = np.zeros(len(F) * 3); me.polygons.foreach_get('normal', n); n = n.reshape(-1, 3); assert all(np.dot(n[d * NX * NY], DIRS[d]) > .9 for d in range(5)), 'the probes face the wrong way'
+    n = np.zeros(len(F) * 3); me.polygons.foreach_get('normal', n); n = n.reshape(-1, 3); assert all(np.dot(n[d * nx * ny], DIRS[d]) > .9 for d in range(5)), 'the probes face the wrong way'
     o = bpy.data.objects.new('probes', me); sc.collection.objects.link(o); o.visible_diffuse = o.visible_glossy = o.visible_transmission = o.visible_shadow = o.visible_volume_scatter = False
-    im = bpy.data.images.new('probes', 5 * NX, NY, float_buffer=True); im.colorspace_settings.name = 'Non-Color'; m = bpy.data.materials.new('probe'); m.use_nodes = True; q = m.node_tree.nodes.new('ShaderNodeTexImage'); q.image = im; m.node_tree.nodes.active = q; me.materials.append(m)
+    im = bpy.data.images.new('probes', 5 * nx, ny, float_buffer=True); im.colorspace_settings.name = 'Non-Color'; m = bpy.data.materials.new('probe'); m.use_nodes = True; q = m.node_tree.nodes.new('ShaderNodeTexImage'); q.image = im; m.node_tree.nodes.active = q; me.materials.append(m)
     bpy.context.view_layer.objects.active = o; o.select_set(True); c = sc.cycles; c.device = 'CPU'; c.samples = samples; c.use_denoising = False; c.use_adaptive_sampling = False; c.sample_clamp_indirect = 4; sc.render.bake.margin = 0
-    t0 = time.time(); bpy.ops.object.bake(type='DIFFUSE', pass_filter={'INDIRECT'} if part[0] == 's' else {'DIRECT', 'INDIRECT'}, margin=0); a = np.array(im.pixels[:], np.float32).reshape(NY, 5, NX, 4)[..., :3].transpose(1, 0, 2, 3)
+    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'INDIRECT'} if part[0] == 's' else {'DIRECT', 'INDIRECT'}, margin=0); a = np.array(im.pixels[:], np.float32).reshape(ny, 5, nx, 4)[..., :3].transpose(1, 0, 2, 3)
+    bpy.data.objects.remove(o); return a
+
+
+def light(part, season='summer', samples=160, z=1.15):
+    samples = int(samples); assert season == 'summer' or OWN[season]['light'], f'{season} borrows the light of summer'
+    t0 = time.time(); a = measure(part, season, [(X0 + i, Y0 + j, z) for j in range(NY) for i in range(NX)], NX, NY, samples)
     bad = a.sum((0, 3)) < 1e-5                            # inside walls: borrow from next door
     for _ in range(6):
         w = np.pad((~bad).astype(np.float32), 1); s_ = sum(np.pad(np.where(bad[None, ..., None], 0, a), ((0, 0), (1, 1), (1, 1), (0, 0)))[:, 1 + dy:1 + dy + NY, 1 + dx:1 + dx + NX] for dy in (-1, 0, 1) for dx in (-1, 0, 1)); k = sum(w[1 + dy:1 + dy + NY, 1 + dx:1 + dx + NX] for dy in (-1, 0, 1) for dx in (-1, 0, 1))
         a = np.where((bad & (k > 0))[None, ..., None], s_ / np.maximum(k, 1)[None, ..., None], a); bad &= k == 0
-    save(f'light-{part}.bin', rows(a), season); save('light.json', dict(x0=X0, y0=Y0, nx=NX, ny=NY)); bpy.data.objects.remove(o); print('light', part, round(time.time() - t0, 1), 's; mean by side', a.mean((1, 2, 3)).round(4), flush=True)
+    save(f'light-{part}.bin', rows(a), season); save('light.json', dict(x0=X0, y0=Y0, nx=NX, ny=NY)); print('light', part, round(time.time() - t0, 1), 's; mean by side', a.mean((1, 2, 3)).round(4), flush=True)
 
 
 # ---------------------------------------------------------------- where people can walk
@@ -182,6 +191,46 @@ def tracks():
     fronts.forget(); around.make(Mesh(), 'summer'); t = track(in_sight()); save('track.json', t); print('track', len(t['points']), 'points', t['length'], 'm; out of sight before', t['from'], 'and after', t['to'])
 
 
+# ---------------------------------------------------------------- the garage's roof
+def deck():
+    """The front half of the garage's roof, in metres along Library Street (u) and out toward it (w, so everything up there is below 0): what is in the way of a car, and which spaces are free."""
+    import fronts, garage, street
+    from kit import Mesh
+    from place import LIBRARY_ST, front
+    fronts.forget(); garage.make(Mesh(), 'summer'); F = front('garage', LIBRARY_ST)[0]; D = garage.DECK
+    flat = lambda x, y: ((x - F.o[0]) * F.t[0] + (y - F.o[1]) * F.t[1], (x - F.o[0]) * F.n[0] + (y - F.o[1]) * F.n[1]); r = lambda *v: [round(float(q), 2) for q in v]
+    parked = [(*flat(c[0], c[1]), c[3]) for c in street.decked() if c[-1] == D]; parked = [c for c in parked if -1 < c[0] < 69 and c[1] > -31.5]
+    free = [(u + 1.37, m) for m in (-3.8, -15.8, -21.) for u in (1.6 + 2.75 * i for i in range(20)) if all(math.dist((u + 1.37, m), c[:2]) > 1.2 for c in parked)]
+    save('roof.json', dict(o=r(*F.o), t=[round(q, 6) for q in F.t], n=[round(q, 6) for q in F.n], z=D, parked=[[*r(*c[:2]), c[2]] for c in parked], free=[r(*q) for q in free], lamps=[[9, -12], [27, -12], [45, -12], [18, -28.5], [48, -28.5]], door=[58.95, -8.], ramp=dict(u=[14, 34], w=[-27.8, -24.3], drop=round(garage.FLOOR / 20, 4)),
+        walls=[[0, 68, -.4, 0], [0, .4, -31.7, 0], [67.8, 68.1, -31.7, 0], [26, 68, -31.7, -31.3], [5, 46, -18.52, -18.28], [14, 34, -24.3, -24.1], [13.9, 14.1, -27.8, -24.1], [57.4, 65.8, -14.4, -8.], [56.9, 67, -15.2, -14.6], [59.2, 68, -7, 0], [55.6, 56.3, -1, 0]])); print('roof', len(parked), 'parked', len(free), 'free')
+
+
+def above():
+    """The metres of the light map that lie under the front half of the garage's roof, well inside its walls: nobody down in the street needs those, so they hold the light up on the roof. (row, column) of each."""
+    from place import LIBRARY_ST, front
+    F = front('garage', LIBRARY_ST)[0]; out = []
+    for j in range(NY):
+        for i in range(NX):
+            x, y = X0 + i - F.o[0], Y0 + j - F.o[1]; u, w = x * F.t[0] + y * F.t[1], x * F.n[0] + y * F.n[1]
+            if 1 < u < 66 and -31 < w < -2.2:
+                out.append((j, i))
+    return out
+
+
+def decklight(part, season='summer', samples=160):
+    """The light on the roof, a metre above the deck, written into the light map where the building is."""
+    import garage
+    folder = OUT if season == 'summer' else f'{OUT}/{season}'; C = above(); t0 = time.time(); a = measure(part, season, [(X0 + i, Y0 + j, garage.DECK + 1.) for j, i in C], len(C), 1, int(samples))[:, 0]
+    bad = a.sum((0, 2)) < 1e-5; good = np.array(C)[~bad]                  # inside a parked car or the stair house: what the nearest open spot has
+    for k in np.flatnonzero(bad):
+        a[:, k] = a[:, np.flatnonzero(~bad)[np.hypot(*(good - C[k]).T).argmin()]]
+    with gzip.open(f'{folder}/light-{part}.bin.gz') as f:
+        g = np.frombuffer(f.read(), np.float16).reshape(NY, 5, NX, 3).copy()
+    for k, (j, i) in enumerate(C):
+        g[j, :, i] = a[:, k]
+    save(f'light-{part}.bin', g.tobytes(), season); print('roof light', part, season, len(C), 'spots', int(bad.sum()), 'covered', round(time.time() - t0, 1), 's; mean by side', a.mean((1, 2)).round(4), flush=True)
+
+
 # ---------------------------------------------------------------- shadows
 def shadows(season='summer'):
     """Everything that blocks the sun, small: walls and things as plain triangles, trees as a few shapes and where each stands."""
@@ -217,4 +266,4 @@ def trees(season):
 
 
 if __name__ == '__main__':
-    a = sys.argv[sys.argv.index('--') + 1:]; dict(light=light, ground=ground, cars=cars, shadows=shadows, track=tracks)[a[0]](*a[1:])
+    a = sys.argv[sys.argv.index('--') + 1:]; dict(light=light, ground=ground, cars=cars, shadows=shadows, track=tracks, deck=deck, decklight=decklight)[a[0]](*a[1:])

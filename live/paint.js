@@ -48,6 +48,31 @@ void main(){
   float firm = 1.-smoothstep(25.,110.,1.75*metre/uDab);
   gl_FragColor = vec4(sum/m,min(1.,m*1.45)*firm);
 }`, u, { transparent: true, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor });
+    // What moves is laid over the finished street: first one smooth coat, colored only from itself, then strokes (see over).
+    u.uWho = { value: null }; u.uStill = { value: null };
+    // Its shadow and the light of its lamps are a glaze: they darken or warm the finished strokes, and never move them.
+    this.pGlaze = pass(TONE + /* glsl */`
+uniform sampler2D uScene, uStill, uWho;
+void main(){
+  if(textureLod(uWho,vUv,0.).b>.5) discard;
+  vec3 k = (tone(textureLod(uScene,vUv,0.).rgb)+.004)/(tone(textureLod(uStill,vUv,0.).rgb)+.004);
+  if(all(lessThan(abs(k-1.),vec3(.003)))) discard;
+  gl_FragColor = vec4(k*.5,1.);          // blended as 2 x this x what is there
+}`, u, { transparent: true, blending: T.CustomBlending, blendSrc: T.DstColorFactor, blendDst: T.SrcColorFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor });
+    this.pCoat = pass(TONE + /* glsl */`
+uniform sampler2D uScene, uWho;
+void main(){
+  ivec2 at = ivec2(gl_FragCoord.xy), top = textureSize(uWho,0)-1;
+  vec3 sum = vec3(0.); float m = 0.;
+  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+    ivec2 q = clamp(at+ivec2(x,y),ivec2(0),top);
+    if(texelFetch(uWho,q,0).b<.5) continue;
+    float w = (x==0?2.:1.)*(y==0?2.:1.)/16.;
+    sum += tone(texelFetch(uScene,q,0).rgb)*w; m += w;
+  }
+  if(m<.01) discard;
+  gl_FragColor = vec4(sum/m,min(1.,m*1.45));
+}`, u, { transparent: true, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor });
     // Ease the paint a little in daylight, concentrated behind the glass.
     // Preserve the broad strokes outside and let the night scene keep its paint.
     this.pFinal = pass(TONE + /* glsl */`
@@ -118,11 +143,21 @@ vec2 q=gl_FragCoord.xy;float wv=sin(q.x*1.57)*sin(q.y*1.57);c*=1.+wv*.012;vec2 k
 uniform sampler2D uScene,uTen;uniform vec4 uView,uGrid;uniform float uCell,uLevel,uK,uFade,uPaint;uniform vec2 uPx;out vec2 vB;out vec3 vC;out float vA;
 uniform float uNight, uVeil;
 uniform bool uLayered;
+#ifdef OVER
+uniform sampler2D uWho;uniform float uOnly,uMost;uniform vec2 uAnchor;
+#endif
 out vec2 vPaint;
 float h(vec2 p,float s){p=fract((p+s*17.13)*vec2(.12334,.45621));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 void main(){int cx=int(uGrid.z)/4,cy=int(uGrid.w)/4,per=cx*cy,ph=gl_InstanceID/per,r=gl_InstanceID-ph*per;ph=(ph*7+3)&15;vec2 id=uGrid.xy+vec2(float((r%cx)*4+(ph&3)),float((r/cx)*4+(ph>>2)));
- vec2 c=(id+.5+(vec2(h(id,1.+uK),h(id,2.+uK))-.5)*.95)*uCell;vec2 uv=(c-uView.xy)/uView.zw;vec2 cu=clamp(uv,.001,.999);vA=0.;vB=vec2(0.);vC=vec3(0.);gl_Position=vec4(9.,9.,9.,1.);
+ vec2 c=(id+.5+(vec2(h(id,1.+uK),h(id,2.+uK))-.5)*.95)*uCell;
+#ifdef OVER
+ c+=uAnchor;
+#endif
+ vec2 uv=(c-uView.xy)/uView.zw;vec2 cu=clamp(uv,.001,.999);vA=0.;vB=vec2(0.);vC=vec3(0.);gl_Position=vec4(9.,9.,9.,1.);
  vPaint=vec2(0.);
+#ifdef OVER
+ vec4 me=textureLod(uWho,uv,0.);if(abs(me.b-uOnly)>.5||uCell/uView.w*uPx.y>uMost*me.g)return;
+#endif
  vec4 t = textureLod(uTen,cu,0.);
  // Until night an eye judges contrast against how dark a place is: windows in a
  // shaded wall count as much as sunlit ones. Bare road and plaster stay
@@ -190,11 +225,20 @@ in vec2 vB, vPaint;
 in vec3 vC;
 in float vA;
 out vec4 o;
+#ifdef OVER
+uniform sampler2D uWho;uniform float uOnly;uniform vec2 uPx;
+#endif
 void main(){
  vec4 b=texture(uBrush,vB);
  float grain=.91+.18*b.r+vPaint.x*.04*(b.r-.625);
  float ridge=vPaint.y*(1.-.8*b.g);
  o=vec4(vC*grain+ridge*.065,b.g*vA);
+#ifdef OVER
+ // a stroke may end a little ragged, but it stays with what it belongs to
+ float r=max(1.,uPx.y/900.),m=0.;ivec2 at=ivec2(gl_FragCoord.xy),top=textureSize(uWho,0)-1;
+ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)m+=step(abs(texelFetch(uWho,clamp(at+ivec2(vec2(x,y)*r),ivec2(0),top),0).b-uOnly),.5);
+ o.a*=smoothstep(.2,.62,m/9.+.2*(b.r-.5));
+#endif
 }` })); m.frustumCulled = false; m.material.uniforms = un; this.layers.push({ m, un, g: q }); }
   }
   // The tensor blur has finished with its scratch target. Reuse it for
@@ -240,6 +284,17 @@ void main(){
     mesh.instanceMatrix.needsUpdate = true;
     gl.render(mesh, camera);
   }
+  /** How the light in a picture turns: which way strokes should lie, and how firmly */
+  feel(from) { const { gl, u } = this, go = (m, t) => { gl.setRenderTarget(t); gl.render(m, cam); }; u.uScene.value = from; u.uTexel.value.set(1 / this.sw, 1 / this.sh); go(this.pTen, this.ten[0]); u.uSrc.value = this.ten[0].texture; u.uDir.value.set(2 / this.sw, 0); go(this.pBlur, this.ten[1]); u.uSrc.value = this.ten[1].texture; u.uDir.value.set(0, 2 / this.sh); go(this.pBlur, this.ten[0]); }
+  /** Where the street is painted from when somebody is on it: the same scene without them. Asked for when it is needed */
+  bare() { if (!this.still) { this.still = this.scene.clone(); this.still.depthBuffer = false; this.still.setSize(this.sw, this.sh); } return this.still; }
+  /** Strokes for one thing that moves. They keep their places on it and travel along, so nothing crawls. mover: { id, x, y: its place on the canvas, from: [x, y], to: [x, y] the corners around it, most: the widest stroke, in metres } */
+  over(L, mover) {
+    const cell = L.un.uCell.value, { view } = this, on = L.over ??= (() => { const a = L.m.material, un = { ...L.un, uGrid: { value: new T.Vector4() }, uAnchor: { value: new T.Vector2() }, uOnly: { value: 0 }, uMost: { value: 0 }, uWho: this.u.uWho }, m = new T.Mesh(L.g.clone(), new T.ShaderMaterial({ glslVersion: T.GLSL3, defines: { OVER: 1 }, uniforms: un, vertexShader: a.vertexShader, fragmentShader: a.fragmentShader, depthTest: false, depthWrite: false, transparent: true, blending: a.blending, blendSrc: a.blendSrc, blendDst: a.blendDst, blendSrcAlpha: a.blendSrcAlpha, blendDstAlpha: a.blendDstAlpha })); m.frustumCulled = false; return { m, un, g: m.geometry }; })();
+    const lo = [Math.max(mover.from[0], view.x), Math.max(mover.from[1], view.y)], hi = [Math.min(mover.to[0], view.x + view.w), Math.min(mover.to[1], view.y + view.h)]; if (lo[0] >= hi[0] || lo[1] >= hi[1]) return;
+    const x0 = Math.floor((lo[0] - mover.x) / cell / 4 - .3) * 4, y0 = Math.floor((lo[1] - mover.y) / cell / 4 - .3) * 4, nx = Math.ceil((hi[0] - mover.x) / cell / 4 + .3) * 4 - x0, ny = Math.ceil((hi[1] - mover.y) / cell / 4 + .3) * 4 - y0;
+    on.un.uGrid.value.set(x0, y0, nx, ny); on.un.uAnchor.value.set(mover.x, mover.y); on.un.uOnly.value = mover.id; on.un.uMost.value = mover.most; on.g.instanceCount = nx * ny; this.count += nx * ny; this.gl.setRenderTarget(this.out); this.gl.render(on.m, cam);
+  }
   reset() { this.lastTime = null; }
   prepareHistory(view, seconds) {
     const { u } = this, prev = u.uView.value;
@@ -261,13 +316,14 @@ void main(){
     this.lastTime = active ? seconds : null;
   }
   /** w, h: how many pixels to paint; k: how finely to look at the scene first */
-  size(w, h, k = .75) { this.w = w; this.h = h; const sw = Math.round(w * k), sh = Math.round(h * k); this.scene.setSize(sw, sh); for (const t of this.ten) t.setSize(sw >> 1, sh >> 1); this.out.setSize(w, h); this.previous?.setSize(w, h); this.reset(); this.u.uPx.value.set(w, h); this.sw = sw; this.sh = sh; }
-  draw(view, to = null, seconds = 0, camera, bodies) { const { gl, u } = this, go = (m, t) => { gl.setRenderTarget(t); gl.render(m, cam); }; gl.autoClear = false; this.prepareHistory(view, seconds); u.uView.value.set(view.x, view.y, view.w, view.h);
-    u.uTexel.value.set(1 / this.sw, 1 / this.sh); go(this.pTen, this.ten[0]); u.uSrc.value = this.ten[0].texture; u.uDir.value.set(2 / this.sw, 0); go(this.pBlur, this.ten[1]); u.uSrc.value = this.ten[1].texture; u.uDir.value.set(0, 2 / this.sh); go(this.pBlur, this.ten[0]);
+  size(w, h, k = .75) { this.w = w; this.h = h; const sw = Math.round(w * k), sh = Math.round(h * k); this.scene.setSize(sw, sh); for (const t of this.ten) t.setSize(sw >> 1, sh >> 1); this.out.setSize(w, h); this.previous?.setSize(w, h); this.still?.setSize(sw, sh); this.reset(); this.u.uPx.value.set(w, h); this.sw = sw; this.sh = sh; }
+  /** movers: what moves in this picture, if `still` holds the scene without it */
+  draw(view, to = null, seconds = 0, camera, bodies, movers = null) { this.view = view; const { gl, u } = this, go = (m, t) => { gl.setRenderTarget(t); gl.render(m, cam); }; gl.autoClear = false; this.prepareHistory(view, seconds); u.uView.value.set(view.x, view.y, view.w, view.h);
+    this.feel((movers ? this.still : this.scene).texture);
     u.uLayered.value = this.finish === 'layered';
     u.uCombined.value = this.finish === 'combined' && u.uNight.value < 1;
     if (u.uCombined.value) this.maskWalkers(camera, bodies);
-    go(this.pUnder, this.out); const S0 = 1 / 30, z = Math.log2(1 / view.h); let k = Math.floor(z + .5); this.count = 0;
+    go(this.pUnder, this.out); const S0 = 1 / 30, z = Math.log2(1 / view.h); let k = Math.floor(z + .5); this.count = 0; const first = k;
     // Keep transitions softer when the finest brush marks span only a
     // few pixels. The nominal grid keeps this independent of camera zoom.
     const finePx = this.h * S0 * 2 ** -this.finest;
@@ -294,6 +350,7 @@ void main(){
       go(L.m, this.out);
       k++;
     }
+    if (movers) { this.feel(this.scene.texture); u.uStill.value = this.still.texture; go(this.pGlaze, this.out); go(this.pCoat, this.out); for (const L of this.layers.slice(0, k - first)) for (const m of movers) this.over(L, m); }
     if (this.folk && u.uFolk.value) { u.uDab.value = this.h * S0 * 2 ** -this.finest; go(this.pFolk, this.out); }
     go(this.pFinal, to); gl.autoClear = true; }
 }
