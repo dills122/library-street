@@ -138,9 +138,9 @@ void main(){
   c+=em*.34*(.35+c);
 vec2 q=gl_FragCoord.xy;float wv=sin(q.x*1.57)*sin(q.y*1.57);c*=1.+wv*.012;vec2 k=vUv-.5;c*=1.-dot(k,k)*mix(.16,.34,uNight);c=mix(c,c*c*(3.-2.*c),.18);c=mix(c,vec3(dot(c,vec3(.3,.55,.15)))*vec3(.92,1.,1.1),.06*uNight);c+=(h(q)-.5)/255.;gl_FragColor=vec4(c,1.);}`, u);
     const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.layers = [];
-    for (let i = 0; i < 5; i++) { const q = g.clone(), un = { ...u, uFade: { value: 1 }, uPaint: { value: 0 }, uCell: { value: 1 }, uGrid: { value: new T.Vector4() }, uLevel: { value: 0 }, uK: { value: 0 } }; const m = new T.Mesh(q, new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: un, depthTest: false, depthWrite: false, transparent: true, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor,
+    for (let i = 0; i < 6; i++) { const q = g.clone(), un = { ...u, uFade: { value: 1 }, uKeep: { value: 1 }, uPaint: { value: 0 }, uCell: { value: 1 }, uGrid: { value: new T.Vector4() }, uLevel: { value: 0 }, uK: { value: 0 } }; const m = new T.Mesh(q, new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: un, depthTest: false, depthWrite: false, transparent: true, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor,
       blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor, vertexShader: /* glsl */`precision highp float;precision highp int;${TONE}
-uniform sampler2D uScene,uTen,uZ;uniform vec4 uView,uGrid;uniform float uCell,uLevel,uK,uFade,uPaint;uniform vec2 uPx;out vec2 vB;out vec3 vC;out float vA;
+uniform sampler2D uScene,uTen,uZ;uniform vec4 uView,uGrid;uniform float uCell,uLevel,uK,uFade,uKeep,uPaint;uniform vec2 uPx;out vec2 vB;out vec3 vC;out float vA;
 uniform float uNight, uVeil;
 uniform bool uLayered;
 #ifdef OVER
@@ -181,10 +181,11 @@ void main(){int cx=int(uGrid.z)/4,cy=int(uGrid.w)/4,per=cx*cy,ph=gl_InstanceID/p
    : uLevel<2.6 ? mix(.06,.13,uLevel-1.6) : mix(.13,.24,uLevel-2.6);
  need *= (.7+.6*rnd)*mix(1.,.55,smoothstep(1.4,2.6,uLevel));
  vec2 band = mix(vec2(.43,1.57),vec2(.84,1.16),uPaint)*need;
- // Zooming in, every layer of strokes gives way to a finer one. A wall can take that in one go; a whole sky doing it at once flickers, so there it takes its time.
- vec2 turn = mix(vec2(.42,.68),vec2(.05,.98),air);
- float pressure = mix(1.,smoothstep(band.x,band.y,t.a),smoothstep(turn.x,turn.y,uLevel));
- if (pressure <= 0.) return;
+ // Zooming in, every layer of strokes gives way to a finer one. A wall can take that in one go, but a whole sky doing it at once flickers.
+ // There the finer strokes come one after another over a whole doubling, each at its own moment (late), and overlapping ones thinner (the power), so that the sky is covered at an even pace.
+ float late=.45*h(id,7.+uK),done=clamp((1.-uLevel-late)/.52,0.,1.),slow=1.-pow(1.-done,.625);
+ float fine = smoothstep(band.x,band.y,t.a), pressure = mix(mix(1.,fine,smoothstep(.42,.68,uLevel)),mix(fine,1.,slow),air), full = mix(uFade,uKeep,air);
+ if (pressure*full <= 0.) return;
  float wpx = uCell/uView.w*uPx.y;
  float lod = max(.55,log2(wpx*float(textureSize(uScene,0).y)/uPx.y*.42));
  vec4 s0 = textureLod(uScene,cu,lod);
@@ -227,9 +228,11 @@ void main(){int cx=int(uGrid.z)/4,cy=int(uGrid.w)/4,per=cx*cy,ph=gl_InstanceID/p
  float load=uLayered ? (1.-uNight)*(1.-smoothstep(.5,2.35,uLevel)) : 0.;
  vPaint=vec2(load,load*dot(n,vec2(-.55,.8))*position.y*2.);
  vec3 j=vec3(h(id,7.),h(id,8.),h(id,9.))-.5;
+ // Two half covering layers of strokes blur each other to a plain wash, so while a stroke is thin its color stands out more.
+ j*=mix(1.,min(2.2,sqrt((2.-pressure)/max(pressure,.05))),air*slow/max(pressure,.001));
  vC=c0*(1.+j.x*(.13+.034*load))+j*vec3(.028,.018,.034);
  vC+=j.y*load*vec3(.023,.004,-.025);
- vA=.93*pressure*uFade;
+ vA=.93*pressure*full;
  float br=floor(h(id,10.+uK)*8.);vB=(vec2(position.x+.5,position.y+.5)*.96+.02+vec2(mod(br,4.),floor(br/4.)))*vec2(.25,.5);
  vec2 q=(p-uView.xy)/uView.zw*2.-1.;gl_Position=vec4(q,0.,1.);}`, fragmentShader: /* glsl */`precision highp float;
 uniform sampler2D uBrush;
@@ -335,14 +338,17 @@ void main(){
     u.uLayered.value = this.finish === 'layered';
     u.uCombined.value = this.finish === 'combined' && u.uNight.value < 1;
     if (u.uCombined.value) this.maskWalkers(camera, bodies);
-    go(this.pUnder, this.out); const S0 = 1 / 30, z = Math.log2(1 / view.h); let k = Math.floor(z + .5); this.count = 0; const first = k;
+    go(this.pUnder, this.out); const S0 = 1 / 30, z = Math.log2(1 / view.h); let k = Math.floor(z + .5); this.count = 0;
+
+    // One more layer of broad strokes stays under the sky, and only there, until well after the next one has covered it (uKeep).
+    const last = k + 5, extra = k - 1 - z > -1.45 ? 1 : 0; k -= extra; const first = k;
     // Keep transitions softer when the finest brush marks span only a
     // few pixels. The nominal grid keeps this independent of camera zoom.
     const finePx = this.h * S0 * 2 ** -this.finest;
     const paint = u.uLayered.value ? 0 : (1 - u.uNight.value) * (.12 + .88 * ramp(2.75, 5.75, finePx));
     for (const L of this.layers) {
       const lv = k - z;
-      if (lv > this.finest + .3) break;
+      if (lv > this.finest + .3 || k >= last) break;
       const cell = S0 * 2 ** -k;
       const x0 = Math.floor(view.x / cell / 4 - .6) * 4, y0 = Math.floor(view.y / cell / 4 - .6) * 4;
       const nx = Math.ceil((view.x + view.w) / cell / 4 + .6) * 4 - x0;
@@ -353,6 +359,7 @@ void main(){
       // gentler response to light on the two finest grids.
       L.un.uPaint.value = u.uCombined.value ? paint * (1 - .72 * ramp(.75, 2.65, lv)) : paint;
       L.un.uFade.value = fade + .85 * paint * fade * (1 - fade);
+      L.un.uKeep.value = ramp(-1.45, -1.02, lv) * ramp(this.finest + .3, this.finest - .2, lv);
       L.un.uCell.value = cell;
       L.un.uGrid.value.set(x0, y0, nx, ny);
       L.un.uLevel.value = Math.max(0, lv);
@@ -362,7 +369,7 @@ void main(){
       go(L.m, this.out);
       k++;
     }
-    if (movers) { this.feel(this.scene.texture); u.uStill.value = this.still.texture; go(this.pGlaze, this.out); go(this.pCoat, this.out); for (const L of this.layers.slice(0, k - first)) for (const m of movers) this.over(L, m); }
+    if (movers) { this.feel(this.scene.texture); u.uStill.value = this.still.texture; go(this.pGlaze, this.out); go(this.pCoat, this.out); for (const L of this.layers.slice(extra, k - first)) for (const m of movers) this.over(L, m); }
     if (this.folk && u.uFolk.value) { u.uDab.value = this.h * S0 * 2 ** -this.finest; go(this.pFolk, this.out); }
     go(this.pFinal, to); gl.autoClear = true; }
 }

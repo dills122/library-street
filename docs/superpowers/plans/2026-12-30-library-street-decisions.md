@@ -125,4 +125,18 @@ Known and left as it is:
   - Broad strokes read which way to lie at a single dot. Those directions go round in a circle, so where the sky drifts from just above level to just below it, blending gave "upright", and strokes along the pale skyline swung round with every small shift. They now average the direction over the ground they cover. Jumps while dragging: 6.5% to 2.6%.
   - Zooming in, the whole sky was repainted with the next smaller strokes within three or four pictures, once per doubling. In the sky the smaller strokes now come in over the whole way. Jumps while zooming: 15.5% to 4.1%.
 - It holds in every season. The averaged direction also applies to broad strokes on walls and roofs, where it is hardly visible; the slower hand-over is for the sky alone. The other three styles are untouched, and a frame costs the same.
-- An even slower hand-over would calm it further (2.5%), but the sky lost some of its brushwork. The middle setting was kept.
+
+### The strokes came back (30 December 2026)
+
+- The owner found that first version bland, and was right: while the smaller strokes faded in slowly, only half see-through paint was left. The check had looked at two thirds of a doubling and only at flicker, so it saw neither that nor all of the jumping.
+- Measured over one whole doubling of zoom, in falling snow. "Strength" is how much light and dark there is within small patches of sky:
+
+| | sky that jumps per step | worst step | strength, mean | strength, weakest |
+|---|---|---|---|---|
+| before (`f103d43`) | 10.3% | 43% | 7.9 | 3.7 |
+| first calmer sky (`8ccfdeb`) | 5.6% | 26% | 7.2 | 4.2 |
+| now | 6.5% | 14% | 8.7 | 8.0 |
+
+- What changed: broad strokes stay solid under the sky until well after the next ones have covered them; the smaller strokes come one after another instead of all together; and a stroke that is still thin has a stronger color.
+- Calmer still was possible (2.0% per step), with softer strokes. The owner asked for a little less flicker, not less paint, so the bolder one was kept.
+- `check.mjs slide` now follows a whole doubling and fails for washed-out strokes too. Both older versions fail it.
