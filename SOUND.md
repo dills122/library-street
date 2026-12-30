@@ -2,6 +2,12 @@
 
 Start with the speaker. The adjacent arrow opens the mix. Leave music at 30% and the street at 33% for the intended balance, or pull Music down to hear the block alone. **Balance the street** trims cars, voices and weather. The initial 100% on those three controls means their original balance. Every visit starts silent. Muting or hiding the page fades and suspends the audio context.
 
+## Shared controls
+
+The header, clock, sound panel and zoom controls come from the Living Painting Kit. `live/kit/overlay.json` pins the shared script and stylesheet. The terrace loads the controls directly. The original view inlines them from the same directory during its build. Its calendar, playback speed and scene notes are local extensions.
+
+From the kit checkout, run `node tool/copy-overlay.mjs check /path/to/painting/live/kit` to verify both files. Use `copy` to update them. Keep the sound and overlay pins independent.
+
 ## From the tower
 
 Open first/Library-Street.html, or first/index.html with its scripts and assets. Try **Listen at…** in the mixer.

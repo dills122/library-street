@@ -81,8 +81,8 @@ function ui(){
   document.body.classList.toggle('study',!!tour)
   $('place').textContent=tour?'Through the Seasons':'Detroit, MI'
   $('cue').textContent=tour?'Stay here':'Daybook'
+  $('moment').setAttribute('aria-label',$('cue').textContent)
   $('moment').title=tour?'Visit this date at normal speed':'Daybook (D)'
-  $('now').textContent=follow&&!paused?'Live':'Now'
   $('now').setAttribute('aria-pressed',String(follow&&!paused))
   $('toggle').setAttribute('aria-label',paused?'Play':'Pause')
   $('watch').setAttribute('aria-pressed',String(!!tour))
@@ -116,8 +116,7 @@ function hide(on,lock=true){
   pinned=on&&lock
   clearTimeout(idleTimer)
   if(on){
-    $('mixer').hidden=true
-    $('soundMenu').setAttribute('aria-expanded','false')
+    overlay.panel(false)
     document.body.classList.add('quiet')
   }else showControls()
 }
@@ -159,7 +158,7 @@ function crop(){
   stage.style.setProperty('--across',across*100+'%')
   stage.style.setProperty('--down',down*100+'%')
   stage.style.setProperty('--lens',lensScale)
-  $('resetLens').textContent=Math.round(lensScale*100)+'%'
+  $('magnification').textContent=Math.round(lensScale*100)+'%'
   $('farLens').disabled=lensScale===1
   $('nearLens').disabled=lensScale>=1.65
 }

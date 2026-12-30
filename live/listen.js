@@ -69,8 +69,6 @@ async function bank(ctx) {
 
 export function listen(clock) {
   const button = $('speaker'),
-    menu = $('soundMenu'),
-    panel = $('mixer'),
     track = $('trackName'),
     next = $('nextTrack')
   let ctx,
@@ -101,10 +99,6 @@ export function listen(clock) {
       if (v !== null && /^\d{1,3}$/.test(v) && +v <= 100) el.value = v
     } catch {}
     el.oninput = () => balance(true)
-  }
-  function show(open) {
-    panel.hidden = !open
-    menu.setAttribute('aria-expanded', String(open))
   }
   function describe() {
     button.setAttribute('aria-pressed', String(wanted))
@@ -156,28 +150,18 @@ export function listen(clock) {
       ctx?.suspend().catch(() => {})
       describe()
       track.textContent = 'Tap the speaker to retry'
-      show(true)
+      overlay.panel(true)
       console.warn(err)
     }
   }
-  menu.onclick = () => show(panel.hidden)
   button.onclick = () => {
     wanted = !wanted
     sync()
   }
   next.onclick = () => audio?.next()
-  for (const type of ['pointerdown', 'focusin'])
-    addEventListener(type, (e) => {
-      if (!e.target.closest('#listen')) show(false)
-    })
   addEventListener(
     'keydown',
     (e) => {
-      if (e.key === 'Escape' && !panel.hidden) {
-        e.stopImmediatePropagation()
-        show(false)
-        menu.focus()
-      }
       if (
         !e.repeat &&
         !e.ctrlKey &&

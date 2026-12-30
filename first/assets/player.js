@@ -10,40 +10,138 @@ async function decodeLayers(ctx, data, decode, windowTunes) {
   audio.load = async (key) => (await decode(ctx, { [key]: data[key] }))[key]
   return audio
 }
-// Count people separately from loudness. A close walker can sound nearer
-// than a distant one, but can never stand in for an entire conversation.
-// Opt in with activity:{walkers,diners}. Both counts can be fractional
-// while someone enters the view or takes a seat.
-function activityMix({ activity, cars = [], moving = true }) {
-  if (!activity) return null
-  const clamp = (x) => Math.max(0, Math.min(1, x))
+// u and v are fractions of the uncropped painting. Leave them out when
+// the painting already supplies just the people and trips in earshot.
+function soundFrame(s, { profile = 'city', follow = true } = {}) {
+  const fraction = (x) => Math.max(0, Math.min(1, x))
   const rise = (x) => {
-    const a = clamp(x)
+    const a = fraction(x)
     return a * a * (3 - 2 * a)
   }
-  const walkers = Math.max(0, activity.walkers || 0)
-  const diners = Math.max(0, activity.diners || 0)
-  let movingCars = 0,
-    load = 0
-  if (moving)
-    for (const car of cars) {
-      if (car.stopped) continue
-      const weight = clamp(car.presence ?? 1)
-      if (weight > 0) movingCars++
-      load += weight
+  const count = (x) => (Number.isFinite(x) ? Math.max(0, x) : 0)
+  const whole = { x: 0, y: 0, w: 1, h: 1 }
+
+  profile = s.profile ?? profile
+  follow = s.follow ?? follow
+  const view = follow && s.view ? s.view : whole
+  const { x = 0, y = 0, w = 1, h = 1 } = view
+  const cx = x + w / 2,
+    cy = y + h / 2
+  const zoom = follow ? s.zoom ?? fraction(-Math.log10(Math.max(0.1, Math.min(w, h)))) : 0
+  const turn = follow ? s.turn ?? Math.max(-1, Math.min(1, 2 * cx - 1)) : 0
+  function project(p) {
+    const u = p.u ?? cx,
+      v = p.v ?? cy
+    const edge = 0.5 - Math.max(Math.abs(u - cx) / w, Math.abs(v - cy) / h)
+    const visible = p.visible === false || !(edge > 0) ? 0 : fraction(8 * edge) * fraction(p.opacity ?? 1)
+    const d = Math.hypot((u - cx) * 1.78, v - cy)
+    const gain = visible * (0.38 + 0.62 / (1 + (d / (0.62 * h + 0.17)) ** 2))
+    return { visible, gain, pan: p.u == null ? p.x ?? 0 : u * 2 - 1 }
+  }
+
+  // Explicit counts belong to adapters with their own camera or crowd model.
+  // Otherwise derive both the headcount and the sound energy from this frame.
+  let walkers = 0,
+    diners = 0,
+    energy = 0,
+    bearing = 0,
+    tableBearing = 0,
+    nearest
+  const events = [...(s.events ?? [])]
+  const hasPeople = Array.isArray(s.people)
+  const hasDiners = Array.isArray(s.diners)
+  const seen = new Set()
+  const walking = new Set()
+  function person(p, seated) {
+    if (p.occupied === false || p.outside === false || (p.id != null && seen.has(p.id))) return
+    const { visible, gain, pan } = project(p)
+    if (!visible) return
+    if (p.id != null) seen.add(p.id)
+    if (seated) {
+      diners += visible
+      tableBearing += pan * visible
+      return
     }
-  return {
+    const pace = p.stopped || p.moving === false ? 0 : fraction((p.speed ?? 1.1) / 1.1)
+    const weight = p.talking ? 1 : 0.22 + 0.78 * pace
+    walkers += visible * weight
+    const loudness = gain * weight * (p.talking ? 1.25 : 1)
+    energy += loudness
+    bearing += loudness * pan
+    if (p.id != null && pace > 0.58) {
+      walking.add(p.id)
+      if (gain > (zoom > 0.3 ? 0.53 : 0.78) && (!nearest || gain > nearest.gain)) nearest = { id: p.id, pan, gain }
+    }
+  }
+  if (hasDiners) for (const p of s.diners) person(p, true)
+  if (hasPeople) for (const p of s.people) person(p, p.seated)
+  if (nearest && s.moving !== false && !(s.speed > 1) && !events.some((e) => e.key === 'heel' || e.key === 'crunch')) {
+    events.push({
+      id: 'steps/' + nearest.id + '/' + Math.floor((s.seconds ?? 0) / 24),
+      walker: nearest.id,
+      key: s.snow > 0.28 || s.winter > 0.5 ? 'crunch' : 'heel',
+      x: nearest.pan,
+      volume: nearest.gain * (0.14 + 0.155 * zoom),
+      group: 'walk',
+      gap: 9,
+    })
+  }
+  const crowdPan = s.crowdPan ?? (energy ? bearing / energy : 0)
+  const tablePan = s.tablePan ?? (diners ? tableBearing / diners : 0.29)
+  walkers = count(s.activity?.walkers ?? (hasPeople ? walkers : s.feet))
+  const seated = hasDiners || (hasPeople && s.tables == null)
+  diners = count(s.activity?.diners ?? (seated ? diners : 2 * count(s.tables)))
+  const feet = count(hasPeople ? energy : s.feet ?? walkers)
+  const tables = count(hasDiners ? diners / 2 : s.tables ?? diners / 2)
+
+  // Keep the actual trip ID for independent release. A painting may give
+  // the precise time to closest approach, or a signed horizontal velocity.
+  const cars = [],
+    trips = new Set()
+  let load = 0
+  for (const c of s.moving === false ? [] : s.cars ?? []) {
+    if (c.id == null || trips.has(c.id) || c.parked || c.stopped || c.moving === false || c.speed <= 0) continue
+    const { gain, pan } = project(c)
+    const pace = fraction((c.speed ?? 6) / 6)
+    const presence = fraction(c.presence ?? 1) * gain * pace
+    if (!(presence > 0)) continue
+    const eta = c.eta ?? (c.du ? (cx - c.u) / c.du : NaN)
+    if (!Number.isFinite(eta)) continue
+    const to = c.to ?? Math.max(-1, Math.min(1, pan + 9.6 * (c.du ?? 0)))
+    trips.add(c.id)
+    load += presence
+    cars.push({ ...c, eta, x: pan, to, presence, gain: (c.gain ?? 1) * gain * pace })
+  }
+  const activity = {
     walkers,
     diners,
-    movingCars,
-    // With three passersby the individual footsteps carry the scene.
+    movingCars: cars.length,
     murmur: rise((walkers - 3) / 6),
     crowd: rise((walkers - 5) / 9),
     dining: rise((diners - 1) / 4),
-    // The number of passes follows the trip schedule. A lone car should
-    // still be distinct. Four or more keep the authored rush-hour level.
     traffic: load > 0 ? 0.66 + 0.34 * rise((load - 1) / 3) : 0,
   }
+  return {
+    ...s,
+    activity,
+    feet: profile === 'town' ? 8 * (1 - Math.exp(-feet / 26)) : feet,
+    tables,
+    // Keep seat counts intact for the clock and score. A handful of
+    // diners should not drown out the quieter street in the town mix.
+    tableLevel: activity.dining * (profile === 'town' ? 0.2 : 1),
+    crowdPan,
+    tablePan,
+    cars,
+    events,
+    walking,
+    zoom,
+    turn,
+  }
+}
+
+// Procedural fallback layers can share the same response without Web Audio.
+function activityMix(s, options) {
+  return soundFrame(s, options).activity
 }
 
 function createSound(
@@ -51,14 +149,16 @@ function createSound(
   bank,
   announce = () => {},
   {
+    profile = 'city',
+    follow = true,
     distant = false,
     titles: windowTunes = {},
     playlists: musicSets = {},
     outputs = null,
     phaseSeed,
-    passRate = 1,
-    passGain = 1,
-    passGap,
+    passRate: recordedRate,
+    passGain: recordedGain,
+    passGap: recordedGap,
     carKeys = Object.keys(bank)
       .filter((k) => /^car[0-9]+$/.test(k))
       .sort(),
@@ -84,7 +184,8 @@ function createSound(
   const glides = new WeakMap()
   function glide(p, value, t, tau = 0.6) {
     if (!Number.isFinite(value)) return
-    if (Math.abs(glides.get(p) - value) < 0.0004) return
+    const last = glides.get(p)
+    if (last === value || (value !== 0 && Math.abs(last - value) < 0.0004)) return
     p.setTargetAtTime(value, t, tau)
     glides.set(p, value)
   }
@@ -276,22 +377,19 @@ function createSound(
     glide(score.gain, (night ? 0.86 : 1) * (1 - 0.12 * s.storm - 0.06 * rain), t, 2.5)
   }
   let lastSong = ''
-  function position(a, t) {
+  function position(a, t, power = 1) {
     const { zoom: z, turn } = scene
     const u = unit((t - a.at) / a.duration)
     const x = a.x + (a.end - a.x) * u * u * (3 - 2 * u)
     const emphasis = Math.max(0.53, 1 + z * (0.42 - 1.02 * Math.abs(x - turn * 0.56)))
     glide(a.p.pan, limit(x * (1 + 0.1 * z) - turn * z * 0.32), t, 0.105)
-    glide(a.g.gain, a.volume * emphasis, t, 0.22)
+    glide(a.g.gain, a.volume * emphasis * power, t, 0.22)
   }
-  function sound(id, key, t, x, end, volume, rate = 1, offset = 0, delay = 0) {
+  function sound(id, key, t, x, end, volume, rate = 1, offset = 0, delay = 0, source = {}) {
     const buffer = bank[key]
     if (!buffer || offset >= buffer.duration - 0.25) return
     const src = ctx.createBufferSource(),
-      p = pan(
-        key.startsWith('car') ? road : ['start', 'stop', 'door'].includes(key) ? motors : town ?? wall,
-        x
-      ),
+      p = pan(key.startsWith('car') ? road : ['start', 'stop', 'door'].includes(key) ? motors : town ?? wall, x),
       g = level(p)
     const at = t + delay,
       env = level(g)
@@ -299,9 +397,21 @@ function createSound(
     src.playbackRate.value = rate
     src.connect(env)
     env.gain.setTargetAtTime(1, at, offset > 0.28 ? 0.135 : 0.009)
-    const a = { p, g, x, end, src, at: at - offset / rate, duration: buffer.duration / rate, volume, id, key }
+    const a = {
+      p,
+      g,
+      x,
+      end,
+      src,
+      at: at - offset / rate,
+      duration: buffer.duration / rate,
+      volume,
+      id,
+      key,
+      walker: source.walker,
+    }
     actors.add(a)
-    position(a, t)
+    position(a, t, source.power)
     src.onended = () => {
       actors.delete(a)
       p.disconnect()
@@ -331,30 +441,26 @@ function createSound(
   }
   function update(s, t = ctx.currentTime) {
     if (!s) return
-    s = {
-      day: 1,
-      night: false,
-      hour: 12,
-      sunrise: 6,
-      seconds: t,
-      zoom: 0,
-      turn: 0,
-      wind: 0,
-      gust: 0.5,
-      rain: 0,
-      snow: 0,
-      storm: 0,
-      autumn: 0,
-      winter: 0,
-      spring: 0,
-      feet: 0,
-      tables: 0,
-      crowdPan: 0,
-      moving: true,
-      cars: [],
-      events: [],
-      ...s,
-    }
+    s = soundFrame(
+      {
+        day: 1,
+        night: false,
+        hour: 12,
+        sunrise: 6,
+        seconds: t,
+        wind: 0,
+        gust: 0.5,
+        rain: 0,
+        snow: 0,
+        storm: 0,
+        autumn: 0,
+        winter: 0,
+        spring: 0,
+        moving: true,
+        ...s,
+      },
+      { profile, follow }
+    )
     const dt = t - priorTime,
       speed = s.speed || 1
     const jump =
@@ -366,8 +472,8 @@ function createSound(
       cancel(t)
       if (jump) fired.clear()
     }
-    const activity = activityMix(s)
-    scene = { ...s, activity }
+    const { activity } = s
+    scene = s
     previous = s
     priorTime = t
     for (const [k, at] of fired) if (t - at > 160) fired.delete(k)
@@ -386,31 +492,27 @@ function createSound(
       glide(b.p.pan, limit(x), t, 0.66)
     }
     const x = s.crowdPan
-    const { murmur = 1, crowd = 1, dining = 1 } = activity || {}
+    const { murmur, crowd, dining } = activity
     // A sparse new scene should not inherit the last scene's busy crowd.
     // Let the room tail decay naturally, including after a hard seek.
-    const fade = (weight, normal) => (activity && (jump || weight < 0.2) ? 0.3 : normal)
+    const fade = (weight, normal) => (jump || weight < 0.2 ? 0.3 : normal)
     layer('plaza', social * crowd * (distant ? 0.76 : 0.34) * focus(x), x - 0.22 * turn * z, fade(crowd, 1.9))
     layer(
       'hushed',
-      ((0.013 + 0.31 * social) * murmur + 0.085 * s.tables * dining) * air,
+      ((0.013 + 0.31 * social) * murmur + 0.085 * Math.min(3, s.tables) * s.tableLevel) * air,
       x * 0.3 + 0.16,
       fade(Math.max(murmur, dining), 2.8)
     )
     layer(
       'tables',
-      unit(s.tables / 2.45) * dining * 0.72 * focus(0.29),
-      0.29 - 0.22 * turn * z,
+      unit(s.tables / 2.45) * s.tableLevel * 0.72 * focus(s.tablePan),
+      s.tablePan - 0.22 * turn * z,
       fade(dining, 1.6)
     )
     const dawn = unit(1 - Math.abs(h - s.sunrise - 0.43) / 2.3)
     layer(
       'birds',
-      day *
-        (1 - 0.9 * winter) *
-        (1 - 0.92 * wet) *
-        (0.044 + 0.088 * dawn + 0.024 * s.spring) *
-        (distant ? 1 : 0.61),
+      day * (1 - 0.9 * winter) * (1 - 0.92 * wet) * (0.044 + 0.088 * dawn + 0.024 * s.spring) * (distant ? 1 : 0.61),
       -0.31 + 0.09 * gust,
       2.2
     )
@@ -428,23 +530,28 @@ function createSound(
     glide(road.gain, 3.9 * pavement - 3.4 * blanket, t, 0.85)
     glide(sky.frequency, 5400 - 1750 * blanket, t, 1.35)
     if (Object.keys(windowTunes).length) directScore(s, t)
+    // Switching listening distance or profile keeps the same playing
+    // sources. Only the next pass takes on the new pitch and spacing.
+    const townMix = (s.profile ?? profile) === 'town'
+    const passRate = recordedRate ?? (townMix ? 0.82 : 1)
+    const passGain = recordedGain ?? (townMix ? 0.69 : 1)
+    const passGap = recordedGap ?? (townMix ? 2.9 : distant ? 1.95 : 1.41)
     const fast = speed > 1
     for (const a of actors) {
       if (t > a.at + a.duration) {
         actors.delete(a)
         continue
       }
-      if (activity && !fast && a.key.startsWith('car')) {
-        const car = s.cars.find((m) => m.id === a.id)
-        if (!car || car.stopped || car.presence === 0) {
-          // A red light can stop one driver while the adjacent lane moves.
-          a.g.gain.setTargetAtTime(0, t, 0.11)
-          a.src.stop(t + 0.65)
-          actors.delete(a)
-          continue
-        }
+      const tracked = !fast && a.key.startsWith('car')
+      const car = tracked && s.cars.find((m) => m.id === a.id)
+      if ((tracked && !car) || (a.walker != null && !s.walking.has(a.walker))) {
+        // A red light can stop one driver while the adjacent lane moves.
+        a.g.gain.setTargetAtTime(0, t, 0.11)
+        a.src.stop(t + 0.65)
+        actors.delete(a)
+        continue
       }
-      position(a, t)
+      position(a, t, car ? car.gain * activity.traffic : 1)
     }
     if (!s.moving) return
     // In a time-lapse, pick representative moving cars from the scene.
@@ -454,65 +561,43 @@ function createSound(
         if (
           (night && distant && hash(m.id + 'far') < 0.52) ||
           m.eta > (fast ? 4 : 2.35 / passRate) ||
-          m.eta < (fast ? -1.8 : -0.22) ||
-          m.stopped ||
-          (activity && m.presence <= 0)
+          m.eta < (fast ? -1.8 : -0.22)
         )
           continue
-        once(
-          'car:' + m.id,
-          'car',
-          t,
-          fast
-            ? night
-              ? 14
-              : (activity?.movingCars ?? s.cars.length) >= 3
-              ? 4.15
-              : 7.6
-            : passGap ?? (distant ? 1.95 : 1.41),
-          () => {
-            let index = Math.floor(hash(m.id) * carKeys.length)
-            if (index === lastCar) index = (index + Math.ceil(carKeys.length * 0.42)) % carKeys.length
-            lastCar = index
-            const rate = passRate * ((m.heavy ? 0.922 : 0.981) + 0.064 * hash(m.id + 'r'))
-            const level =
-              (distant ? 0.81 : 0.96) *
-              (night ? 0.66 : 1) *
-              (m.near ? 1 : 0.79) *
-              (m.heavy ? 1.09 : 0.98) *
-              (1 - 0.34 * blanket + 0.09 * pavement) *
-              (0.89 + 0.19 * hash(m.id + 'a'))
-            sound(
-              m.id,
-              carKeys[index],
-              t,
-              m.x,
-              m.to,
-              passGain * level * (m.gain ?? 1) * (activity?.traffic ?? 1),
-              rate,
-              fast ? 0 : Math.max(0, 2.4 - m.eta * rate)
-            )
-          }
-        )
+        once('car:' + m.id, 'car', t, fast ? (night ? 14 : activity.movingCars >= 3 ? 4.15 : 7.6) : passGap, () => {
+          let index = Math.floor(hash(m.id) * carKeys.length)
+          if (index === lastCar) index = (index + Math.ceil(carKeys.length * 0.42)) % carKeys.length
+          lastCar = index
+          const rate = passRate * ((m.heavy ? 0.922 : 0.981) + 0.064 * hash(m.id + 'r'))
+          const level =
+            (distant ? 0.81 : 0.96) *
+            (night ? 0.66 : 1) *
+            (m.near ? 1 : 0.79) *
+            (m.heavy ? 1.09 : 0.98) *
+            (1 - 0.34 * blanket + 0.09 * pavement) *
+            (0.89 + 0.19 * hash(m.id + 'a'))
+          sound(
+            m.id,
+            carKeys[index],
+            t,
+            m.x,
+            m.to,
+            passGain * level * (fast ? m.gain * activity.traffic : 1),
+            rate,
+            fast ? 0 : Math.max(0, 2.4 - m.eta * rate),
+            0,
+            { power: fast ? 1 : m.gain * activity.traffic }
+          )
+        })
       }
     if (fast) return
     for (const e of s.events) {
       once(e.id, e.group || e.key, t, e.gap ?? 2, () => {
         const rate = e.rate || 0.968 + 0.067 * hash(e.id)
-        sound(e.id, e.key, t, e.x, e.to ?? e.x, e.volume, rate, e.offset || 0)
+        sound(e.id, e.key, t, e.x, e.to ?? e.x, e.volume, rate, e.offset || 0, 0, { walker: e.walker })
         if (e.key === 'wing')
           for (let i = 1; i < 3; i++)
-            sound(
-              e.id + i,
-              e.key,
-              t,
-              e.x,
-              e.to ?? e.x,
-              e.volume * (1 - 0.19 * i),
-              rate - 0.07 * i,
-              0,
-              0.125 * i * i
-            )
+            sound(e.id + i, e.key, t, e.x, e.to ?? e.x, e.volume * (1 - 0.19 * i), rate - 0.07 * i, 0, 0.125 * i * i)
       })
     }
   }
@@ -548,6 +633,7 @@ function createSound(
       tables: scene.tables,
       cars: scene.cars?.length,
       activity: scene.activity,
+      profile: scene.profile ?? profile,
       moving: scene.moving,
       active: actors.size,
       count,

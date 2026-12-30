@@ -1,7 +1,7 @@
 'use strict'
 // Audio is opt-in on every visit. A saved mix never unlocks playback.
 function listenToStreet(){
-  const button=$('speaker'),menu=$('soundMenu'),panel=$('mixer')
+  const button=$('speaker')
   const track=$('trackName'),next=$('nextTrack')
   const levels=[$('songLevel'),$('streetLevel')]
   let ctx,engine,loading,wanted=false,interval,suspendTimer
@@ -18,11 +18,6 @@ function listenToStreet(){
     input.oninput=()=>updateMix(true)
   }
   updateMix()
-  function showPanel(open){
-    panel.hidden=!open
-    menu.setAttribute('aria-expanded',String(open))
-    showControls()
-  }
   function describe(){
     const on=wanted&&!!engine
     button.setAttribute('aria-pressed',String(wanted))
@@ -89,21 +84,12 @@ function listenToStreet(){
       updateMix(true)
     }
     describe()
-    showPanel(false)
+    overlay.panel(false)
+    showControls()
     if(wanted)activate()
     else quiet()
   }
   next.onclick=()=>{if(wanted&&engine)engine.next()}
-  menu.onclick=()=>showPanel(panel.hidden)
-  document.addEventListener('pointerdown',e=>{
-    if(!panel.hidden&&!e.target.closest('#listen'))showPanel(false)
-  })
-  document.addEventListener('focusin',e=>{
-    if(!panel.hidden&&!e.target.closest('#listen'))showPanel(false)
-  })
-  document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&!panel.hidden){showPanel(false);menu.focus()}
-  })
   document.addEventListener('visibilitychange',()=>{
     if(!wanted)return
     if(document.hidden)quiet()
