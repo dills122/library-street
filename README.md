@@ -4,6 +4,41 @@
 
 A living painting of Detroit, seen from an imagined perch on Hudson’s Tower. Across the copper roof is the white and green corner of 1274 Library. Watch for the lamp in the window just right of the door.
 
+The page above shows the first version of this painting. The rebuilt one, below, is complete in this repository and not published yet.
+
+## The rebuilt painting
+
+[![Library Street after sunset, from the roof terrace](pictures/summer-dusk.jpg)](live/README.md)
+
+The same street in the way of [Capitol Park, Detroit](https://github.com/dills122/capitol-park-detroit): a wide view north from the Hudson's roof terrace, modelled as code in Blender and painted live in the browser. It follows Detroit's clock and date through all four seasons. The sun crosses the storefronts, traffic stops at the signals, the People Mover comes by every three minutes, and people walk, cross and sit down to eat. Lean in on any shop. Everybody in it is made up, and so are the shops' hours.
+
+| | |
+|---|---|
+| ![Snow at dusk](pictures/snow-at-dusk.jpg) | ![A spring morning](pictures/spring-morning.jpg) |
+| ![A summer afternoon](pictures/summer-afternoon.jpg) | ![An autumn morning](pictures/autumn-morning.jpg) |
+
+![Leaning in on the shops at dusk](pictures/shops-at-dusk.jpg)
+
+Two films without sound: [a summer day](live/films/summer.mp4) (0:59) and [the four seasons](live/films/four-seasons.mp4) (0:42).
+
+To see it, with Node 22.12 or newer and nothing to install:
+
+```sh
+node live/serve.mjs 4330
+```
+
+Then open <http://127.0.0.1:4330>.
+
+| Folder | |
+|---|---|
+| [`live/`](live/README.md) | the page, its pictures of light, its checks and films |
+| [`blender/`](blender/README.md) | the block as code, and what is real, estimated or invented |
+| [`docs/superpowers/`](docs/superpowers) | the design, the plans, and [every decision made on the way](docs/superpowers/plans/2026-12-30-library-street-decisions.md) |
+
+Still to come: rain, sound and music, small stories with people you can follow, and other painting styles. Outlines, streets and rails are from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, ODbL.
+
+Everything from here on is about the first version, the one that is published.
+
 ## Leave it running
 
 Open the [live painting](https://dills122.github.io/library-street/) or open `index.html` locally beside the scripts and assets. The painting works offline. It uses the Detroit clock on your device. Weather and street activity are simulated.
@@ -66,7 +101,7 @@ Use **Shop lights** to replay a closing from two seconds before the lights start
 
 ## Development
 
-Use Node.js 22.12 or newer. The Pages workflow tests the street and builds one self-contained file, `Library-Street.html`.
+Use Node.js 22.12 or newer. The Pages workflow tests both versions of the street and builds one self-contained file from the first, `Library-Street.html`. Only that file is published.
 
 ```sh
 npm ci

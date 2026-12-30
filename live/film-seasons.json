@@ -1,0 +1,7 @@
+[
+  { "season": "winter", "sky": "snow", "seconds": 9, "hour": 17.1, "t": 5000, "from": [0.8889, 0.5, 1], "to": [0.84, 0.42, 0.62] },
+  { "season": "winter", "sky": "snow", "seconds": 8, "hour": 17.8, "from": [1.02, 0.29, 0.3], "to": [0.94, 0.3, 0.15] },
+  { "season": "spring", "seconds": 8, "hour": 10.7, "from": [0.8889, 0.45, 0.85], "to": [0.68, 0.31, 0.24] },
+  { "season": "summer", "seconds": 8, "hour": 19.4, "from": [1.06, 0.25, 0.26], "to": [1.16, 0.235, 0.17] },
+  { "season": "autumn", "seconds": 9, "hour": 12.2, "from": [0.5, 0.22, 0.24], "to": [0.8889, 0.5, 1] }
+]

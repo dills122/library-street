@@ -1,0 +1,89 @@
+# Library Street, live: decisions made on the way
+
+What the plans for the moving summer view and for the other seasons left open or got wrong, and what was decided. In the order it came up.
+
+## The moving view in summer
+
+| Decision | Why | If it was wrong |
+|---|---|---|
+| Start without a separate plan review | "Start the moving view" was the go-ahead | some rework of the plan's choices |
+| No signal stops Farmer Street | the scene has none facing it and I found no photograph of one; its cars still wait their turn | one more mast to add |
+| Far trees that seemed to stand in roadways are the ones in Broadway's middle strip; they stay, and nothing drives on Broadway | – | an empty far street |
+| The mast under the train's beam moved 3 m to (-47, 74) | it stood right under the track | small |
+| A shop's own bulbs (Mootz's marquee, Vicente's string) count as signs, so they go dark at closing | – | none seen |
+| Level 1 and the lower half of level 2 are made by shrinking the sharper pieces, so only bounced sun is rendered whole | same picture, less work | none, one command renders them |
+| Rendering here takes about 3 minutes a piece, so the sharp strip and the skyline (level 4, second row) are rendered here too; the top row of level 4 is sky and far skyline and stays at level 2 | – | four more pieces to render |
+| Food, glasses and candles moved from the tables to the people | or they would stand on empty tables at night | none |
+| Packing uses the program cwebp when it is installed and Pillow when not | cwebp keeps small colored things crisper | none, both are tested |
+| The day color recipe uses the stronger film contrast our finished noon pictures use, not Capitol Park's | so the live noon matches the approved one | one word to change |
+| Only squeezed .gz number files are kept and served, with no fallback for browsers that cannot unpack them | every current browser can | a page that stays dark in browsers from before 2023 |
+| Rain and snow code is left out of stage.js until those seasons come | nothing here could test it | it is copied back later |
+| The shops' light hours are made up | I found no hours I could trust for all of them | a few numbers in hours.js |
+| The page says "A day in June" and not today's date, since the light is always that of 20 June for now | – | one line of text |
+| Soft pieces that sharper ones cover completely are not drawn | saves work, same picture | none, tested |
+| The light at street level was written in another order than the page reads it (copied from Capitol Park, which has the same mistake: its people are lit by the light of other spots); ours is fixed and tested, Capitol Park is left alone | – | none here; Capitol Park keeps its small mistake until somebody fixes it |
+| The lights go round in 90 seconds, first Grand River and Gratiot, then Library Street, then nobody drives and people cross every way | the only way for turning cars never to meet a green crossing | longer waits than at the real corner |
+| Farmer's northbound cars all take the slip road onto Library, and southbound ones come round the island from Library Street; nothing comes out of Farmer Street from the far side of Grand River | so nobody meets anybody without a light | a turn or two is missing |
+| The inside of every building is closed off in the ground map | the scene has no back walls, so the shortest way ran through the shops and the garage | somebody could not be shown walking inside a lobby |
+| Food and candles appear about twelve seconds after a guest sits, with nobody carrying them | waiters belong to the stories, a later plan | leaning in on a table at that moment shows a plate fade in |
+| People reach the lawn only from the library's side | Farmer Street has no crossing there | the lawn is quieter than it could be |
+| The whole-branch review runs while the last sharp pictures are still rendering, on 9e7e09e | the code is complete and only pictures, their tuning and the film are left | a late color change is not seen by the reviewer |
+| The day check looks at the light with a smaller shadow map (1024) | four times quicker here, same light | none for visitors |
+| The film is drawn 30 pictures a second and joined by ffmpeg, not in the browser | simpler, and ffmpeg is here | one more program to install for whoever films |
+| The live picture was made about a third of a stop brighter and its distance hazier | measured against the approved noon and dusk stills it was 17 of 255 too dark | two rows of numbers in day.js |
+| The street shows first and the people come after, driving and walking in if they are more than 2.5 seconds late | that keeps the first picture under 12 MB | on a slow line the street is empty for some seconds |
+| A train that would start before seven or still be under way at midnight does not run, so in "Watch a day" only one or two pass | trains keep life's own pace there, like people and cars | fewer trains in that minute and a half |
+| How light, colors and signs look, and data/first, film and preview (set aside by the reviewer) | I check them myself by eye once the sharp pieces are in | only my eye has seen them |
+| Real speed on graphics chips and phones (set aside) | cannot be measured here; the page lowers its own quality when frames come late | a rougher picture than the device could show |
+| Little groups that stand talking fade in and out over 3 seconds (set aside) | kept as in Capitol Park; they change a few times an hour | somebody leaning in sees two people fade |
+| At 2 am when the clocks change a few cars or walkers may switch, leaves and brush start over every two hours, haze steps by up to 1.7 of 255 (set aside) | nobody will notice | one odd frame |
+| With reduced motion the page opens on a still minute and moves if Live is pressed; turning the setting on while the page is open counts from the next visit (set aside) | the visitor asked for it | one reload |
+| The picture files are committed now and once more when the sharp ones are done, not only once | so nothing sits unsaved for hours | about 10 MB of soft pictures stay in the history |
+| The preview page went up once before the sharpest pieces were done, to be updated when they are | so it can be looked at hours earlier | the closest looks are a little soft until then |
+| The sharp pieces were rendered with 16 samples instead of 32 | halves the time, the denoiser and brush hide the difference | re-render them one by one |
+| Two signs changed after the look was approved: GUCCI from gold to dark bronze letters and the corner shop's OPEN to a deeper red panel | neither could be read after dark | two color values and a few minutes of patching (parts.py patch) |
+| The film's second scene follows the People Mover before leaning in to 1274's crossing, and the scenes are 11, 9 and 9 s long | the plan's day scene is too fast for trains to run, and the train is asked for by name | a line in film.json |
+
+Known and left as it is:
+
+- Once or twice a day a car stops on the same spot as another in lane c, for 11 to 38 s (traffic.js: cars only look out for cars of their own round)
+- In "Watch a day" up to 13 cars appear or vanish together, 23 times in 90 s (traffic.js, as in Capitol Park)
+- Two strangers still pass through each other for a few seconds now and then, mostly by the patios, when both stop at the same bend
+
+## Winter, spring and autumn
+
+| Decision | Why | If it was wrong |
+|---|---|---|
+| Went ahead without waiting for the plan to be read | "Keep going, then start on the other seasons" | redirect at any task |
+| Rain gets its own plan | it needs a second set of light for summer and autumn, and the request names seasons | one more plan |
+| Autumn and spring borrow summer pictures and render only what differs | about 1 h a season instead of 4.5 | render whole, one command |
+| Garlands live in their own file blender/garlands.py, as points only; the page draws them | they have to go up, light up and come down, which a rendered garland cannot | a mesh would have to be built and rendered for December |
+| Fallen leaves (autumn) and petals (spring) lie on the ground | bare paving under blossoming trees looked wrong; changes the approved autumn picture a little | drop one call in street.py and render again |
+| The lawn is tinted per season (spring 1.35/1.3/1.1, autumn 1.25/1.02/.9) and flower boxes hold evergreens in winter | first spring try was neon green | two numbers in scene.py |
+| The hour the clocks lose or gain is spread over the night (midnight to five), so light never steps back | nobody can see it | none |
+| A season whose pictures cannot be had shows a day in June and says "A day in June", as the page did before | the date would be false over a summer street | people who expect winter see summer until the pictures are there |
+| A wish for another season reloads the page (same address) and travels in sessionStorage, else in window.name; it also works from the address (?season=, ?date=, ?at=, ?sky=) | a reload frees all graphics memory, swapping in place would need twice as much on phones | a second or two of the blurred glimpse at each change |
+| Autumn and spring differ from summer in 22 and 21 % of the picture (trees, what lies on the ground, far treetops); all four seasons get their soft pieces first, then the sharp ones, then the background | so every season can be shown early | the sharp winter street comes about two hours later than in the plan's order |
+| Only winter gets its own street-level light and walls; autumn and spring borrow summer's and keep only their trees | a leafier or barer tree changes light on people very little | people under the lawn's trees are a touch too dark in spring |
+| No garlands on 1274's Grand River side nor on the three lamps behind the library | nobody can see them from the terrace | they would be missing if the close view ever looks from there |
+| Garlands along the garage hang on the ledge above the shops, not under it | under it they covered the shop names | none |
+| Pressing the season it is now goes back to live; other seasons open on 28 Dec, 5 May, 20 Jun or 18 Oct of this year at the hour shown | one press, no date picker | someone wanting an exact date has to use the address |
+| The film tool can change season between scenes | needed for the four-season film | none |
+| Snow as a flat white patch, and whether seasons match the approved stills | judged in Task 7 with the real pictures | none |
+| Snow lies on the ground all winter, also on days without snowfall | one picture per season | a bare January day cannot be shown |
+| A leaned-in view and an open daybook are lost when the season changes at midnight | once a season | somebody looking at that very minute has to lean in again |
+| "Try again" on an error forgets the season asked for and lands on live | live is the safe place | one more press |
+| Offices are lit on weekends as on weekdays | older than this plan, nobody can tell the day from the picture | a Sunday evening looks a bit busy |
+| Under snow the light of dusk is 2.4 times that of a clear one, and the far town disappears at half the distance | measured against the approved snow picture (was 17 of 255 away, now 8) | a few numbers in day.js |
+| A sun 30 degrees high is plain daylight, no longer half golden | October at 11:00 was too warm and dark beside the approved picture (12.5, now 9.5 of 255); summer's mornings before 9 and evenings around 18:00 are a little clearer too | a few numbers in day.js |
+| A piece of the picture is one file with its six pictures one after another, instead of six files | the preview page holds 512 files at most and four seasons at their sharpest need about 750; also a sixth of the requests on the web | pack.py, stage.js and the packed files all changed, older copies of the page cannot read the new pieces |
+| Snow seen from afar | flakes up to twice their true size in the whole view, the smallest left out, and at night the haze in falling snow is as bright as the sky, so the town ends without a line; both to match the approved snow picture | two numbers in snow.js and day.js |
+| The skyline pieces of the three seasons are rendered with 16 samples like the sharp ones, not 32 | hazy, painted over and lifted by the noise filter, and it saves most of an hour | render 'rest' again at 32 (about 1.5 hours) |
+
+Known and left as it is:
+
+- The blurred glimpse while loading can show day before a dusk painting for up to an hour or so on evenings in March, September and November
+- In the fallback to June, "Watch a day" starts by December's sunrise
+- The fallback to June loads about 4.6 MB of winter's shadows for nothing
+- `dateLabel` builds its formatter on every frame (.05 ms)
+- `parts.redo` uses one patch.exr for all seasons, so two varied renders must not run at the same time in one folder

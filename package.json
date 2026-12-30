@@ -7,7 +7,7 @@
   "scripts": {
     "sync:engine": "node tools/engine.mjs --sync",
     "build": "node tools/engine.mjs && node build.mjs",
-    "test": "node --test test.cjs *.test.cjs",
+    "test": "node --test test.cjs *.test.cjs live/tests/*.test.mjs",
     "check": "npm test && npm run build"
   },
   "dependencies": {

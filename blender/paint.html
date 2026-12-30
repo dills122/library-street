@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Oil on a still</title>
+<style>html, body { margin: 0; background: #111 } canvas { display: block }</style>
+<script type="importmap">{"imports": {"three": "/brush/vendor/three.module.js"}}</script>
+<canvas></canvas>
+<script type="module">
+// Paints one finished render with Capitol Park's oil brush: ?name=noon-view&night=0&lean=1
+import * as T from 'three'
+import { Painter } from '/brush/paint.js'
+
+const ask = new URLSearchParams(location.search), name = ask.get('name'), canvas = document.querySelector('canvas')
+const picture = (src) => new Promise((yes, no) => { const i = new Image(); i.onload = () => yes(i); i.onerror = () => no(new Error('no ' + src)); i.src = src })
+const texture = (image) => { const t = new T.Texture(image); t.colorSpace = T.NoColorSpace; t.minFilter = t.magFilter = T.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return t }
+
+try {
+  const [art, guide] = await Promise.all([picture(`/build/${name}-art.png`), picture(`/build/${name}-guide.png`)]), W = art.width, H = art.height
+  const gl = new T.WebGLRenderer({ canvas, preserveDrawingBuffer: true, antialias: false }); gl.outputColorSpace = T.LinearSRGBColorSpace; gl.setPixelRatio(1); gl.setSize(W, H)
+  const brush = new Painter(gl, { finest: 4, msaa: 0 }); brush.finish = 'layered'; brush.size(W, H, 1)
+  brush.u.uNight.value = +ask.get('night') || 0; brush.u.uShop.value.set(9, 9, 9.1, 9.1)
+  // The brush brightens and enriches whatever it is shown, so show it the picture with that undone. Alpha tells it which way the hand goes.
+  const lay = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
+    depthTest: false, depthWrite: false, uniforms: { art: { value: texture(art) }, guide: { value: texture(guide) } },
+    vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: `varying vec2 at; uniform sampler2D art, guide;
+      void main() {
+        vec3 c = pow(texture2D(art, at).rgb, vec3(2.2)); float l = dot(c, vec3(.3, .55, .15));
+        c = clamp(l + (c - l) / 1.14, 0., .985);
+        gl_FragColor = vec4(-log(1. - c) / 1.32, texture2D(guide, at).r);
+      }` }))
+  gl.setRenderTarget(brush.scene); gl.render(lay, new T.Camera())
+  // Leaning in, the brush gets lighter; it knows by how much of the whole picture it is shown.
+  const tall = 1 / (+ask.get('lean') || 1)
+  brush.draw({ x: 0, y: 0, w: tall * W / H, h: tall })
+  window.painted = canvas.toDataURL('image/png')
+} catch (e) { window.failed = String(e.stack || e) }
+</script>
