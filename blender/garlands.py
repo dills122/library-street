@@ -6,7 +6,7 @@ from place import LIBRARY_ST, front
 
 # which front, from and to along it, how high, how far out, how wide one swag is, how much it sags
 FRONTS = [('1274', LIBRARY_ST, 1.1, -.1, 5.42, .19, 3.4, .5), ('1260', LIBRARY_ST, .1, -.1, 4.06, .24, 3.2, .42), ('1250', LIBRARY_ST, .1, -.1, 5.38, .38, 3.2, .42),
-          ('garage', LIBRARY_ST, .2, 14.4, 5.08, .8, 3.5, .32), ('garage', LIBRARY_ST, 29.2, 38., 5.08, .8, 2.9, .3), ('garage', LIBRARY_ST, 38.1, 55.9, 5.08, .8, 3.3, .32)]        # over the garage's shops, on the edge of the ledge, clear of their signs
+          ('garage', LIBRARY_ST, .2, 14.4, 5.08, .74, 3.5, .32), ('garage', LIBRARY_ST, 29.2, 38., 5.08, .74, 2.9, .3), ('garage', LIBRARY_ST, 38.1, 55.9, 5.08, .74, 3.3, .32)]        # over the garage's shops, on the edge of the ledge, clear of their signs
 
 
 def swag(F, u0, u1, z, w, drop, n=8):
