@@ -85,5 +85,5 @@ Known and left as it is:
 - The blurred glimpse while loading can show day before a dusk painting for up to an hour or so on evenings in March, September and November
 - In the fallback to June, "Watch a day" starts by December's sunrise
 - The fallback to June loads about 4.6 MB of winter's shadows for nothing
-- DateLabel builds its formatter on every frame (.05 ms)
-- Parts.redo uses one patch.exr for all seasons, so two varied renders must not run at the same time in one folder
+- `dateLabel` builds its formatter on every frame (.05 ms)
+- `parts.redo` uses one patch.exr for all seasons, so two varied renders must not run at the same time in one folder
