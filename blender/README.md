@@ -10,7 +10,7 @@ Needs Blender 5.2. From this folder, the first time, go down the list from "Draw
 |---|---|---|
 | Fetch the map again, only if it changed. Stops with a name if a building we model was redrawn | `python osm.py` | 1 min |
 | Draw the ground: once on a new copy, then only if paving, roads or hedges change | `blender -b --factory-startup --python-exit-code 1 -P ground.py` | 2 to 3 min |
-| Build a season | `blender -b --factory-startup --python-exit-code 1 -P scene.py -- build summer` (or `autumn`, `winter`) | 35 s |
+| Build a season | `blender -b --factory-startup --python-exit-code 1 -P scene.py -- build summer` (or `autumn`, `winter`, `spring`) | 35 s |
 | Render | `blender -b build/summer.blend -P scene.py -- render dusk view 960x540 24 build/dusk-view` | 40 s |
 | Finish: haze, glow, exposure | `blender -b --factory-startup -P finish.py -- build/dusk-view` | 3 s |
 | Paint it in oil | `node paint.mjs dusk-view` | 3 s |
@@ -36,7 +36,7 @@ The order to do it in is at the end of the live view's README.
 ## Good to know
 
 - **Python without Blender** works too: `pip install bpy==5.2.* numpy openexr openimageio opencolorio`, then `python scene.py -- build summer` and so on, with the same words after `--`.
-- **Looks** (`LOOKS` in `scene.py`): noon, dusk, autumn, snow. "noon" is the summer day look and stands at 16:20, when the sun reaches both fronts of 1274; at midday it only grazes them. Add a clock time to try another hour, such as `noon@13:30`. The sun stands where it really stands over Detroit at that minute.
+- **Looks** (`LOOKS` in `scene.py`): noon, dusk, autumn, snow, spring. "noon" is the summer day look and stands at 16:20, when the sun reaches both fronts of 1274; at midday it only grazes them. Add a clock time to try another hour, such as `noon@13:30`. The sun stands where it really stands over Detroit at that minute.
 - **Viewpoints** (`CAMS` in `place.py`): `view` is the picture. The others lean in from the same spot: `king` (1274), `vicente`, `stroll` (Mootz to 7 Greens), `lawn`, `ymca`, `train` and more. `lincoln` is the only one that stands somewhere else.
 - **The oil brush** belongs to [capitol-park-detroit](https://github.com/dills122/capitol-park-detroit). Clone it beside this repository, or set `CAPITOL_PARK` to its folder. Painting also needs Playwright and its browser: `npm install --no-save playwright && npx playwright install chromium`. For a lean-in, add how much closer it is (`node paint.mjs dusk-vicente@8`), and the brush gets lighter. The shops (`stroll`) want `@8` too, or their small letters smear; the sign check looks at the picture before it is painted and cannot see that.
 - Changes made by hand in a `.blend` are lost at the next build unless they also go into the code.
