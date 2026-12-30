@@ -1,6 +1,8 @@
 # Listening on Library Street
 
-Start with the speaker. The adjacent arrow opens the mix. Leave music at 30% and the street at 33% for the intended balance, or pull Music down to hear the block alone. **Balance the street** trims cars, voices and weather. The initial 100% on those three controls means their original balance. Every visit starts silent. Muting or hiding the page fades and suspends the audio context.
+Start with the speaker. The adjacent arrow opens the mix. Both views start at **30% Music** and **20% Street**. Pull Music down to hear the block alone. **Balance the street** trims cars, voices and weather. The initial 100% on those three controls means their original balance. Every visit starts silent. Muting or hiding the page fades and suspends the audio context.
+
+Each view remembers the sliders you change. Earlier copies saved the 33% Street default even if you only changed Music. That old value now starts at 20%. Other saved levels are kept, and you can still choose 33% explicitly.
 
 ## Shared controls
 

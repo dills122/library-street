@@ -14,7 +14,7 @@ The controls fade after a few seconds. Move the pointer, tap the painting or pre
 
 ## Listen from the tower
 
-Each visit starts muted. Select the speaker beside playback speed to listen. The small arrow opens the mixer, where you can skip a piece or adjust **Music** (30%) and **Street** (33%) separately. The browser remembers your levels when storage is available. Hide the controls to keep listening. Switching tabs fades the sound out until you return.
+Each visit starts muted. Select the speaker beside playback speed to listen. The small arrow opens the mixer, where you can skip a piece or adjust **Music** (30%) and **Street** (20%) separately. The browser remembers your levels when storage is available. Hide the controls to keep listening. Switching tabs fades the sound out until you return.
 
 The score draws on **Copper Roof**, **The Last Window**, **Glass & Steel** and six CC0 pieces. Time, weather and terrace activity guide the choice. Changes settle before the music turns over. Between songs the block plays by itself.
 

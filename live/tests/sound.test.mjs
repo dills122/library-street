@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Train } from '../train.js'
 import { terraceState } from '../terrace.js'
+import { mixLevels } from '../detroit.js'
 import { Roof, ROUND, SPOTS, garageVisit } from '../roof.js'
 import { activityMix } from '../kit/page/sound/adaptive.js'
 import { whereabouts } from '../pieces.js'
@@ -22,6 +23,38 @@ const scene = {
   tables: new Map(),
   walkers: [],
 }
+test('a music adjustment never pins an old Street default or overwrites an explicit level', (t) => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  const saved = new Map([['roof.streetLevel', '33'], ['roof.songLevel', '24'], ['tower.streetLevel', '11']])
+  const storage = { getItem: k => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, v) }
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage })
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original)
+    else delete globalThis.localStorage
+  })
+  function load(prefix) {
+    const slider = (id, value) => ({
+      id, value, get valueAsNumber() { return +this.value },
+      setAttribute() {}, style: { setProperty() {} },
+    })
+    const ui = { songLevel: slider('songLevel', '30'), streetLevel: slider('streetLevel', '20'),
+      songLevelValue: {}, streetLevelValue: {} }
+    mixLevels(id => ui[id], () => ({ levels: (...pair) => { ui.levels = pair } }), prefix)
+    return ui
+  }
+  const roof = load('roof.')
+  assert.deepEqual(roof.levels, [0.24, 0.2])
+  assert.deepEqual(load('tower.').levels, [0.3, 0.11])
+  roof.songLevel.value = '0'
+  roof.songLevel.oninput()
+  assert.equal(saved.size, 3)
+  roof.streetLevel.value = '33'
+  roof.streetLevel.oninput()
+  assert.deepEqual(load('roof.').levels, [0, 0.33])
+  storage.getItem = () => { throw Error('Storage unavailable') }
+  assert.deepEqual(load('roof.').levels, [0.3, 0.2])
+})
+
 test('one crossing for two carriages, no train at night', () => {
   const at = (hour) => terraceState({ ...scene, list: train.at(hour, scene.t), all: hour }, true, true)
   assert.equal(at(12).events.length, 1)
@@ -86,6 +119,9 @@ test('only people and moving traffic in the crop count, including seated guests'
   assert.equal(lean.activity.walkers, 1)
   assert.equal(lean.activity.diners, 0)
   assert.equal(lean.cars[0].presence, 0)
+  const alone = terraceState({ ...shot, walkers: [walker], view: { x: 0.6, y: 0, w: 0.31, h: 0.55 } }, true, true)
+  assert.equal(lean.feet, alone.feet)
+  assert.equal(lean.crowdPan, alone.crowdPan)
   assert(terraceState({ ...shot, walkers: [{ ...walker, v: 0 }] }, true, true).activity.walkers < 1)
 })
 

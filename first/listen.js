@@ -3,21 +3,8 @@
 function listenToStreet(){
   const button=$('speaker')
   const track=$('trackName'),next=$('nextTrack')
-  const levels=[$('songLevel'),$('streetLevel')]
   let ctx,engine,loading,wanted=false,interval,suspendTimer
-  function updateMix(remember=false){
-    for(const input of levels){
-      $(input.id+'Value').textContent=input.value+'%'
-      if(remember)try{localStorage.setItem('libraryStreet.'+input.id,input.value)}catch{}
-    }
-    engine?.levels(...levels.map(el=>el.valueAsNumber/100))
-  }
-  for(const input of levels){
-    const val=saved(input.id)
-    if(val!==null&&/^\d{1,3}$/.test(val)&&+val<=100)input.value=val
-    input.oninput=()=>updateMix(true)
-  }
-  updateMix()
+  const mix=mixLevels($,()=>engine,'libraryStreet.')
   function describe(){
     const on=wanted&&!!engine
     button.setAttribute('aria-pressed',String(wanted))
@@ -60,7 +47,7 @@ function listenToStreet(){
       if(mark!==revision)return
       engine=audio;details.show();showControls()
       if(!wanted||document.hidden){quiet();return}
-      updateMix()
+      mix.apply()
       if(track.dataset.name)track.textContent=track.dataset.name
       sync()
       engine.audible(true)
@@ -79,10 +66,7 @@ function listenToStreet(){
   }
   button.onclick=()=>{
     wanted=!wanted
-    if(wanted&&levels.every(el=>el.valueAsNumber===0)){
-      for(const el of levels)el.value=el.defaultValue
-      updateMix(true)
-    }
+    if(wanted)mix.restoreIfSilent()
     describe()
     overlay.panel(false)
     showControls()

@@ -17,8 +17,8 @@ export function terraceState({ t, view, all, run, sky, season, plate, list, walk
   const projected = (p, z = 1) => whereabouts(plate, [p.x, p.y, z])
   const pan = (u) => clamp((u - ASPECT / 2) * 0.94, -0.86, 0.86)
   const attention = (u, v) => 1 + zoom * (0.44 - 1.13 * clamp(Math.hypot(u - cx, v - cy) * 1.9))
-  // Keep a soft bed of offscreen voices. Individual glasses and plates
-  // travel much less far, especially when the view is across the tracks.
+  // Individual glasses and plates fall away with the patio as the
+  // listener looks across the tracks.
   const detail = (u, v) => {
     const edge = Math.max(Math.abs(u - cx) / w, Math.abs(v - cy) / h)
     return 1 - clamp(zoom * 2.4) * clamp((edge - 0.36) / 0.54)
@@ -135,8 +135,9 @@ export function terraceState({ t, view, all, run, sky, season, plate, list, walk
     if (!screen([u, v])) continue
     // Groups talking at a corner stay audible. An individual waiting
     // to cross adds much less sound than a walker in motion.
-    const weight = p.k * (p.fixed ? 1 : 0.25 + 0.75 * clamp((p.v ?? 1) / 1.1))
-    people += weight * inView(u, v)
+    const weight = inView(u, v) * p.k * (p.fixed ? 1 : 0.25 + 0.75 * clamp((p.v ?? 1) / 1.1))
+    if (weight <= 0) continue
+    people += weight
     const value = weight * attention(u, v) * (p.fixed ? 1.15 : 1) * (0.53 + 0.47 * detail(u, v))
     feet += value
     bearing += value * pan(u)
@@ -155,14 +156,16 @@ export function terraceState({ t, view, all, run, sky, season, plate, list, walk
     if (fed < 0.1) continue
     const [u, v] = projected(s)
     if (!screen([u, v])) continue
+    let guests = 0
     for (const [seat, opacity] of who ?? [[s, fed]]) {
       const [a, b] = projected(seat)
-      if (screen([a, b])) diners += clamp(opacity) * inView(a, b)
+      if (screen([a, b])) guests += clamp(opacity) * inView(a, b)
     }
+    diners += guests
     const weight = fed * attention(u, v) * (0.18 + 0.82 * detail(u, v))
     lunches += weight
     const k = t + s.i * 29
-    if (k % 73 < 1.1 && detail(u, v) > 0.25)
+    if (guests > 0.1 && k % 73 < 1.1 && detail(u, v) > 0.25)
       events.push({
         id: id + '/' + Math.floor(k / 73),
         key: 'glass' + (s.i % 2),

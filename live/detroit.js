@@ -164,7 +164,9 @@ export function createAdaptive(ctx, bank, announce, phaseSeed = Date.now()) {
         events,
         day: s.day * emergence,
         feet: s.feet * (highWindow ? 0.79 : 0.74),
-        tables: s.tables * 0.85,
+        // Keep the patio behind the music. Only occupied seats in earshot
+        // can contribute, even when more tables are just outside the crop.
+        tables: Math.min(s.tables, (s.activity?.diners ?? 2 * s.tables) / 2) * 0.64,
       }
       audio.update(scene, t)
       prior = s
@@ -172,6 +174,45 @@ export function createAdaptive(ctx, bank, announce, phaseSeed = Date.now()) {
     },
     status: () => ({ ...audio.status(), wet, rail: scene?.events.some((e) => e.key === 'rail') }),
   }
+}
+// Each view remembers its own mix. The old controls wrote both values
+// on every edit, even when the listener only changed the music.
+export function mixLevels($, getAudio, prefix) {
+  const inputs = ['songLevel', 'streetLevel'].map($)
+  function apply() {
+    for (const el of inputs) {
+      el.style.setProperty('--level', el.value + '%')
+      el.setAttribute('aria-valuetext', el.value + '%')
+      $(el.id + 'Value').textContent = el.value + '%'
+    }
+    getAudio()?.levels(...inputs.map((el) => el.valueAsNumber / 100))
+  }
+  for (const el of inputs) {
+    const street = el.id === 'streetLevel'
+    const key = prefix + el.id + (street ? '.v2' : '')
+    el.defaultValue = el.value
+    try {
+      let saved = localStorage.getItem(key)
+      if (street && saved === null) {
+        const old = localStorage.getItem(prefix + el.id)
+        if (old !== '33') saved = old
+      }
+      if (saved !== null && /^\d{1,3}$/.test(saved) && +saved <= 100) el.value = saved
+    } catch {}
+    el.oninput = () => {
+      try { localStorage.setItem(key, el.value) } catch {}
+      apply()
+    }
+  }
+  apply()
+  function restoreIfSilent() {
+    if (inputs.some((el) => el.valueAsNumber > 0)) return
+    for (const el of inputs) {
+      el.value = el.defaultValue
+      el.oninput()
+    }
+  }
+  return { apply, restoreIfSilent }
 }
 export function listeningPanel($, getAudio, settings) {
   const focus = $('focusSound')

@@ -1,4 +1,4 @@
-import { createAdaptive, listeningPanel, windowTunes } from './detroit.js'
+import { createAdaptive, listeningPanel, mixLevels, windowTunes } from './detroit.js'
 import { terraceState } from './terrace.js'
 
 const $ = (id) => document.getElementById(id)
@@ -84,25 +84,7 @@ export function listen(clock) {
     stop,
     lastScene
   const details = listeningPanel($, () => audio, settings + 'balance')
-  const levels = ['songLevel', 'streetLevel'].map($)
-  function balance(save = false) {
-    for (const el of levels) {
-      el.style.setProperty('--level', el.value + '%')
-      $(el.id + 'Value').textContent = el.value + '%'
-      if (save)
-        try {
-          localStorage.setItem(settings + el.id, el.value)
-        } catch {}
-    }
-    audio?.levels(...levels.map((e) => e.valueAsNumber / 100))
-  }
-  for (const el of levels) {
-    try {
-      const v = localStorage.getItem(settings + el.id)
-      if (v !== null && /^\d{1,3}$/.test(v) && +v <= 100) el.value = v
-    } catch {}
-    el.oninput = () => balance(true)
-  }
+  const mix = mixLevels($, () => audio, settings)
   function describe() {
     button.setAttribute('aria-pressed', String(wanted))
     button.setAttribute('aria-label', wanted ? 'Mute sound' : 'Enable sound')
@@ -143,7 +125,7 @@ export function listen(clock) {
       audio = ready
       last = -1e3
       details.show()
-      balance()
+      mix.apply()
       audio.audible(true)
       describe()
     } catch (err) {
@@ -182,7 +164,6 @@ export function listen(clock) {
     wanted = false
     sync()
   })
-  balance()
   describe()
   if (new URLSearchParams(location.search).has('review'))
     window.soundStatus = () => ({ enabled: wanted, state: ctx?.state, sound: audio?.status() })
