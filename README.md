@@ -77,7 +77,7 @@ npm run check
 
 The tests import [Ordinary Hours](https://www.npmjs.com/package/ordinary-hours) from npm. To keep `index.html` usable offline without installing anything, the browser script and license are also checked into `assets/`. After updating the exact dependency, run `npm run sync:engine` and commit both files with the lockfile. The checks compare them byte for byte with the installed package.
 
-- calendar.js holds annual windows and continuously varying amounts. world.js schedules traffic, passing figures, service and host appearances through the bundled Ordinary Hours 0.3.0-alpha.7 browser runtime.
+- calendar.js holds annual windows and continuously varying amounts. world.js schedules traffic, passing figures, service and host appearances through the bundled Ordinary Hours 1.0.0-rc.1 browser runtime.
 - architecture.js aligns rooflines and upper windows with the storefronts and maps the original walking schedules to six entrances. architecture.test.cjs checks the alignment, turns, pair spacing at the door and repeatability in both directions.
 - finish.js applies the selected style after the street and weather are drawn. A brush map built once from the buildings keeps the marks steady during motion. finish.test.cjs checks style selection and the blend through sunrise and sunset.
 - sound.js reads the current frame and mixes the sounds in assets/soundbank.js. listen.js handles the mixer and starts decoding only when the speaker is pressed. sound.test.cjs checks the mix against simulated traffic, weather and the calendar.
