@@ -91,5 +91,5 @@ Known and left as it is:
 ## The swap (30 December 2026)
 
 - The swap comes before the other painting styles and before music and sound, which the design had first. The owner asked for it.
-- The first version is kept twice: the tag `first-version` on the last commit it was published from, and `first/`, still built, tested and published at `/library-street/first/`. The design had the tag alone.
+- The first version is kept in `first/`, still built, tested and published at `/library-street/first/`. The design had a tag instead; tags could not be pushed from where this was built. The last commit it was published from is `0afbab4`.
 - A link saved in the first version opens the new painting at its date and hour, with its snow or clear sky, and paused if it was saved paused. Seed, tour, rain and style are ignored.
