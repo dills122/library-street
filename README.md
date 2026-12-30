@@ -32,7 +32,7 @@ Then open <http://127.0.0.1:4330>.
 
 Tap the speaker and open its arrow for [**Listen at…**](SOUND.md). Follow the People Mover from the roof or hear a car pull away from the curb in the first edition. Both use the same sound player.
 
-Still to come are rain, small stories with people you can follow, and other painting styles. Outlines, streets and rails are from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, ODbL.
+Rain and small stories with people you can follow are still to come. Use the palette button or press S to choose oil, ink and watercolor, screenprint or gouache. Outlines, streets and rails are from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, ODbL.
 
 ## The first version
 

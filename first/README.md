@@ -1,6 +1,6 @@
 # Library Street, the first version
 
-This is the first version of [Library Street](../README.md): a living painting seen from an imagined perch on Hudson’s Tower. Across the copper roof is the white and green corner of 1274 Library. Watch for the lamp in the window just right of the door. It was the public one until 30 December 2026. It is kept as it was, still works, and can be [watched here](https://dills122.github.io/library-street/first/). The commit it was last published from has the tag `first-version`. Run every command below from this folder.
+This is the first version of [Library Street](../README.md): a living painting seen from an imagined perch on Hudson’s Tower. Across the copper roof is the white and green corner of 1274 Library. Watch for the lamp in the window just right of the door. It was the public one until 30 December 2026. It is kept as it was, still works, and can be [watched here](https://dills122.github.io/library-street/first/). It was last published from commit [`0afbab4`](https://github.com/dills122/library-street/tree/0afbab4). Run every command below from this folder.
 
 ## Leave it running
 

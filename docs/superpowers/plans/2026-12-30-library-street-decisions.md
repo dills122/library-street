@@ -91,5 +91,13 @@ Known and left as it is:
 ## The swap (30 December 2026)
 
 - The swap comes before the other painting styles and before music and sound, which the design had first. The owner asked for it.
-- The first version is kept twice: the tag `first-version` on the last commit it was published from, and `first/`, still built, tested and published at `/library-street/first/`. The design had the tag alone.
+- The first version is kept in `first/`, still built, tested and published at `/library-street/first/`. The design had a tag instead; tags could not be pushed from where this was built. The last commit it was published from is `0afbab4`.
 - A link saved in the first version opens the new painting at its date and hour, with its snow or clear sky, and paused if it was saved paused. Seed, tour, rain and style are ignored.
+
+## Three more styles, to try (30 December 2026)
+
+- Ink and watercolor, screenprint and gouache, all made in the browser from the same light, so every hour, season and passer-by works in each. Oil stays the default and is unchanged. All of them are public; which ones stay is decided over time.
+- They share four steps (`live/styles.js`): tone the scene, melt it into flat shapes (smaller ones near people and signs), draw lines from brightness and distance, then paper, ink or paint on top. Paper and dots are fixed to the canvas, so they keep still while people walk.
+- The screenprint has eight inks by day and eight by night. Snow on the ground is bare paper.
+- `check.mjs detail` uses a lower bar for these styles (.68, .60 and .70 against .80 for oil). They leave detail out on purpose; the bars were set after looking at the pictures. The gym's dark ribbed front loses the most.
+- Time per frame measured here, in software: within a fifth of oil. Not measured on a real graphics card or phone.

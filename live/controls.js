@@ -2,6 +2,7 @@
 import { Clock, dayOf, hourOf, keyOf, timeLabel, dateLabel, sunTimes } from './clock.js'
 import { SEASONS, seasonOn } from './season.js'
 import { leave } from './wish.js'
+import { STYLES, chosen, after, withStyle } from './styles.js'
 import { View, closeUp } from './view.js'
 import { Pace } from './pace.js'
 import { phase, moments, PLACES } from './daybook.js'
@@ -58,7 +59,10 @@ export function open({ audio, clock, canvas, stage, resize, draw, STEPS, wish, a
   const free = () => { place = null }, fit = () => { view.whole = !view.whole; $('#fit').setAttribute('aria-pressed', view.whole); $('#fit').title = view.whole ? 'Fill the window (F)' : 'Show whole painting (F)'; size() }, home = () => { free(); view.home(); lens() }, zoom = (k) => { if (k > 1) free(); view.zoom(k); lens() }, move = (x, y) => () => { free(); view.move(x, y); lens() }
   $('#live').addEventListener('click', live); $('#tour').addEventListener('click', watch); $('#pause').addEventListener('click', pause); $('#fit').addEventListener('click', fit); $('#closer').addEventListener('click', () => zoom(.72)); $('#wider').addEventListener('click', () => zoom(1 / .72)); $('#center').addEventListener('click', home)
   if (!document.fullscreenEnabled) $('#full').hidden = true; $('#full').addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}))
-  const KEYS = { ' ': pause, l: live, d: () => go(dayOf(clock.all) + 12.6), n: () => go(dayOf(clock.all) + 22), f: fit, 0: home, '+': () => zoom(.75), '=': () => zoom(.75), '-': () => zoom(1.33), ArrowLeft: move(-.12, 0), ArrowRight: move(.12, 0), ArrowUp: move(0, .12), ArrowDown: move(0, -.12) }
+  // how it is painted. It is kept for the next visit, where a browser keeps things
+  const pick = $('#style'), KEPT = 'library-street.style', paint = (name) => { stage.style = pick.value = name; stale = 90 }, choose = (name) => { paint(name); try { localStorage.setItem(KEPT, name) } catch {} try { history.replaceState(null, '', location.pathname + withStyle(location.search, name) + location.hash) } catch {} }
+  pick.append(...Object.entries(STYLES).map(([k, name]) => { const o = el('option', name); o.value = k; return o })); { let last = null; try { last = localStorage.getItem(KEPT) } catch {} paint(chosen(location.search, last)) } pick.addEventListener('change', () => { choose(pick.value); pick.blur() })
+  const KEYS = { s: () => choose(after(stage.style)), ' ': pause, l: live, d: () => go(dayOf(clock.all) + 12.6), n: () => go(dayOf(clock.all) + 22), f: fit, 0: home, '+': () => zoom(.75), '=': () => zoom(.75), '-': () => zoom(1.33), ArrowLeft: move(-.12, 0), ArrowRight: move(.12, 0), ArrowUp: move(0, .12), ArrowDown: move(0, -.12) }
   addEventListener('keydown', (e) => { reveal(); if (book.open || e.altKey || e.ctrlKey || e.metaKey) return; if (e.key === 'Escape') return home(); const k = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (!k || e.target.closest?.('input,select') || e.key === ' ' && e.target.closest?.('button') || e.repeat && !/^Arrow|[-+=]/.test(e.key)) return; e.preventDefault(); k() })
 
   // --- fingers and the mouse on the picture
