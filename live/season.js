@@ -24,6 +24,13 @@ export function weather(all, sky) {
     o.grey = Math.max(o.grey, ramp(from - 2.2, from - .1, all) * (1 - ramp(to + .2, to + 2.4, all))); o.snow = Math.max(o.snow, (.45 + .55 * roll(k, 'hard')) * ramp(from - .2, from + 1.1, all) * (1 - ramp(to - 1.1, to + .3, all))) }
   return seasonOn(all + 2.4) === 'winter' && seasonOn(all - 2.4) === 'winter' ? o : { grey: o.grey * edge(all), snow: o.snow * edge(all) }
 }
+/** How far the streets have been cleared, 0 (white) to 1. Cars keep two dark tracks open while it snows; within six hours of the last flakes the plow and the salt have done the rest */
+export function plowed(all, sky) {
+  if (seasonOn(all) !== 'winter') return 0; if (sky === 'clear') return CLEAR; let white = 0
+  for (let h = 0; h <= 6; h += .5) if (seasonOn(all - h) === 'winter') white = Math.max(white, weather(all - h, sky).snow * (1 - ramp(.5, 6, h)))
+  return CLEAR - (CLEAR - .22) * Math.min(1, white / .8)
+}
+const CLEAR = .61
 const edge = (all) => { let k = 1; for (let h = .2; h <= 2.4; h += .1) if (seasonOn(all + h) !== 'winter' || seasonOn(all - h) !== 'winter') k = Math.min(k, (h - .2) / 2.2); return k }          // the first and the last cloud of the winter keep clear of its midnights
 /** The garlands. up: how many hang, 0 to 1. They go up on the four days after the fourth Thursday in November and come down on the four after 4 January, from nine to five. lit: from dusk, give or take a few minutes, to eleven */
 export function festive(all) {

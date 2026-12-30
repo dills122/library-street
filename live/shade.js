@@ -7,9 +7,10 @@ float hs(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return
 float lit(sampler2D m,vec3 q,float span,float reach,float bias,float turn){float px=1./float(textureSize(m,0).x),wide=max(min(reach/(2.*span),24.*px),px*1.5),b=0.,n=0.;for(int i=0;i<8;i++){float r=(float(i)+.2)/8.,a=float(i)*2.39996+turn;float z=textureLod(m,q.xy+vec2(cos(a),sin(a))*r*wide,0.).r;if(z<q.z-bias){b+=z;n++;}}if(n<.5)return 1.;
  float gap=(q.z-b/n)*${(2 * DEEP).toFixed(1)},w=clamp(gap*.0053/(2.*span),px*.9,wide),s=0.;for(int i=0;i<12;i++){float r=sqrt((float(i)+.5)/12.),a=float(i)*2.39996+turn;s+=step(q.z-bias,textureLod(m,q.xy+vec2(cos(a),sin(a))*r*w,0.).r);}return s/12.;}
 vec3 inside(mat4 L,vec3 p){return (L*vec4(p,1.)).xyz*.5+.5;}
-float sunAt(vec3 p,vec3 n,float live){if(uSunlight.r<1e-4)return 0.;float slope=1.+2.*(1.-abs(dot(n,uSun))),turn=hs(floor(p*61.))*6.2832;vec3 q=inside(uL0,p+n*.05*slope);vec2 e=abs(q.xy-.5);
- if(max(e.x,e.y)<.49){float s=lit(uS0,q,${NEAR.toFixed(1)},1.1,.05*slope/${(2 * DEEP).toFixed(1)},turn);if(live>.5&&s>0.)s=min(s,lit(uS3,q,${NEAR.toFixed(1)},.12,.07/${(2 * DEEP).toFixed(1)},turn));return s;}
- q=inside(uL1,p+n*.22*slope);e=abs(q.xy-.5);if(max(e.x,e.y)<.49)return lit(uS1,q,340.,1.6,.25*slope/${(2 * DEEP).toFixed(1)},turn);q=inside(uL2,p+n*1.1*slope);e=abs(q.xy-.5);return max(e.x,e.y)<.49?lit(uS2,q,1900.,3.,1.3*slope/${(2 * DEEP).toFixed(1)},turn):1.;}`
+float empty=0.; /* what sunAt would have said without cars and people */
+float sunAt(vec3 p,vec3 n,float live){empty=0.;if(uSunlight.r<1e-4)return 0.;float slope=1.+2.*(1.-abs(dot(n,uSun))),turn=hs(floor(p*61.))*6.2832;vec3 q=inside(uL0,p+n*.05*slope);vec2 e=abs(q.xy-.5);
+ if(max(e.x,e.y)<.49){float s=lit(uS0,q,${NEAR.toFixed(1)},1.1,.05*slope/${(2 * DEEP).toFixed(1)},turn);empty=s;if(live>.5&&s>0.)s=min(s,lit(uS3,q,${NEAR.toFixed(1)},.12,.07/${(2 * DEEP).toFixed(1)},turn));return s;}
+ q=inside(uL1,p+n*.22*slope);e=abs(q.xy-.5);if(max(e.x,e.y)<.49)return empty=lit(uS1,q,340.,1.6,.25*slope/${(2 * DEEP).toFixed(1)},turn);q=inside(uL2,p+n*1.1*slope);e=abs(q.xy-.5);return empty=max(e.x,e.y)<.49?lit(uS2,q,1900.,3.,1.3*slope/${(2 * DEEP).toFixed(1)},turn):1.;}`
 const opt = { glslVersion: T.GLSL3, side: T.DoubleSide, fragmentShader: 'precision lowp float;out vec4 o;void main(){o=vec4(1.);}' }, POS = 'uniform mat4 uSunView;'
 export class Shade {
   constructor(gl, { v, i, trees, head }, size = 4096) {

@@ -1,5 +1,5 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict'
-import { SEASONS, seasonOn, weather, patio, festive } from '../season.js'
+import { SEASONS, seasonOn, weather, patio, festive, plowed } from '../season.js'
 import { fromKey, sunTimes } from '../clock.js'
 import { walkers, diners, wants } from '../hours.js'
 const at = (key, h = 0) => fromKey(key) + h
@@ -29,3 +29,14 @@ test('people sit outside from April to the first cold nights', () => {
   let seen = 0; for (let i = 0; i < 40; i++) for (let h = 0; h < 48; h += .5) if (wants('s' + i, at('2027-01-15') + h)) seen++; assert.equal(seen, 0); assert.equal(diners(at('2027-01-15', 19)), 0); assert.ok(diners(at('2027-07-15', 19)) > .9)
 })
 test('fewer people are out in winter', () => { for (const h of [8, 12.2, 17.3, 21]) { const k = walkers(at('2027-01-15', h)) / walkers(at('2027-06-20', h)); assert.ok(k > .55 && k < .7, `${k}`) } assert.equal(walkers(12), walkers(at('2027-06-20', 12))) })
+test('the streets are plowed: wheel tracks while it snows, wet lanes a few hours later, and never from one moment to the next', () => {
+  const winter = []; for (let h = at('2026-12-02'); h < at('2027-02-01'); h += .05) winter.push([weather(h).snow, plowed(h)])
+  for (const [, k] of winter) assert.ok(k >= .1 && k <= .7, `${k}: some snow always stays, and the tracks are always there`)
+  for (let i = 1; i < winter.length; i++) assert.ok(Math.abs(winter[i][1] - winter[i - 1][1]) < .05, 'three minutes change little')
+  const hard = winter.filter(([s]) => s > .8), dry = winter.filter((_, i) => i > 140 && winter.slice(i - 140, i + 1).every(([s]) => s === 0)); assert.ok(hard.length && dry.length)
+  assert.ok(Math.max(...hard.map((w) => w[1])) < .33, 'white again under hard snow'); assert.ok(Math.min(...dry.map((w) => w[1])) > .55, 'seven dry hours later the lanes are wet and dark')
+})
+test('to order: snow all day keeps the streets white but for the tracks, a clear winter day has them plowed, and there is nothing to plow outside winter', () => {
+  const d = at('2026-12-28'); for (let h = 0; h < 24; h += .5) { assert.ok(plowed(d + h, 'snow') < .4 && plowed(d + h, 'snow') >= .1); assert.ok(plowed(d + h, 'clear') > .55) }
+  for (const k of ['2027-05-05', '2027-07-04', '2027-10-18']) assert.equal(plowed(at(k, 12)), 0); assert.equal(plowed(13), 0)
+})
