@@ -1,7 +1,7 @@
-// Takes pictures of the live painting at chosen moments.   node look.mjs outdir WxH name:t[:cx,cy,h[:plain|empty[:hour]]] ...
+// Takes pictures of the live painting at chosen moments, in SEASON (summer if none is given), under SKY (clear or snow in winter; else as it comes).   node look.mjs outdir WxH name:t[:cx,cy,h[:plain|empty[:hour]]] ...
 import { open } from './chrome.mjs'; import { serve } from './serve.mjs'; import { writeFileSync } from 'node:fs'
 const [out, wh, ...jobs] = process.argv.slice(2), [w, h] = wh.split('x').map(Number), s = await serve(), fine = process.env.FINE ?? 4
-const p = await open(`${s.url}/?still=1&w=${w}&h=${h}&fine=${fine}`, { width: 800, height: 450, ready: 'window.ready', wait: 90000 })
+const p = await open(`${s.url}/?still=1&w=${w}&h=${h}&fine=${fine}&season=${process.env.SEASON ?? 'summer'}&sky=${process.env.SKY ?? ''}`, { width: 800, height: 450, ready: 'window.ready', wait: 90000 })
 try { for (const j of jobs) { const [name, t, v, how, hour] = j.split(':'), [cx, cy, z] = (v || '0.8889,0.5,1').split(',').map(Number)
   const r = await p.run(`(async()=>{const go=()=>api.draw(${t},{cx:${cx},cy:${cy},h:${z}},${how !== 'plain'},${how !== 'empty'},${hour || 21.4667});go();for(let i=0;i<400&&api.stage.missing;i++){await new Promise(r=>setTimeout(r,50));go()}const a=performance.now();go();const g=api.gl.getContext();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4));const ms=performance.now()-a;return {ms:Math.round(ms),marks:api.stage.marks.n,strokes:api.stage.paint.count,pieces:api.stage.tiles.size,error:g.getError(),url:document.querySelector('canvas').toDataURL('image/jpeg',.93)}})()`)
   writeFileSync(`${out}/${name}.jpg`, Buffer.from(r.url.split(',')[1], 'base64')); delete r.url; console.log(name, JSON.stringify(r)) } for (const x of p.problems) console.log('problem:', x.slice(0, 900)) } finally { await p.close(); s.close() }

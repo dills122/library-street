@@ -1,19 +1,23 @@
 # Library Street, live
 
-The painted view from the Hudson's terrace, moving, at any hour of a June day. Blender's empty block comes as pictures of its light in parts: sky from overhead and from three sides, street lamps, shops, every window. The browser mixes those for the minute on Detroit's clock, adds the sun with real shadows, puts people, dogs, cars and the People Mover in, then paints the whole frame in oil.
+The painted view from the Hudson's terrace, moving, at any hour of any day of the year. Blender's empty block comes as pictures of its light in parts: sky from overhead and from three sides, street lamps, shops, every window. The browser mixes those for the minute on Detroit's clock, adds the sun of that date with real shadows, puts people, dogs, cars and the People Mover in, then paints the whole frame in oil.
 
     node serve.mjs 4330                                          # then open http://127.0.0.1:4330
     node --test tests/*.test.mjs                                 # the clockwork: lights, lanes, train, people, guests, pieces
-    node check.mjs [walk|day|detail|calm|speed|load]             # a day of people, a day of light, windows surviving the brush, paint flicker, time per frame, first load
+    node check.mjs [walk|day|detail|calm|speed|load|seasons]     # a day of people, a day of light, windows surviving the brush, paint flicker, time per frame, first load, going from season to season
     node look.mjs outdir 1600x900 name:5000:.79,.315,.14::21.45  # one picture: moment, center x, center y, height seen, then the hour
+    SEASON=winter SKY=clear node look.mjs …                      # the same in another season, on the day season.js has for the tools; SEASON works for check.mjs too
     JOBS=4 node film.mjs out.mp4 1280x720                        # the scenes in film.json, a quarter in each of four browsers; needs ffmpeg
 
-The page opens on the minute it is in Detroit, whatever the season: it is always a day in June here. Nothing that moves is stored. Every walk, car, train and dinner follows from the clock, so everybody sees the same street. The older painting in the folder above is a separate piece and shares no code with this one.
+The page opens on the minute it is in Detroit, in the season it is there: winter from 1 December, spring from 16 March, summer from 1 June, autumn from 22 September. Each season is a set of pictures of its own (`data/winter-view` and so on), so the page opens again to change it; pieces that look the same are borrowed from summer (`same` in `plate.json`). If a season's pictures cannot be had, it shows a day in June and says so. The address can ask for a moment: `?season=autumn&at=17.5`, `?date=2027-05-05`, `?sky=snow` or `?sky=clear` in winter. Nothing that moves is stored. Every walk, car, train and dinner follows from the clock, so everybody sees the same street. The older painting in the folder above is a separate piece and shares no code with this one.
 
 | File | What it does |
 |---|---|
 | `clock.js` | what time it is in the picture: live, visits, pausing, a whole day in 90 seconds |
 | `controls.js`, `view.js` | buttons, keys, the track, the daybook; leaning in, looking around, the whole painting |
+| `season.js` | what the date changes: which picture, snow days, how many people and in what clothes, tables outside, garlands |
+| `wish.js` | takes a wish for another season along when the page opens again |
+| `garlands.js`, `snow.js` | December's garlands, going up, lit and coming down; falling snow |
 | `daybook.js` | the name of an hour, and what is worth seeing on a day |
 | `day.js` | where the sun stands, sky color, lamps, haze, and who has a light on, for any minute |
 | `shade.js` | the sun's shadows: city and trees (redrawn as the sun moves), people and cars (every frame) |
@@ -35,6 +39,7 @@ After changing the scene, from `../blender` (each line `blender -b … -P`, see 
 3. `pack.py -- parts summer-view 8`, then `4`, `2`, `1` and `looks`
 4. `live.py` with `light a`, `light b`, `light w`, `light s0` to `light s5`, `ground`, `shadows`, `track` and `cars`; `sky.py` only if the sky model changes
 5. copy `build/summer-place.json` to `../live/data/place.json`
-6. here: `node routes.mjs`, `node squeeze.mjs`, then the tests and checks
+6. the other seasons, each from its own `.blend`: `scene.py -- build winter`, `parts.py -- view winter first,sharp,rest`, `pack.py -- parts winter-view 8` and so on, `live.py -- light a winter` to `light s5 winter`, `live.py -- shadows winter`. Spring and autumn differ only where something grows or falls: `parts.py -- look view summer`, `look view autumn`, then `parts.py -- vary view autumn first,sharp,rest summer`, `pack.py -- parts autumn-view 8 summer-view` and so on, `live.py -- shadows autumn`
+7. here: `node routes.mjs`, `node squeeze.mjs`, then the tests and checks
 
 The brush, three.js and the letters keep their own licences beside them: `LICENSE-open-all-night.txt`, `vendor/THREE-LICENSE.txt`, `fonts/`. Map data needs its OpenStreetMap credit on the page; it is at the end of the daybook.
