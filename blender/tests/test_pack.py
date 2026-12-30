@@ -1,4 +1,5 @@
 """What is packed for the browser comes out again as it went in. The reading here is what live/stage.js does."""
+import io
 import json
 import math
 import os
@@ -25,6 +26,14 @@ def layers(h, w, **k):
     """A flat gray wall, or whatever else is asked for."""
     L = dict(K=np.full((h, w, 3), .5), s=np.full((h, w, 3), .3), l=np.full((h, w, 3), .1), w=np.zeros((h, w, 3)), code=np.zeros((h, w), int), z=np.full((h, w), 100.), n=np.zeros((h, w, 3)) + (0, 0, 1), mat=np.zeros((h, w)))
     return {**{a: (b if a == 'code' else b.astype(np.float32)) for a, b in L.items()}, **k}
+
+
+def apart(b):
+    """The pictures in one packed piece: each begins with RIFF and its own length."""
+    out = []
+    while b:
+        assert b[:4] == b'RIFF' and b[8:12] == b'WEBP'; n = 8 + int.from_bytes(b[4:8], 'little'); out.append(b[:n]); b = b[n:]
+    return out
 
 
 def decoded(d, n):
@@ -81,21 +90,21 @@ class Pack(unittest.TestCase):
 
     def test_plate_says_where_we_stand_and_which_pieces_there_are(self):
         with tempfile.TemporaryDirectory() as t:
-            for f in [p + k + '.webp' for p in ('1-0-0', '8-3-5') for k in 'kslwdn'] + ['s0.webp']:
+            for f in ('1-0-0.webp', '8-3-5.webp', 's0.webp', '8-1-1.webp.part'):
                 open(f'{t}/{f}', 'w').close()
             pack.plate(t, camera()); p = json.loads(pathlib.Path(t, 'plate.json').read_text())
         self.assertEqual(p['eye'], list(TERRACE)); self.assertEqual(p['tiles'], [[1, 0, 0], [8, 3, 5]]); self.assertAlmostEqual(p['tan'], math.tan(math.radians(40)))
 
-    def test_a_piece_with_a_file_missing_is_not_listed(self):
-        with tempfile.TemporaryDirectory() as t:
-            for f in [f'1-0-0{k}' for k in 'kslwdn'] + [f'4-1-2{k}' for k in 'kslwd'] + ['s0']:
-                pathlib.Path(t, f + '.webp').write_bytes(b'')
-            self.assertEqual(pack.plate(t, camera()), [[1, 0, 0]])
+    def test_a_piece_is_one_file_with_six_pictures_in_it(self):
+        for tool in (pack.CWEBP, None):
+            with tempfile.TemporaryDirectory() as t:
+                old, pack.CWEBP = pack.CWEBP, tool; code = np.zeros((36, 64), int); code[8:20, 8:20] = 700; pack.emit(t, layers(36, 64, code=code), camera(), 1, 0, 0); pack.CWEBP = old
+                self.assertEqual(os.listdir(t), ['1-0-0.webp']); self.assertEqual(Image.open(f'{t}/1-0-0.webp').size, (64, 36)); six = [np.array(Image.open(io.BytesIO(b))) for b in apart(pathlib.Path(t, '1-0-0.webp').read_bytes())]
+            self.assertEqual([a.shape[:2] for a in six], [(36, 64)] * 4 + [(18, 32)] * 2); self.assertEqual(decoded(six[4], six[5])[1][6, 6], 700); self.assertAlmostEqual((six[0][5, 5, 0] / 255) ** 2, .5, 1)
 
     def test_a_season_is_not_there_until_its_whole_view_is(self):
         with tempfile.TemporaryDirectory() as t:
-            for k in 'kslwdn':
-                pathlib.Path(t, f'8-3-5{k}.webp').write_bytes(b'')
+            pathlib.Path(t, '8-3-5.webp').write_bytes(b'')
             self.assertEqual(pack.plate(t, camera()), [[8, 3, 5]]); self.assertFalse(pathlib.Path(t, 'plate.json').exists())
 
     def test_an_unchanged_piece_is_borrowed_and_not_written_twice(self):
@@ -103,8 +112,7 @@ class Pack(unittest.TestCase):
         out = pack.borrowed(own, same, {(1, 0, 0), (2, 0, 0), (2, 1, 0), (2, 0, 1), (2, 1, 1), (8, 3, 5)} | whole)
         self.assertEqual(out, {(2, 0, 0), (2, 1, 0), (2, 1, 1), (8, 3, 5)} | (whole - {(4, 0, 2)}))         # not the whole picture and the quarter that hold the changed piece, nor one the other season has not packed
         with tempfile.TemporaryDirectory() as t:
-            for k in 'kslwdn':
-                pathlib.Path(t, f'1-0-0{k}.webp').write_bytes(b'')
+            pathlib.Path(t, '1-0-0.webp').write_bytes(b'')
             made = pack.plate(t, camera(), {(8, 3, 5)}, 'summer-view'); p = json.loads(pathlib.Path(t, 'plate.json').read_text())
         self.assertEqual(made, [[1, 0, 0], [8, 3, 5]]); self.assertEqual(p['tiles'], made); self.assertEqual(p['same'], {'8-3-5': 'summer-view'})
 

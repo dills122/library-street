@@ -4,7 +4,7 @@
   python3 with bpy: pack.py parts autumn-view 8 summer-view       (a season made out of another by parts.py vary: what is the same is not written twice)
   python3 with bpy: pack.py looks                     (the color recipe)
 
-Each piece becomes six pictures:
+Each piece becomes six pictures, one after another in one file (each begins with RIFF and its own length; whatever opens the file shows the first):
   k surface color   s sky light: overhead, sunset side, sunrise side   l south sky, street lamps, shop doors
   w every room, sign and colored light on   d distance, brush, sway   n which way it faces, which window
 Uses the program cwebp if it is there, which keeps small colored things a little crisper, and Pillow if not.
@@ -16,6 +16,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); OUT = f'{HERE}/../live/data'
@@ -123,10 +124,15 @@ def shrink(four):
 
 
 def emit(dst, L, cam, q, i, j):
-    sky, x, y = prepare(L, cam, q, i, j); L, cover = cutout(L, sky); h, w = L['z'].shape; n = np.random.default_rng(1).random((h, w, 3)) - .5; put = lambda k, a, m: picture(f'{dst}/{q}-{i}-{j}{k}.webp', (a * 255 + .5 + m).clip(0, 255).astype(np.uint8))
+    with tempfile.TemporaryDirectory() as t:
+        six(t, L, cam, q, i, j); new = Path(dst, f'{q}-{i}-{j}.webp.part'); new.write_bytes(b''.join(Path(t, k + '.webp').read_bytes() for k in 'kslwdn')); new.rename(f'{dst}/{q}-{i}-{j}.webp')
+
+
+def six(dst, L, cam, q, i, j):
+    sky, x, y = prepare(L, cam, q, i, j); L, cover = cutout(L, sky); h, w = L['z'].shape; n = np.random.default_rng(1).random((h, w, 3)) - .5; put = lambda k, a, m: picture(f'{dst}/{k}.webp', (a * 255 + .5 + m).clip(0, 255).astype(np.uint8))
     put('k', np.dstack([L['K'].clip(0, 1) ** .5, cover]), np.dstack([n, 0 * cover])); put('s', log(L['s'], SKYC, SKYT), n); put('l', np.stack([log(L['l'][..., 0], SKYC, SKYT), log(L['l'][..., 1], LAMC, LAMT), log(L['l'][..., 2], LAMC, LAMT)], -1), n); put('w', log(L['w'], C, TOP), n)
     for k, a in zip('dn', numbers(L, sky, brush(L, sky, x, y, cam, q, i, j))):
-        picture(f'{dst}/{q}-{i}-{j}{k}.webp', a, exact=True)
+        picture(f'{dst}/{k}.webp', a, exact=True)
 
 
 # ---------------------------------------------------------------- the whole picture
@@ -160,8 +166,8 @@ def borrowed(own, same, theirs):
 
 
 def plate(dst, cam, same=(), base=''):
-    """Where we stand, and which pieces are there with all their pictures, or are borrowed from another season. Without the whole view, 1-0-0, it is not written: the page takes a season that has it for finished."""
-    files = set(os.listdir(dst)); own = [[int(v) for v in f[:-6].split('-')] for f in files if f.endswith('k.webp') and all(f[:-6] + k + '.webp' in files for k in 'kslwdn')]; lent = [list(p) for p in same if list(p) not in own]; made = sorted(own + lent)
+    """Where we stand, and which pieces are there, or are borrowed from another season. Without the whole view, 1-0-0, it is not written: the page takes a season that has it for finished."""
+    own = [[int(v) for v in f[:-5].split('-')] for f in os.listdir(dst) if re.fullmatch(r'\d+-\d+-\d+\.webp', f)]; lent = [list(p) for p in same if list(p) not in own]; made = sorted(own + lent)
     if [1, 0, 0] in made:
         Path(dst, 'plate.json').write_text(json.dumps(dict(eye=list(TERRACE), turn=cam['turn'], tan=cam['tan'], shift=cam['shift'], tiles=made, **(dict(same={'-'.join(map(str, p)): base for p in sorted(lent)}) if lent else {}))))
     return made
