@@ -6,7 +6,7 @@
   },
   "scripts": {
     "sync:engine": "node tools/engine.mjs --sync",
-    "build": "node tools/engine.mjs && node build.mjs",
+    "build": "node tools/sound.mjs && node tools/engine.mjs && node build.mjs",
     "test": "node --test *.cjs",
     "check": "npm test && npm run build"
   },

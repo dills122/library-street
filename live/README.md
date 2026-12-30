@@ -12,7 +12,7 @@ The painted view from the Hudson's terrace, moving, at any hour of any day of th
 
 The palette button or the S key changes how it is painted, and `?style=ink` (or `print`, `gouache`) opens it that way. The choice is kept in the browser.
 
-The page opens on the minute it is in Detroit, in the season it is there: winter from 1 December, spring from 16 March, summer from 1 June, autumn from 22 September. Each season is a set of pictures of its own (`data/winter-view` and so on), so the page opens again to change it; pieces that look the same are borrowed from summer (`same` in `plate.json`). One file holds one piece: its colors, distances and four lights as six pictures one after another, because the preview page takes no more than 512 files. Sizes: summer 49 MB, winter 56, autumn 47, spring 43, everything in `data/` 208. The first picture needs 10 to 11 MB, and the sharp pieces come only where somebody leans in. If a season's pictures cannot be had, it shows a day in June and says so. The address can ask for a moment: `?season=autumn&at=17.5`, `?date=2027-05-05`, `?sky=snow` or `?sky=clear` in winter. Nothing that moves is stored. Every walk, car, train and dinner follows from the clock, so everybody sees the same street. The older painting in the folder above is a separate piece and shares no code with this one.
+The page opens on the minute it is in Detroit, in the season it is there: winter from 1 December, spring from 16 March, summer from 1 June, autumn from 22 September. Each season is a set of pictures of its own (`data/winter-view` and so on), so the page opens again to change it; pieces that look the same are borrowed from summer (`same` in `plate.json`). One file holds one piece: its colors, distances and four lights as six pictures one after another, because the preview page takes no more than 512 files. Sizes: summer 49 MB, winter 56, autumn 47, spring 43, everything in `data/` 208. The first picture needs 10 to 11 MB, and the sharp pieces come only where somebody leans in. If a season's pictures cannot be had, it shows a day in June and says so. The address can ask for a moment: `?season=autumn&at=17.5`, `?date=2027-05-05`, `?sky=snow` or `?sky=clear` in winter. Nothing that moves is stored. Every walk, car, train and dinner follows from the clock, so everybody sees the same street. The older painting in the folder above is a separate painting. They share the sound player and recordings.
 
 Blender's winter is white all over, streets too. The browser clears them (`uPlow` in `stage.js`): `data/winter/road.webp` is the ground without snow, `clear.webp` says which spot clears how early, and `plowed` in `season.js` how far it has come at this hour. Two tracks stay open while it snows; six hours after the last flakes the lanes are wet and dark, with slush between them and a bank at the curb. Without the two files the streets stay white.
 
@@ -20,7 +20,8 @@ In oil, the street is painted from a picture without anybody on it, so its strok
 
 | File | What it does |
 |---|---|
-| `clock.js` | what time it is in the picture: live, visits, pausing, a whole day in 90 seconds |
+| `listen.js`, `terrace.js`, `detroit.js` | [Sound and music](../SOUND.md), from the actual walkers, occupied tables, traffic and train. Tap the speaker or press M. |
+| `clock.js` | what time it is in the picture, including visits, pausing and a whole day in 90 seconds |
 | `controls.js`, `view.js` | buttons, keys, the track, the daybook; leaning in, looking around, the whole painting |
 | `season.js` | what the date changes: which picture, snow days, how far the streets are plowed, how many people and in what clothes, tables outside, garlands |
 | `wish.js` | takes a wish for another season along when the page opens again |

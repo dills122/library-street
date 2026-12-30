@@ -1,28 +1,10 @@
 'use strict'
 // Audio is opt-in on every visit. A saved mix never unlocks playback.
 function listenToStreet(){
-  const button=$('speaker'),menu=$('soundMenu'),panel=$('mixer')
+  const button=$('speaker')
   const track=$('trackName'),next=$('nextTrack')
-  const levels=[$('songLevel'),$('streetLevel')]
   let ctx,engine,loading,wanted=false,interval,suspendTimer
-  function updateMix(remember=false){
-    for(const input of levels){
-      $(input.id+'Value').textContent=input.value+'%'
-      if(remember)try{localStorage.setItem('libraryStreet.'+input.id,input.value)}catch{}
-    }
-    engine?.mixLevels(...levels.map(el=>el.valueAsNumber/100))
-  }
-  for(const input of levels){
-    const val=saved(input.id)
-    if(val!==null&&/^\d{1,3}$/.test(val)&&+val<=100)input.value=val
-    input.oninput=()=>updateMix(true)
-  }
-  updateMix()
-  function showPanel(open){
-    panel.hidden=!open
-    menu.setAttribute('aria-expanded',String(open))
-    showControls()
-  }
+  const mix=mixLevels($,()=>engine,'libraryStreet.')
   function describe(){
     const on=wanted&&!!engine
     button.setAttribute('aria-pressed',String(wanted))
@@ -33,8 +15,16 @@ function listenToStreet(){
     if(!wanted)track.textContent='Sound off'
     else if(!engine)track.textContent='Tuning in…'
   }
-  const sync=()=>engine.tick(frame,!paused&&!inPanel()&&(!!tour||$('speed').value==='1'))
+  const details=listeningPanel($,()=>engine,'libraryStreet.adaptive.v1')
+  const sync=()=>{
+    if(!frame||document.hidden||!wanted)return
+    const state=streetSoundState(frame,!paused&&!inPanel(),listenView(details.follow()))
+    state.speed=tour?1:Number($('speed').value)
+    engine.update(state);details.report(state)
+  }
+  if(new URLSearchParams(location.search).has('review'))window.soundStatus=()=>({enabled:wanted,playing:wanted&&!!engine,state:ctx?.state,sound:engine?.status()})
   function quiet(){
+    revision++
     clearInterval(interval)
     engine?.audible(false)
     clearTimeout(suspendTimer)
@@ -42,19 +32,22 @@ function listenToStreet(){
       if(ctx&&(!wanted||document.hidden))ctx.suspend().catch(()=>{})
     },450)
   }
+  let revision=0
   async function activate(){
+    const mark=++revision
     clearTimeout(suspendTimer)
     try{
-      ctx??=new AudioContext({latencyHint:'playback'})
+      ctx??=new AudioContext({latencyHint:'playback',sampleRate:32000})
       const resumed=ctx.resume()
-      loading??=decodeStreet(ctx,streetRecordings).then(bank=>streetAudio(ctx,bank,title=>{
+      loading??=openSoundBank(ctx,{...libraryAudio,...originalMusic()},decodeStreet).then(bank=>createAdaptive(ctx,bank,title=>{
         if(wanted)track.textContent=title
         track.dataset.name=title
       }))
       const [audio]=await Promise.all([loading,resumed])
-      engine=audio
+      if(mark!==revision)return
+      engine=audio;details.show();showControls()
       if(!wanted||document.hidden){quiet();return}
-      updateMix()
+      mix.apply()
       if(track.dataset.name)track.textContent=track.dataset.name
       sync()
       engine.audible(true)
@@ -62,6 +55,7 @@ function listenToStreet(){
       interval=setInterval(sync,100)
       describe()
     }catch(err){
+      if(mark!==revision)return
       wanted=false;loading=null;engine=null
       clearInterval(interval)
       ctx?.close().catch(()=>{});ctx=null
@@ -72,26 +66,14 @@ function listenToStreet(){
   }
   button.onclick=()=>{
     wanted=!wanted
-    if(wanted&&levels.every(el=>el.valueAsNumber===0)){
-      for(const el of levels)el.value=el.defaultValue
-      updateMix(true)
-    }
+    if(wanted)mix.restoreIfSilent()
     describe()
-    showPanel(false)
+    overlay.panel(false)
+    showControls()
     if(wanted)activate()
     else quiet()
   }
   next.onclick=()=>{if(wanted&&engine)engine.next()}
-  menu.onclick=()=>showPanel(panel.hidden)
-  document.addEventListener('pointerdown',e=>{
-    if(!panel.hidden&&!e.target.closest('#listen'))showPanel(false)
-  })
-  document.addEventListener('focusin',e=>{
-    if(!panel.hidden&&!e.target.closest('#listen'))showPanel(false)
-  })
-  document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&!panel.hidden){showPanel(false);menu.focus()}
-  })
   document.addEventListener('visibilitychange',()=>{
     if(!wanted)return
     if(document.hidden)quiet()

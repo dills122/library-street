@@ -24,6 +24,7 @@ export const PLACES = [
   { name: 'Vicente’s', note: 'Cuban food, blue neon', at: [6, 70.5, 3.4], h: .15 },
   { name: 'Mootz', note: 'Pizza, whole or by the slice', at: [33.5, 53, 3.4], h: .12 },
   { name: 'The patios', note: 'Under the garage', at: [45.5, 46.5, 2], h: .13 },
+  { name: 'The garage roof', note: 'Above the mural', at: [66, 46, 34], h: .13 },
   { name: '7 Greens', note: 'Salads, by the glass stair', at: [60.5, 39, 3], h: .13 },
   { name: 'The People Mover', note: 'Passes every three minutes', at: [-29, 40, 9], h: .34 },
   { name: 'Young Lincoln', note: 'On the library’s lawn', at: [-7, 47, 1.5], h: .2 },
