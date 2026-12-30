@@ -3,6 +3,7 @@ import * as T from 'three'
 import { Painter } from './paint.js'
 import { SUN } from './shade.js'
 import { Snow } from './snow.js'
+import { Press } from './styles.js'
 import { ASPECT, pieces, hidden, whereabouts } from './pieces.js'
 const VS = 'out vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', flat = new T.PlaneGeometry(2, 2), nobody = new T.Camera()
 const opt = { depthTest: false, depthWrite: false, blending: T.NoBlending, glslVersion: T.GLSL3 }
@@ -83,6 +84,8 @@ void main(){vec4 s=texture(uScene,v);vec3 c=s.rgb+.10*(.55*B(4.)+.3*B(14.)+.15*B
     catch (e) { this.tiles.delete(k); if (q === 1) throw e; const wait = Math.min(12e4, 2 * (this.late.get(k)?.wait ?? 2500)); this.late.set(k, { wait, at: now + wait }); return console.warn(String(e)) }
     this.late?.delete(k); this.tiles.set(k, { mesh: this.piece(own, [q, i, j]), q, i, j, used: 0, born: q === 1 || this.instant ? -1e9 : performance.now(), own }) }
   #lay(t, clear = 1) { t.mesh.material.uniforms.uIn.value = clear; this.gl.render(t.mesh, nobody) }
+  /** which way it is painted: a name from styles.js */
+  style = 'oil'
   // let go of sharp pieces nobody has looked at for a while. spare: how many to keep all the same
   spare = 9
   tidy(most = this.spare) { const t = [...this.tiles].filter(([, t]) => t && t.q > 1).sort((a, b) => a[1].used - b[1].used); for (const [k, v] of t.slice(0, Math.max(0, t.length - most))) if (this.frame - v.used > 90) { for (const x of v.own) free(x); v.mesh.material.dispose(); this.tiles.delete(k) } }
@@ -120,6 +123,6 @@ void main(){vec4 s=texture(uScene,v);vec3 c=s.rgb+.10*(.55*B(4.)+.3*B(14.)+.15*B
     const M = this.marks; for (const k of 'abc') { const a = this.markMesh.geometry.getAttribute('m' + k); a.clearUpdateRanges(); a.addUpdateRange(0, M.n * 4); a.needsUpdate = true } this.markMesh.geometry.instanceCount = M.n; const cc = gl.getClearColor(new T.Color()), ca = gl.getClearAlpha(); gl.setRenderTarget(this.shade); gl.setClearColor(0xffffff, 1); gl.clear(true, false, false); if (M.n) gl.render(this.markMesh, nobody); gl.setClearColor(cc, ca); G.uShade.value = this.shade.texture
     gl.setRenderTarget(this.S); gl.clear(true, true, false); gl.render(this.toScene, nobody); for (const m of things) gl.render(m, nobody)
     G.uScene.value = this.S.texture; go(this.toHot, this.hot); G.uHot.value = this.hot.texture; go(this.develop, this.paint.scene); G.uScene.value = null
-    this.paint.u.uNight.value = G.uNight.value; this.paint.u.uVeil.value = .8 * this.D.grey * (1 - this.D.snow); this.paint.folk = things.length > 0; if (painted) this.paint.draw(view, null, time); else go(this.plain, null); if (this.D.snow > .001) (this.snow ??= new Snow(gl, G, this.P.tan)).draw(this.D.snow, this.D.dark, this.h)
+    this.paint.u.uNight.value = G.uNight.value; this.paint.u.uVeil.value = .8 * this.D.grey * (1 - this.D.snow); this.paint.folk = things.length > 0; if (painted && this.style !== 'oil') (this.press ??= new Press(gl, this.paint, G, this.S.textures[1])).draw(this.style, this.paint, view, this.P.name === 'winter-view'); else if (painted) this.paint.draw(view, null, time); else go(this.plain, null); if (this.D.snow > .001) (this.snow ??= new Snow(gl, G, this.P.tan)).draw(this.D.snow, this.D.dark, this.h)
   }
 }

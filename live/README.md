@@ -7,7 +7,10 @@ The painted view from the Hudson's terrace, moving, at any hour of any day of th
     node check.mjs [walk|day|detail|calm|speed|load|seasons]     # a day of people, a day of light, windows surviving the brush, paint flicker, time per frame, first load, going from season to season
     node look.mjs outdir 1600x900 name:5000:.79,.315,.14::21.45  # one picture: moment, center x, center y, height seen, then the hour
     SEASON=winter SKY=clear node look.mjs …                      # the same in another season, on the day season.js has for the tools; SEASON works for check.mjs too
+    STYLE=ink,print node look.mjs …                              # in another style than oil, or in several; one style works for check.mjs too
     JOBS=4 node film.mjs out.mp4 1280x720 [film-seasons.json]    # the scenes in film.json, or in another list, a quarter in each of four browsers; needs ffmpeg
+
+The palette button or the S key changes how it is painted, and `?style=ink` (or `print`, `gouache`) opens it that way. The choice is kept in the browser.
 
 The page opens on the minute it is in Detroit, in the season it is there: winter from 1 December, spring from 16 March, summer from 1 June, autumn from 22 September. Each season is a set of pictures of its own (`data/winter-view` and so on), so the page opens again to change it; pieces that look the same are borrowed from summer (`same` in `plate.json`). One file holds one piece: its colors, distances and four lights as six pictures one after another, because the preview page takes no more than 512 files. Sizes: summer 49 MB, winter 56, autumn 47, spring 43, everything in `data/` 208. The first picture needs 10 to 11 MB, and the sharp pieces come only where somebody leans in. If a season's pictures cannot be had, it shows a day in June and says so. The address can ask for a moment: `?season=autumn&at=17.5`, `?date=2027-05-05`, `?sky=snow` or `?sky=clear` in winter. Nothing that moves is stored. Every walk, car, train and dinner follows from the clock, so everybody sees the same street. The older painting in the folder above is a separate piece and shares no code with this one.
 
@@ -22,6 +25,7 @@ The page opens on the minute it is in Detroit, in the season it is there: winter
 | `day.js` | where the sun stands, sky color, lamps, haze, and who has a light on, for any minute |
 | `shade.js` | the sun's shadows: city and trees (redrawn as the sun moves), people and cars (every frame) |
 | `stage.js`, `paint.js` | mix the light, put city, figures, glow and color together, and paint them |
+| `styles.js` | three other ways of painting the same light: ink and watercolor, screenprint, gouache |
 | `pieces.js`, `pace.js` | which pieces of the picture to load for a view, soft to sharp; a lighter brush on a slow computer |
 | `streets.js` | lanes, signals (once round in 90 s) and crossings |
 | `traffic.js`, `train.js` | cars that keep behind each other and stop at red; the People Mover, every three minutes from seven to midnight |

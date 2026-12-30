@@ -9,6 +9,7 @@ import { Garlands } from './garlands.js'
 import { ASPECT } from './pieces.js'
 import { framed } from './view.js'
 import { open } from './controls.js'
+import { styleNamed } from './styles.js'
 import { Bodies, Cars, signals } from './figures.js'
 import { Traffic } from './traffic.js'
 import { Train } from './train.js'
@@ -26,7 +27,7 @@ try {
   const canvas = $('canvas'), gl = new T.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: still, powerPreference: 'high-performance' }); gl.outputColorSpace = T.LinearSRGBColorSpace; gl.toneMapping = T.NoToneMapping; gl.setPixelRatio(1)
   // first the street itself, with its light and shadows. Whatever is missing of a season, down to the last picture of the whole view, it is June instead
   const phone = matchMedia('(pointer:coarse)').matches
-  const first = async () => { const [plate, ...shade] = await Promise.all([J(`${time}-view/plate.json`), J(own('shade.json')), ...['shade-v.bin', 'shade-i.bin', 'shade-trees.bin'].map((f) => BIN(own(f)))]), stage = new Stage(gl, { ...plate, name: time + '-view' }, 'data/'); stage.instant = still; if (phone) stage.spare = 2; await stage.ready(); return [stage, ...shade] }
+  const first = async () => { const [plate, ...shade] = await Promise.all([J(`${time}-view/plate.json`), J(own('shade.json')), ...['shade-v.bin', 'shade-i.bin', 'shade-trees.bin'].map((f) => BIN(own(f)))]), stage = new Stage(gl, { ...plate, name: time + '-view' }, 'data/'); stage.instant = still; if (still) stage.style = styleNamed(q.get('style')); if (phone) stage.spare = 2; await stage.ready(); return [stage, ...shade] }
   const [place, sh, sb, [stage, th, tv, ti, tt]] = await Promise.all([J('place.json'), J('sky.json'), BIN('sky.bin'), first().catch((e) => { if (time === 'summer' || still) throw e; console.warn(String(e)); time = 'summer'; sky = 'clear'; return first() })]); stage.shader = new Shade(gl, { v: new Float32Array(tv), i: new Uint32Array(ti), trees: new Uint16Array(tt), head: th }, still && +q.get('sun') || (phone ? 2048 : 4096))
   const day = new Day(sh, sb, place.rooms), BEAM = [1.15, .9, .5], api = window.api = { stage, day, gl }, green = new Garlands(place.garlands, new Bodies(stage.G, 2600)), season = SEASONS[time]
   const back = still || time === asked ? 0 : dayOf(wish.all ?? clock.all) - season.day, seen = (all) => all >= 1000 ? all - back : time === 'summer' ? all : season.day + all + (all < 4 ? 24 : 0)          // the tools give an hour alone

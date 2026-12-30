@@ -41,6 +41,7 @@ nav svg{color:var(--gold)}
 #live[aria-pressed=true]{border-color:#dfb47a66;background:#dbab6710}
 #live[aria-pressed=true]:before{background:var(--gold);box-shadow:0 0 9px #edbf7999}
 .icon{min-width:37px;border-radius:50%}.icon:hover{background:#ffffff0e}
+.pick{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:38px}.pick select{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer;font-size:16px}.pick option{background:#181e20}.pick:has(:focus-visible){outline:2px solid var(--gold);outline-offset:4px}
 canvas{cursor:grab;touch-action:none}
 canvas:active{cursor:grabbing}
 #wait{position:absolute;z-index:1;inset:46% 8% auto;margin:0;text-align:center;font:22px Gallery,Georgia,serif;text-shadow:0 1px 8px #000,0 0 2px #000;opacity:0;animation:come 1s 1s forwards}.ready #wait,.failed #wait{display:none}
@@ -149,6 +150,7 @@ body.idle canvas:not(:active){cursor:none}
 <button id="tour" aria-label="Watch a day" aria-pressed="false" title="Watch a day in 90 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17h20M5 21h14M6 14a6 6 0 0 1 12 0M12 2v3M4 6l2 2m14-2-2 2"/></svg><span>Watch a day</span></button>
 <button id="book" aria-label="Daybook" aria-haspopup="dialog" title="Daybook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span>Daybook</span></button>
 <div class="tools">
+<div class="icon pick" title="How it is painted (S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.6 0 2-1 1.6-2.2-.5-1.5.3-2.8 2-2.8H18a3 3 0 0 0 3-3.2C20.7 7 17 3 12 3"/><path d="M7.5 12v.01M9.5 7.8v.01M14.5 7.5v.01" stroke-width="2.6"/></svg><select id="style" aria-label="How it is painted"></select></div>
 <button class="icon" id="fit" aria-pressed="false" title="Show whole painting (F)" aria-label="Show whole painting"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m5 15 4-4 3 3 3-4 4 5"/></svg></button>
 <button class="icon" id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
 </div>
@@ -182,7 +184,7 @@ body.idle canvas:not(:active){cursor:none}
 <div id="moments" role="group" aria-label="Visit an hour"></div>
 <div id="viewpoint"><p>Seen from the roof terrace beside the Hudson’s tower. Live follows Detroit’s clock, so everybody sees the same minute. The seasons, the hours of the sun and the days it snows follow the date.</p>
 <p>The street is modelled after the real one. Everybody on it is made up, and so are the hours the shops keep here.</p>
-<p>Scroll, pinch or press + and − to lean in, drag or use the arrow keys to look around, 0 to step back. Space to pause · L for live · D for day · N for night · F to fit</p>
+<p>Scroll, pinch or press + and − to lean in, drag or use the arrow keys to look around, 0 to step back. Space to pause · L for live · D for day · N for night · F to fit · S for another way of painting</p>
 <p>Brushwork from <a href="https://github.com/dills122/open-all-night" target="_blank" rel="noopener">Open All Night</a> · modelled and lit in Blender · painted live with three.js</p>
 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, ODbL</div>
 </dialog>
