@@ -5,7 +5,7 @@
 After a small change, one patch can be rendered again and set into every finished piece that shows it (left, top, right, bottom as shares of the picture):
   blender -b build/summer.blend --python-exit-code 1 -P parts.py -- patch view summer .285,.604,.300,.621 [samples]
 
-A season that differs little from another is made out of that one's finished pieces, a tenth of the work. First what each of the two looks like, then the pieces:
+A season that differs little from another is made out of that one's finished pieces, about two fifths of the work. First what each of the two looks like, then the pieces:
   blender -b build/summer.blend --python-exit-code 1 -P parts.py -- look view summer           (and the same with autumn)
   blender -b build/autumn.blend --python-exit-code 1 -P parts.py -- vary view autumn first,rest summer [samples]
 

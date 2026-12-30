@@ -17,6 +17,7 @@ Needs Blender 5.2. From this folder, the first time, go down the list from "Draw
 | Compare pictures side by side | `blender -b --factory-startup -P sheet.py -- build/sheet.jpg 2 build/dusk-view-painted.png build/noon-view-painted.png` | 1 s |
 | Is everything still in sight? | `blender -b --python-exit-code 1 -P check.py -- build/summer.blend` | 15 s |
 | Are the lit signs still legible? Needs a dusk or snow picture, 1920 wide or a lean-in | `blender -b --python-exit-code 1 -P check.py -- signs build/dusk-view` | 2 s |
+| Does the live view still look like the stills that were approved? They are in [`stills/`](stills) | `blender -b --factory-startup --python-exit-code 1 -P against.py -- stills/snow-view.jpg winter.jpg`, with a picture from `../live/look.mjs` at the same moment | 1 s |
 | Tests, from the folder above | `python -m unittest discover -s blender/tests` | 1 min |
 
 ## For the moving view

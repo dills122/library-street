@@ -30,6 +30,7 @@ The page opens on the minute it is in Detroit, in the season it is there: winter
 | `routes.mjs` | finds walkable ways round everything on the ground → `data/routes.json`; from each shop's door to its chairs → `data/ways.json`; where to wait at each crossing → `data/waits.json` |
 | `cast.js`, `diners.js` | who is out: walks, pauses, talk, dogs, crossing lights; guests who come out, sit down, eat and go back in |
 | `figures.js` | draws people, dogs, cars and the train, lit by light measured in Blender at the spot where they are |
+| `films/`, `card.jpg` | two films made with `film.mjs`, made smaller with ffmpeg; the picture shown when somebody shares a link |
 | `data/` | made by `../blender`. Do not edit by hand. `data/first/` is the blurred glimpse shown while the picture loads |
 
 After changing the scene, from `../blender` (each line `blender -b … -P`, see the top of each file):
