@@ -15,6 +15,10 @@ test('at dusk snow and clouds hand the light back and forth: brighter and bluer 
   for (const base of [dusk, dusk + 3, dusk - 9]) { let last = null; for (let k = 0; k <= 1; k += .02) { const d = at(base, { grey: k, snow: k }), v = [...d.sky[0], ...d.fog.slice(0, 3)]; if (last) v.forEach((x, i) => assert.ok(Math.abs(x / last[i] - 1) < .12, `${k} ${i}`)); last = v } }
   for (let h = 15; h < 20; h += .05) { const a = at(fromKey('2026-12-28') + h, { grey: 1, snow: 1 }), b = at(fromKey('2026-12-28') + h + .05, { grey: 1, snow: 1 }); assert.ok(sum(b.sky[0]) < sum(a.sky[0]) * 1.02 + .002, `${h}`) }          // and it only gets darker
 })
+test('in falling snow the distance melts into the sky at every hour: no line where the town ends', () => {
+  const lum = (v) => .2126 * v[0] + .7152 * v[1] + .0722 * v[2]
+  for (const h of [9, 12.5, 16, 17.33, 18, 20.5, 23, 3]) { const d = at(fromKey('2026-12-28') + h, { grey: 1, snow: 1 }), r = lum(d.fog) / (lum(d.cloudlight) * d.ref * d.skyDim); assert.ok(r > .68 && r < 1.1, `${h}: ${r.toFixed(2)}`) }
+})
 test('late morning in October is daylight, not golden hour', () => {
   const d = at(fromKey('2026-10-18') + 11), gold = at(fromKey('2026-10-18') + 17.7); assert.ok(d.el > 28 && d.el < 33, `${d.el}`); assert.ok(d.cloudlight[0] < 1.12 * d.cloudlight[2], `${d.cloudlight}`); assert.ok(d.fog[2] > d.fog[0]); assert.ok(gold.cloudlight[0] > 1.6 * gold.cloudlight[2]); assert.ok(gold.fog[0] > gold.fog[2])
 })
