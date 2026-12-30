@@ -3,7 +3,7 @@ import { dayOf, hourOf, sunTimes } from './clock.js'
 import { seasonOn, weather, festive, patio } from './season.js'
 /** the name of an hour. sky: the weather asked for, if any */
 export function phase(all, sky) {
-  const d = dayOf(all), h = hourOf(all), rise = sunTimes(all).rise - d, set = sunTimes(all).set - d, out = patio(all) > .15; air = weather(all, sky); if (air.snow > .2) return h < rise - .5 || h > set + .5 ? 'Snow under the lamps' : 'Snow on Library Street'; if (air.grey > .6) return 'Snow in the air'
+  const d = dayOf(all), h = hourOf(all), rise = sunTimes(all).rise - d, set = sunTimes(all).set - d, out = patio(all) > .15, air = weather(all, sky); if (air.snow > .2) return h < rise - .5 || h > set + .5 ? 'Snow under the lamps' : 'Snow on Library Street'; if (air.grey > .6) return 'Snow in the air'
   if (h > rise - .75 && h < rise + .8) return 'First light'; if (h > set - 1.1 && h < set) return 'Golden hour'; if (h >= set && h < set + .75) return 'Blue hour'
   if (h < 1) return 'The last slices'; if (h < rise) return 'After hours'; if (h < 9.4) return 'The way to work'; if (h < 11.5) return 'Morning on Library Street'; if (h < 13.7) return out ? 'Lunch on the sidewalk' : 'Lunch hour'
   if (h < 17) return 'Sun on the storefronts'; if (h < 19) return 'The way home'; if (h < 22.9) return 'Dinner under the lights'; return out ? 'The late tables' : 'The late kitchens'
