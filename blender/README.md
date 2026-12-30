@@ -28,6 +28,7 @@ Needs Blender 5.2. From this folder, the first time, go down the list from "Draw
 |---|---|---|
 | Render the empty street's light in parts, soft pieces first | `blender -b build/summer.blend --python-exit-code 1 -P parts.py -- view summer first,sharp,rest` | about 10 min a piece, 33 pieces; one that is there is skipped |
 | Winter: snow changes all of it, so it is rendered whole | the same with `build/winter.blend` and `view winter` | as summer |
+| What the plow clears from winter's streets, and what lies under the snow. After `ground.py`, and again when a lane in `../live/streets.js` moves | `python plow.py` (needs node) | 20 s |
 | Autumn and spring: only what differs from summer, a fifth of the picture. First see where that is, from each `.blend` | `parts.py -- look view summer`, then `look view autumn` | 4 min |
 | Then render those boxes again and set them into copies of summer's pieces | `parts.py -- vary view autumn first,sharp,rest summer`; pieces that do not differ are marked `.same`, and the page borrows them. One season at a time in one folder | depends on the leaves in a piece |
 | After a small change to the scene: render one patch again and set it into every finished piece | `parts.py -- patch view summer .285,.604,.300,.621` (left, top, right, bottom, as shares of the picture), then pack | 10 s a part |

@@ -4,7 +4,7 @@ The painted view from the Hudson's terrace, moving, at any hour of any day of th
 
     node serve.mjs 4330                                          # then open http://127.0.0.1:4330
     node --test tests/*.test.mjs                                 # the clockwork: lights, lanes, train, people, guests, pieces
-    node check.mjs [walk|day|detail|calm|speed|load|seasons]     # a day of people, a day of light, windows surviving the brush, paint flicker, time per frame, first load, going from season to season
+    node check.mjs [walk|day|detail|calm|halo|speed|load|seasons] # a day of people, a day of light, windows surviving the brush, paint flicker, paint disturbed by passing cars, time per frame, first load, going from season to season
     node look.mjs outdir 1600x900 name:5000:.79,.315,.14::21.45  # one picture: moment, center x, center y, height seen, then the hour
     SEASON=winter SKY=clear node look.mjs …                      # the same in another season, on the day season.js has for the tools; SEASON works for check.mjs too
     STYLE=ink,print node look.mjs …                              # in another style than oil, or in several; one style works for check.mjs too
@@ -14,11 +14,15 @@ The palette button or the S key changes how it is painted, and `?style=ink` (or 
 
 The page opens on the minute it is in Detroit, in the season it is there: winter from 1 December, spring from 16 March, summer from 1 June, autumn from 22 September. Each season is a set of pictures of its own (`data/winter-view` and so on), so the page opens again to change it; pieces that look the same are borrowed from summer (`same` in `plate.json`). One file holds one piece: its colors, distances and four lights as six pictures one after another, because the preview page takes no more than 512 files. Sizes: summer 49 MB, winter 56, autumn 47, spring 43, everything in `data/` 208. The first picture needs 10 to 11 MB, and the sharp pieces come only where somebody leans in. If a season's pictures cannot be had, it shows a day in June and says so. The address can ask for a moment: `?season=autumn&at=17.5`, `?date=2027-05-05`, `?sky=snow` or `?sky=clear` in winter. Nothing that moves is stored. Every walk, car, train and dinner follows from the clock, so everybody sees the same street. The older painting in the folder above is a separate piece and shares no code with this one.
 
+Blender's winter is white all over, streets too. The browser clears them (`uPlow` in `stage.js`): `data/winter/road.webp` is the ground without snow, `clear.webp` says which spot clears how early, and `plowed` in `season.js` how far it has come at this hour. Two tracks stay open while it snows; six hours after the last flakes the lanes are wet and dark, with slush between them and a bank at the curb. Without the two files the streets stay white.
+
+In oil, the street is painted from a picture without anybody on it, so its strokes hold still when a car goes by. Shadows and headlights are laid over the finished strokes as a glaze, and cars, trains and people close by get strokes of their own that travel with them (`over` in `paint.js`).
+
 | File | What it does |
 |---|---|
 | `clock.js` | what time it is in the picture: live, visits, pausing, a whole day in 90 seconds |
 | `controls.js`, `view.js` | buttons, keys, the track, the daybook; leaning in, looking around, the whole painting |
-| `season.js` | what the date changes: which picture, snow days, how many people and in what clothes, tables outside, garlands |
+| `season.js` | what the date changes: which picture, snow days, how far the streets are plowed, how many people and in what clothes, tables outside, garlands |
 | `wish.js` | takes a wish for another season along when the page opens again |
 | `garlands.js`, `snow.js` | December's garlands, going up, lit and coming down; falling snow |
 | `daybook.js` | the name of an hour, and what is worth seeing on a day |
@@ -44,7 +48,7 @@ After changing the scene, from `../blender` (each line `blender -b … -P`, see 
 3. `pack.py -- parts summer-view 8`, then `4`, `2`, `1` and `looks`
 4. `live.py` with `light a`, `light b`, `light w`, `light s0` to `light s5`, `ground`, `shadows`, `track` and `cars`; `sky.py` only if the sky model changes
 5. copy `build/summer-place.json` to `../live/data/place.json`
-6. the other seasons, each from its own `.blend`: `scene.py -- build winter`, `parts.py -- view winter first,sharp,rest`, `pack.py -- parts winter-view 8` and so on, `live.py -- light a winter` to `light s5 winter`, `live.py -- shadows winter`. Spring and autumn differ only where something grows or falls: `parts.py -- look view summer`, `look view autumn`, then `parts.py -- vary view autumn first,sharp,rest summer`, `pack.py -- parts autumn-view 8 summer-view` and so on, `live.py -- shadows autumn`
+6. the other seasons, each from its own `.blend`: `scene.py -- build winter`, `parts.py -- view winter first,sharp,rest`, `pack.py -- parts winter-view 8` and so on, `live.py -- light a winter` to `light s5 winter`, `live.py -- shadows winter`, then `python plow.py`. Spring and autumn differ only where something grows or falls: `parts.py -- look view summer`, `look view autumn`, then `parts.py -- vary view autumn first,sharp,rest summer`, `pack.py -- parts autumn-view 8 summer-view` and so on, `live.py -- shadows autumn`
 7. here: `node first.mjs` for the blurred glimpses, `node routes.mjs`, `node squeeze.mjs`, then the tests and checks
 
 The brush, three.js and the letters keep their own licences beside them: `LICENSE-open-all-night.txt`, `vendor/THREE-LICENSE.txt`, `fonts/`. Map data needs its OpenStreetMap credit on the page; it is at the end of the daybook.
