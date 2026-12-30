@@ -3,6 +3,7 @@
   blender -b build/summer.blend --python-exit-code 1 -P live.py -- light a         (light on a person's front, back, sides and top, every metre; a, b, w, s0 to s5 as in parts.py)
   blender -b build/summer.blend --python-exit-code 1 -P live.py -- ground          (what is in the way, every 25 cm)
   blender -b build/summer.blend --python-exit-code 1 -P live.py -- shadows         (what blocks the sun)
+  blender -b build/winter.blend --python-exit-code 1 -P live.py -- light a winter  (another season's own, into live/data/winter/; also shadows autumn: only the trees differ there)
   blender -b build/summer.blend --python-exit-code 1 -P live.py -- track           (the train's way, and where it is out of sight)
   blender -b --factory-startup --python-exit-code 1 -P live.py -- cars             (cars, and the two cars of the train)
 """
@@ -19,15 +20,16 @@ import numpy as np
 
 X0, Y0, NX, NY = -80, -48, 172, 190         # metres; one probe each
 DIRS = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1))
+OWN = dict(winter=dict(light=True, walls=True, trees=True), spring=dict(light=False, walls=False, trees=True), autumn=dict(light=False, walls=False, trees=True))       # what a season cannot borrow from summer; the page has the same list in season.js
 STANDING = ('city', 'corner', 'garage', 'library', 'around', 'street', 'plants', 'parked')        # everything that stays where it is
 CORNER = [('p', '<f4', 3), ('n', 'i1', 4), ('c', 'u1', 4)]          # one corner of a car's triangle: place, direction, color (square root) and what it is made of
 MADE = dict(carglass=2, glass=2, chrome=3, room=6)                  # 0 plain, 1 paint, 2 glass, 3 chrome, 4 tail lamp, 5 head lamp, 6 lit inside
 HALF_TRAIN = 14.                             # metres from the middle of the train to beyond either end
 
 
-def save(name, data):
-    os.makedirs(OUT, exist_ok=True)
-    with open(f'{OUT}/{name}', 'wb') as f:
+def save(name, data, season='summer'):
+    folder = OUT if season == 'summer' else f'{OUT}/{season}'; os.makedirs(folder, exist_ok=True)
+    with open(f'{folder}/{name}', 'wb') as f:
         f.write(data if isinstance(data, bytes) else json.dumps(data).encode())
 
 
@@ -36,10 +38,10 @@ def rows(a):
     return a.transpose(1, 0, 2, 3).astype(np.float16).tobytes()
 
 
-def light(part, samples=160, z=1.15):
-    samples = int(samples)
+def light(part, season='summer', samples=160, z=1.15):
+    samples = int(samples); assert season == 'summer' or OWN[season]['light'], f'{season} borrows the light of summer'
     import parts, scene
-    bpy.context.scene.world = bpy.data.worlds['sky']; scene.setup('empty-noon', 'view', '64x36', 1, f'{tempfile.gettempdir()}/light-{part}'); parts.state(part); sc = bpy.context.scene; s = .03; V, F, U = [], [], []
+    bpy.context.scene.world = bpy.data.worlds['sky']; scene.setup('empty-noon', 'view', '64x36', 1, f'{tempfile.gettempdir()}/light-{part}'); parts.state(part, season); sc = bpy.context.scene; s = .03; V, F, U = [], [], []
     for d, n in enumerate(DIRS):
         t = (0, 1, 0) if n[0] else (1, 0, 0); b = (n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0])
         for j in range(NY):
@@ -58,7 +60,7 @@ def light(part, samples=160, z=1.15):
     for _ in range(6):
         w = np.pad((~bad).astype(np.float32), 1); s_ = sum(np.pad(np.where(bad[None, ..., None], 0, a), ((0, 0), (1, 1), (1, 1), (0, 0)))[:, 1 + dy:1 + dy + NY, 1 + dx:1 + dx + NX] for dy in (-1, 0, 1) for dx in (-1, 0, 1)); k = sum(w[1 + dy:1 + dy + NY, 1 + dx:1 + dx + NX] for dy in (-1, 0, 1) for dx in (-1, 0, 1))
         a = np.where((bad & (k > 0))[None, ..., None], s_ / np.maximum(k, 1)[None, ..., None], a); bad &= k == 0
-    save(f'light-{part}.bin', rows(a)); save('light.json', dict(x0=X0, y0=Y0, nx=NX, ny=NY)); bpy.data.objects.remove(o); print('light', part, round(time.time() - t0, 1), 's; mean by side', a.mean((1, 2, 3)).round(4), flush=True)
+    save(f'light-{part}.bin', rows(a), season); save('light.json', dict(x0=X0, y0=Y0, nx=NX, ny=NY)); bpy.data.objects.remove(o); print('light', part, round(time.time() - t0, 1), 's; mean by side', a.mean((1, 2, 3)).round(4), flush=True)
 
 
 # ---------------------------------------------------------------- where people can walk
@@ -181,8 +183,14 @@ def tracks():
 
 
 # ---------------------------------------------------------------- shadows
-def shadows():
+def shadows(season='summer'):
     """Everything that blocks the sun, small: walls and things as plain triangles, trees as a few shapes and where each stands."""
+    if season == 'summer' or OWN[season]['walls']:
+        walls(season)
+    trees(season)
+
+
+def walls(season):
     P = []; skip = {'glass', 'room', 'glow', 'soil', 'glassfar', 'ground', 'bark', 'leaf'}; bpy.context.view_layer.update()
     for name in STANDING:
         for o in bpy.data.collections[name].objects:
@@ -194,15 +202,18 @@ def shadows():
             a = np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1) / 2; far = np.hypot(q[:, 0, 0] - 14, q[:, 0, 1] - 56); q = q[a > np.where(far < 85, .004, np.where(far < 200, .06, .5))]; P.append(q)
     # the ground by itself catches light but blocks none
     P = np.concatenate(P); u, ix = np.unique((P.reshape(-1, 3) / .02).round().astype(np.int32), axis=0, return_inverse=True)
-    save('shade-v.bin', (u * .02).astype(np.float32).tobytes()); save('shade-i.bin', ix.astype(np.uint32).tobytes()); print('walls', len(P), 'triangles', len(u), 'corners')
-    V, head, put = [], {}, {}
+    save('shade-v.bin', (u * .02).astype(np.float32).tobytes(), season); save('shade-i.bin', ix.astype(np.uint32).tobytes(), season); print('walls', len(P), 'triangles', len(u), 'corners')
+
+
+def trees(season):
+    bpy.context.view_layer.update(); V, head, put = [], {}, {}
     for o in bpy.data.collections['plants'].objects:
         if o.type != 'MESH':
             continue
         if o.data.name not in head:
             me = o.data; x = np.zeros(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', x); me.calc_loop_triangles(); t = np.zeros(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('vertices', t); q = x.reshape(-1, 3)[t]; head[me.name] = [sum(map(len, V)), len(q)]; V.append(q)
         put.setdefault(o.data.name, []).append([round(float(q), 3) for r in o.matrix_world.col for q in r[:3]])
-    save('shade-trees.bin', np.concatenate(V).astype(np.float16).tobytes()); save('shade.json', dict(shapes=head, put=put)); print('plants', {k: len(v) for k, v in put.items()}, sum(map(len, V)))
+    save('shade-trees.bin', np.concatenate(V).astype(np.float16).tobytes(), season); save('shade.json', dict(shapes=head, put=put), season); print('plants', {k: len(v) for k, v in put.items()}, sum(map(len, V)))
 
 
 if __name__ == '__main__':

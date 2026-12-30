@@ -11,5 +11,7 @@ __pycache__/
 # plain copies; the squeezed .gz ones are what the page loads
 live/data/light-*.bin
 live/data/shade-*.bin
+live/data/*/light-*.bin
+live/data/*/shade-*.bin
 live/data/cars.bin
 live/data/sky.bin

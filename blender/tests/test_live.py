@@ -116,6 +116,22 @@ class Measured(unittest.TestCase):
         b = np.frombuffer(live.rows(a), np.float16); at = (7 * 5 * live.NX + 3 * live.NX + 21) * 3
         self.assertEqual(b.size, a.size); self.assertEqual(b[at:at + 3].tolist(), [1, 2, 4]); self.assertEqual(b.sum(), 7)
 
+    def test_a_season_keeps_its_files_apart_and_only_those_that_are_its_own(self):
+        """The page looks for them where live/season.js says."""
+        import re, tempfile
+
+        import live
+        src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../live/season.js')).read(); OUT = live.OUT
+        with tempfile.TemporaryDirectory() as d:
+            live.OUT = d
+            try:
+                live.save('light-a.bin', b'june'); live.save('light-a.bin', b'snow', 'winter'); live.save('shade.json', {'put': 1}, 'spring')
+            finally:
+                live.OUT = OUT
+            self.assertEqual(open(f'{d}/light-a.bin').read(), 'june'); self.assertEqual(open(f'{d}/winter/light-a.bin').read(), 'snow'); self.assertTrue(os.path.exists(f'{d}/spring/shade.json'))
+        own = {k: v for k, v in re.findall(r"(winter|spring|summer|autumn): \{ name.*?own: (.*?) \}", src)}
+        self.assertEqual({k: (live.OWN[k]['light'], live.OWN[k]['walls'], live.OWN[k]['trees']) for k in live.OWN}, {k: ('LIGHT' in own[k], 'shade-v' in own[k], 'TREES' in own[k]) for k in ('winter', 'spring', 'autumn')})
+
     def test_grid_covers_every_street_we_can_see(self):
         import ground, live
         from place import project
