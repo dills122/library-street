@@ -17,6 +17,12 @@ export function terraceState({ t, view, all, run, sky, season, plate, list, walk
   const projected = (p, z = 1) => whereabouts(plate, [p.x, p.y, z])
   const pan = (u) => clamp((u - ASPECT / 2) * 0.94, -0.86, 0.86)
   const attention = (u, v) => 1 + zoom * (0.44 - 1.13 * clamp(Math.hypot(u - cx, v - cy) * 1.9))
+  // Keep a soft bed of offscreen voices. Individual glasses and plates
+  // travel much less far, especially when the view is across the tracks.
+  const detail = (u, v) => {
+    const edge = Math.max(Math.abs(u - cx) / w, Math.abs(v - cy) / h)
+    return 1 - clamp(zoom * 2.4) * clamp((edge - 0.36) / 0.54)
+  }
   const screen = ([u, v]) => u >= -0.05 && u <= ASPECT + 0.05 && v > -0.06 && v < 1.02
   const cars = [],
     events = []
@@ -30,14 +36,16 @@ export function terraceState({ t, view, all, run, sky, season, plate, list, walk
     if (c.kind === 'train0') {
       const age = ((t % 180) + 180) % 180
       if (age < 14) {
-        const [u, v] = projected(c, 9)
+        // The train begins beyond the lower edge. Aim for the bend at
+        // the People Mover viewpoint, where the pass becomes loudest.
+        const [u, v] = whereabouts(plate, [-29, 40, 9])
         events.push({
           key: 'rail',
           id: 'mover/' + Math.floor(t / 180),
           offset: age,
           x: -0.32,
           to: -0.68,
-          volume: 0.68 * attention(u, v),
+          volume: 0.88 * attention(u, v),
           rate: 1,
           gap: 75,
         })
@@ -74,7 +82,7 @@ export function terraceState({ t, view, all, run, sky, season, plate, list, walk
   for (const p of walkers) {
     const [u, v] = projected(p)
     if (!screen([u, v])) continue
-    const value = p.k * attention(u, v) * (p.fixed ? 1.4 : 1)
+    const value = p.k * attention(u, v) * (p.fixed ? 1.4 : 1) * (0.53 + 0.47 * detail(u, v))
     feet += value
     bearing += value * pan(u)
     // Heel detail only becomes distinct when looking at a moving walker.
@@ -92,10 +100,10 @@ export function terraceState({ t, view, all, run, sky, season, plate, list, walk
     if (fed < 0.1) continue
     const [u, v] = projected(s)
     if (!screen([u, v])) continue
-    const weight = fed * attention(u, v)
+    const weight = fed * attention(u, v) * (0.18 + 0.82 * detail(u, v))
     lunches += weight
     const k = t + s.i * 29
-    if (k % 73 < 1.1)
+    if (k % 73 < 1.1 && detail(u, v) > 0.25)
       events.push({
         id: id + '/' + Math.floor(k / 73),
         key: 'glass' + (s.i % 2),

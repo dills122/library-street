@@ -35,3 +35,21 @@ test('ignore stopped vehicles, follow framing, and permit fixed listening', () =
   assert(focused.zoom > 0.5 && focused.turn > 0)
   assert(focused.cars[0].gain < fixed.cars[0].gain)
 })
+
+test('the track view favors the bend and leaves offscreen glasses on the patio', () => {
+  const shot = {
+    ...scene,
+    t: 0,
+    list: train.at(12, 0),
+    tables: new Map([['table', { s: { i: 0, x: 45.5, y: 46.5 }, fed: 1 }]]),
+    view: { x: 0, y: 0, w: 0.605, h: 0.34 },
+  }
+  const focus = terraceState(shot, true, true)
+  const fixed = terraceState(shot, true, false)
+  assert.equal(focus.events[0].key, 'rail')
+  assert(focus.events[0].volume > fixed.events[0].volume)
+  assert.equal(focus.events.length, 1)
+  assert.equal(fixed.events[1].key, 'glass0')
+  assert(focus.tables < fixed.tables / 2)
+  assert(focus.tables > 0)
+})
