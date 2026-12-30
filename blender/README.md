@@ -21,13 +21,16 @@ Needs Blender 5.2. From this folder, the first time, go down the list from "Draw
 
 ## For the moving view
 
-[`../live`](../live/README.md) shows this block moving, at any hour of a June day. It is fed from here:
+[`../live`](../live/README.md) shows this block moving, at any hour of any day, in four seasons. It is fed from here:
 
 | Step | Command | Time on four processor cores |
 |---|---|---|
 | Render the empty street's light in parts, soft pieces first | `blender -b build/summer.blend --python-exit-code 1 -P parts.py -- view summer first,sharp,rest` | about 10 min a piece, 33 pieces; one that is there is skipped |
+| Winter: snow changes all of it, so it is rendered whole | the same with `build/winter.blend` and `view winter` | as summer |
+| Autumn and spring: only what differs from summer, a fifth of the picture. First see where that is, from each `.blend` | `parts.py -- look view summer`, then `look view autumn` | 4 min |
+| Then render those boxes again and set them into copies of summer's pieces | `parts.py -- vary view autumn first,sharp,rest summer`; pieces that do not differ are marked `.same`, and the page borrows them. One season at a time in one folder | depends on the leaves in a piece |
 | After a small change to the scene: render one patch again and set it into every finished piece | `parts.py -- patch view summer .285,.604,.300,.621` (left, top, right, bottom, as shares of the picture), then pack | 10 s a part |
-| Pack them small | `python pack.py parts summer-view 8`, then `4`, `2`, `1` and `looks` | 9 s a piece |
+| Pack them small | `python pack.py parts summer-view 8`, then `4`, `2`, `1` and `looks`. For autumn and spring say what they borrow from: `parts autumn-view 8 summer-view` | 9 s a piece |
 | Measure the light, the ground and the shadows at street level | `live.py`, see its first lines | 20 min |
 | The sky's colors | `sky.py`, only if the sky model changes | 1 min |
 
