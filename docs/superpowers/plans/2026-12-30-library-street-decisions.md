@@ -124,5 +124,5 @@ Known and left as it is:
 - The owner saw the sky's paint flicker in falling snow when moving a lot, and asked to tone it down a little. Two causes, both measured with the new `check.mjs slide`:
   - Broad strokes read which way to lie at a single dot. Those directions go round in a circle, so where the sky drifts from just above level to just below it, blending gave "upright", and strokes along the pale skyline swung round with every small shift. They now average the direction over the ground they cover. Jumps while dragging: 6.5% to 2.6%.
   - Zooming in, the whole sky was repainted with the next smaller strokes within three or four pictures, once per doubling. In the sky the smaller strokes now come in over the whole way. Jumps while zooming: 15.5% to 4.1%.
-- It holds in every season. Walls, streets and the other three styles are painted as before, and a frame costs the same.
+- It holds in every season. The averaged direction also applies to broad strokes on walls and roofs, where it is hardly visible; the slower hand-over is for the sky alone. The other three styles are untouched, and a frame costs the same.
 - An even slower hand-over would calm it further (2.5%), but the sky lost some of its brushwork. The middle setting was kept.
