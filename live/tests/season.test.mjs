@@ -1,7 +1,8 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict'
-import { SEASONS, seasonOn, weather, patio, festive, plowed } from '../season.js'
+import { SEASONS, seasonOn, weather, patio, festive, plowed, roofOpen } from '../season.js'
 import { fromKey, sunTimes } from '../clock.js'
 import { walkers, diners, wants } from '../hours.js'
+const JAN = Date.UTC(2026, 0, 1) / 36e5
 const at = (key, h = 0) => fromKey(key) + h
 test('a season begins at midnight, also in a leap year', () => {
   for (const y of [2026, 2027, 2028]) for (const [day, before, after] of [['12-01', 'autumn', 'winter'], ['03-16', 'winter', 'spring'], ['06-01', 'spring', 'summer'], ['09-22', 'summer', 'autumn']]) { assert.equal(seasonOn(at(`${y}-${day}`) - 1e-4), before, `${y} ${day}`); assert.equal(seasonOn(at(`${y}-${day}`)), after) }
@@ -40,3 +41,10 @@ test('to order: snow all day keeps the streets white but for the tracks, a clear
   const d = at('2026-12-28'); for (let h = 0; h < 24; h += .5) { assert.ok(plowed(d + h, 'snow') < .4 && plowed(d + h, 'snow') >= .1); assert.ok(plowed(d + h, 'clear') > .55) }
   for (const k of ['2027-05-05', '2027-07-04', '2027-10-18']) assert.equal(plowed(at(k, 12)), 0); assert.equal(plowed(13), 0)
 })
+
+test('nobody parks on the garage\'s roof once snow is on its way, or before it has been cleared', () => {
+  let shut = 0, n = 0, snows = 0; for (let h = JAN; h < JAN + 45 * 24; h += 1 / 12) { const w = weather(h), open = roofOpen(h); n++; if (!open) shut++; if (w.snow > .02) { snows++; assert.ok(!open, `open in the snow at ${h - JAN}`); for (const lag of [.3, .6]) assert.ok(!roofOpen(h, null, lag), `somebody is still up there in the snow at ${h - JAN}`) } }
+  assert.ok(snows > 200); assert.ok(shut / n > .15 && shut / n < .65, `${shut / n}`)
+  for (let h = JAN; h < JAN + 45 * 24; h += 1 / 12) if (roofOpen(h) && !roofOpen(h - 1 / 12)) { assert.ok(h % 24 > 6.2 && h % 24 < 22.2, `cleared at ${h % 24}`); assert.ok(weather(h - 2).snow < .02) }
+})
+test('the roof follows the sky that was chosen, and in the warm months it is always open', () => { for (let h = JAN; h < JAN + 240; h += 1.7) { assert.equal(roofOpen(h, 'snow'), false); assert.equal(roofOpen(h, 'clear'), true) } for (const h of [12, Date.UTC(2026, 6, 4) / 36e5, Date.UTC(2026, 9, 20) / 36e5]) { assert.equal(roofOpen(h), true); assert.equal(roofOpen(h, 'snow'), true) } })

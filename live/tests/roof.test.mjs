@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { Roof, ROUND, SPOTS } from '../roof.js'
+import { Roof, ROUND, SPOTS, WINTER } from '../roof.js'
 import { SIZE } from '../streets.js'
 const D = JSON.parse(readFileSync(new URL('../data/roof.json', import.meta.url))), CYCLE = 2 * SPOTS.length * ROUND
 const full = () => { const r = new Roof(D); r.hourAt = () => 17; r.share = () => 9; return r }          // every car comes
@@ -36,3 +36,21 @@ test('one car moves at a time, and only with its driver in it', () => {
 test('whoever arrives gets out, and somebody gets in before a car leaves', () => { const r = full(); for (let k = 0; k < 2 * SPOTS.length; k++) { let feet = 0; for (let t = k * ROUND; t < (k + 1) * ROUND; t += .5) feet += r.at(t).folk.length > 0; assert.ok(feet > 5, `round ${k}`) } })
 test('any moment can be asked for on its own', () => { const a = full(), b = full(); for (const t of [905.3, 12.1, -4000.7, 5057, 300]) { a.at(t + 3000); assert.deepEqual(a.at(t), b.at(t)) } })
 test('it is quieter before dawn', () => { const r = new Roof(D), many = (h) => { r.hourAt = () => h; let n = 0; for (let t = 0; t < 40 * CYCLE; t += ROUND) n += r.at(t).cars.length; return n }; const [night, day] = [many(4), many(17)]; assert.ok(night < day * .35, `${night} ${day}`); assert.ok(night > 0) })
+
+// ---- winter: the picture has the roof empty but for a few cars nobody has dug out; the others are live, and leave when snow is on its way
+const HOUR = 11, WAIT = 2 * ROUND / 3600, LAST = (WINTER.length + 4) * WAIT
+/** a winter's day on which the roof is shut from eleven until three */
+const winter = (more = {}) => { const r = new Roof(D); r.winter = true; r.share = () => 9; r.hourAt = (t) => HOUR + t / 3600; r.open = (h, lag = 0) => h < HOUR + .013 + lag || h >= HOUR + 4.013 + lag; return Object.assign(r, more) }
+const snowed = D.stay.map((i) => parked[i]), T0 = -4 * 2 * ROUND, T1 = LAST * 3600, T2 = 4 * 3600
+test('in winter some cars stay on the roof under the snow, and the page has room for the others', () => { assert.equal(D.stay.length, 2); assert.ok(WINTER.length >= 12 && WINTER.length <= 16); for (const [u, w] of WINTER) { assert.ok([...D.free, ...D.parked].some(([a, b]) => Math.hypot(a - u, b - w) < .1), `${u} ${w}`); assert.ok(!SPOTS.some((s) => Math.hypot(s.u - u, s.w - w) < 1.5) && !D.stay.some((i) => Math.hypot(D.parked[i][0] - u, D.parked[i][1] - w) < 1.5), `${u} ${w} is taken`) } })
+test('they all stand there on a dry day, drive off one by one before the snow, and come back one by one when it has been cleared', () => {
+  const r = winter(), there = (t) => r.at(t).cars.filter((c) => c.id.startsWith('roofw') && c.z > -.05).length; assert.equal(there(-3000), WINTER.length); assert.equal(there(T1), 0); assert.equal(r.at(2 * 3600).cars.length, 0, 'nobody is up there in the snow'); assert.equal(there(T2 + T1), WINTER.length)
+  let last = WINTER.length; for (let t = 0; t < T1; t += 50) { const n = there(t); assert.ok(n <= last && n > last - 2, `${last} and then ${n} at ${t}`); last = n } for (let t = T2; t < T2 + T1; t += 50) { const n = there(t); assert.ok(n >= last && n < last + 2, `${last} and then ${n} at ${t}`); last = n } })
+test('nobody touches anything on the way out or in, and nobody appears from nowhere', () => {
+  const r = winter(); let least = 9, where; for (const [a, b] of [[T0, T1], [T2 - 300, T2 + T1 + 900]]) { let was = null; for (let t = a; t < b; t += .25) { const { cars, folk } = r.at(t), at = cars.map((c) => corners(c)); at.forEach((q, i) => { if (cars[i].z < -1 || cars[i].v === 0 && was?.get(cars[i].id)) return; for (const o of [...snowed, ...walls, ...lamps, ...at.filter((_, j) => j !== i)]) { const g = apart(q, o); if (g < least) { least = g; where = `${cars[i].id} at ${t}, ${flat(cars[i]).map((v) => v.toFixed(1))}, near ${o[0].map((v) => v.toFixed(1))}` } } })
+    const now = new Map([...cars, ...folk].map((c) => [c.id, c])); if (was) { for (const [id, c] of now) { const p = was.get(id); if (!p) assert.ok(c.kind ? c.z < -1.8 : c.fade < .55, `${id} is suddenly there at ${t}`); else assert.ok(Math.hypot(c.x - p.x, c.y - p.y) < 1.1, `${id} jumps at ${t}`) } for (const [id, p] of was) if (!now.has(id)) assert.ok(p.kind ? p.z < -1.8 : p.fade < .55, `${id} is suddenly gone at ${t}`) } was = now } }
+  assert.ok(least > .1, `${least.toFixed(2)} m: ${where}`) })
+test('they are fetched by somebody, and one car moves at a time', () => { const r = winter(); let feet = 0; for (const a of [T0, T2 - 300]) for (let t = a; t < a + T1; t += .5) { const { cars, folk } = r.at(t); feet += folk.some((f) => f.id.startsWith('roofw')); assert.ok(cars.filter((c) => c.v > .05).length < 2, `two move at ${t}`) } assert.ok(feet > WINTER.length * 60, `${feet}`) })
+test('any winter moment can be asked for on its own, also when the day runs fast', () => { const a = winter(), b = winter(); for (const t of [100, 1200, T2 + 700, -50, 9e5]) { a.at(t + 3000); assert.deepEqual(a.at(t), b.at(t)) } const f = winter({ hourAt: () => 12.9 }); assert.equal(f.at(500).cars.length, 0); const g = winter({ hourAt: () => 9 }); assert.ok(g.at(500).cars.length >= WINTER.length) })
+test('whoever comes back to the roof is seen on the way up', () => { const c = winter().coming(T2, T2 + T1).filter((q) => q.id.startsWith('roofw')); assert.equal(c.length, WINTER.length) })
+test('in the other seasons there is nobody but the visitors', () => assert.ok(!full().at(100).cars.some((c) => c.id.startsWith('roofw'))))

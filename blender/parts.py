@@ -2,7 +2,7 @@
 
   blender -b build/summer.blend --python-exit-code 1 -P parts.py -- view summer first,rest,sharp [samples] [parts, such as s0,s1]
 
-After a small change, one patch can be rendered again and set into every finished piece that shows it (left, top, right, bottom as shares of the picture):
+After a small change, one patch can be rendered again and set into every finished piece that shows it (left, top, right, bottom as shares of the picture; several with / between them):
   blender -b build/summer.blend --python-exit-code 1 -P parts.py -- patch view summer .285,.604,.300,.621 [samples]
 
 A season that differs little from another is made out of that one's finished pieces, about two fifths of the work. First what each of the two looks like, then the pieces:
@@ -130,27 +130,33 @@ def paste(old, new, x, y, soft):
 
 
 def redo(path, out, view, season, piece, at, samples, width=W):
-    """Render one box of a finished piece again and set it in. path: the piece as it is, out: where to put the new one. piece: size, column, row, part. at: the box, in the piece's pixels."""
+    """Render some boxes of a finished piece again and set them in. path: the piece as it is, out: where to put the new one. piece: size, column, row, part. at: the boxes, in the piece's pixels."""
     import OpenEXR
-    q, i, j, part = piece; x0, y0, x1, y1 = at; sc = bpy.context.scene; h = width * 9 // 16; bit = os.path.join(os.path.dirname(out), 'patch'); sc.world = bpy.data.worlds['sky']
+    q, i, j, part = piece; sc = bpy.context.scene; h = width * 9 // 16; bit = os.path.join(os.path.dirname(out), f'patch-{season}'); sc.world = bpy.data.worlds['sky']
     scene.setup('empty-noon', view, f'{width * q}x{h * q}', 1 if part == 't' else samples, bit); state(part, season); v = sc.view_layers[0]; v.use_pass_glossy_color = v.use_pass_diffuse_indirect = True
-    r = sc.render; r.use_border = r.use_crop_to_border = True; e = .25; r.border_min_x, r.border_max_x = (i * width + x0 + e) / (width * q), (i * width + x1 + e) / (width * q); r.border_min_y, r.border_max_y = 1 - (j * h + y1 - e) / (h * q), 1 - (j * h + y0 - e) / (h * q)
-    bpy.ops.render.render(write_still=True)
-    with OpenEXR.File(path, separate_channels=True) as f, OpenEXR.File(bit + '.exr', separate_channels=True) as g:
-        for a, b in zip(f.parts, g.parts, strict=True):
-            for k, c in a.channels.items():
-                n = b.channels[k].pixels; assert n.shape == (y1 - y0, x1 - x0), (n.shape, at); c.pixels = paste(c.pixels, n, x0, y0, 12 if any(s in k for s in ('Combined', 'Diffuse', 'Glossy')) and part != 't' else 0)
+    r = sc.render; r.use_border = r.use_crop_to_border = r.use_persistent_data = True; e = .25; new = []
+    for x0, y0, x1, y1 in at:
+        r.border_min_x, r.border_max_x = (i * width + x0 + e) / (width * q), (i * width + x1 + e) / (width * q); r.border_min_y, r.border_max_y = 1 - (j * h + y1 - e) / (h * q), 1 - (j * h + y0 - e) / (h * q)
+        bpy.ops.render.render(write_still=True)
+        with OpenEXR.File(bit + '.exr', separate_channels=True) as g:
+            new.append([{k: c.pixels.copy() for k, c in b.channels.items()} for b in g.parts])
+    r.use_persistent_data = False
+    with OpenEXR.File(path, separate_channels=True) as f:
+        for (x0, y0, x1, y1), g in zip(at, new):
+            for a, b in zip(f.parts, g, strict=True):
+                for k, c in a.channels.items():
+                    n = b[k]; assert n.shape == (y1 - y0, x1 - x0), (n.shape, at); c.pixels = paste(c.pixels, n, x0, y0, 12 if any(s in k for s in ('Combined', 'Diffuse', 'Glossy')) and part != 't' else 0)
         f.write(out + '.new')
     os.replace(out + '.new', out)
     for e in ('.exr', '.json'):
         os.path.exists(bit + e) and os.remove(bit + e)
 
 
-def patch(view, season, box, samples=64, folder=PARTS, width=W):
+def patch(view, season, places, samples=64, folder=PARTS, width=W):
     for name in sorted(os.listdir(folder)):
-        m = re.fullmatch(rf'{season}-{view}-(\d+)-(\d+)-(\d+)([abwt])\.exr', name); at = m and inside(box, *map(int, m.groups()[:3]), width, width * 9 // 16)
+        m = re.fullmatch(rf'{season}-{view}-(\d+)-(\d+)-(\d+)([abwt])\.exr', name); at = m and [b for b in (inside(p, *map(int, m.groups()[:3]), width, width * 9 // 16) for p in places) if b]
         if at:
-            t0 = time.time(); redo(f'{folder}/{name}', f'{folder}/{name}', view, season, (*map(int, m.groups()[:3]), m[4]), at, samples, width); print('patched', name, at, round(time.time() - t0, 1), 's', flush=True)
+            t0 = time.time(); redo(f'{folder}/{name}', f'{folder}/{name}', view, season, (*map(int, m.groups()[:3]), m[4]), at, samples, width); print('patched', name, len(at), 'boxes', round(time.time() - t0, 1), 's', flush=True)
 
 
 # ---------------------------------------------------------------- one season out of another
@@ -217,8 +223,7 @@ def vary(view, season, sets, base, samples=32, folder=PARTS):
             old, out = (f'{folder}/{s}-{name}{part}' for s in (base, season)); at = [b for b in (inside(b, q, i, j, W, H) for b in B) if b]; t0 = time.time()
             if os.path.exists(out + '.exr'):
                 continue
-            for k, b in enumerate(at):
-                redo((out + '.part' if k else old) + '.exr', out + '.part.exr', view, season, (q, i, j, part), b, max(16, samples // 2) if part == 'w' else samples)
+            redo(old + '.exr', out + '.part.exr', view, season, (q, i, j, part), at, max(16, samples // 2) if part == 'w' else samples)
             os.replace(out + '.part.exr', out + '.exr'); print('varied', part, q, i, j, len(at), 'boxes', round(sum((b[2] - b[0]) * (b[3] - b[1]) for b in at) / W / H * 100), '%', round(time.time() - t0, 1), 's', flush=True)
 
 
@@ -229,5 +234,5 @@ if __name__ == '__main__':
     if a[0] == 'vary':
         vary(a[1], a[2], a[3], a[4], int(a[5]) if len(a) > 5 else 32); sys.exit()
     if a[0] == 'patch':
-        patch(a[1], a[2], tuple(map(float, a[3].split(','))), int(a[4]) if len(a) > 4 else 64); sys.exit()
+        patch(a[1], a[2], [tuple(map(float, b.split(','))) for b in a[3].split('/')], int(a[4]) if len(a) > 4 else 64); sys.exit()
     go(a[0], a[1], a[2], int(a[3]) if len(a) > 3 else 32, a[4] if len(a) > 4 else '', *([a[5], int(a[6])] if len(a) > 6 else []))

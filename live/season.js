@@ -16,11 +16,13 @@ export const seasonOn = (all) => { if (bare(all)) return 'summer'; const k = md(
 export const crowd = (all) => SEASONS[seasonOn(all)].crowd
 /** how many of the tables outside are wanted, 0 to 1 */
 export const patio = (all) => { if (bare(all)) return 1; const y = dated(all).getUTCFullYear(), on = (m, d) => Date.UTC(y, m - 1, d) / 36e5; return seasonOn(all) === 'winter' ? 0 : ramp(on(3, 28), on(4, 24), all) * (1 - ramp(on(10, 12), on(11, 24), all)) }
+// the snowfalls of these days: from the first flakes to the last, in hours. days: how many to look back and ahead
+const spells = (all, days) => { const d = Math.floor(all / 24), out = []; for (let k = d - days; k <= d + days; k++) if (roll(k, 'snows') < .62) { const from = k * 24 + 7 + 12 * roll(k, 'from'); out.push({ k, from, to: from + 4 + 8 * roll(k, 'long') }) } return out }
 /** What the sky is doing. grey: how much of it is one even cloud; snow: how hard it falls. sky: 'clear', or 'snow' for snow all day long in winter */
 export function weather(all, sky) {
   const o = { grey: 0, snow: 0 }; if (seasonOn(all) !== 'winter' || sky === 'clear') return o
   if (sky === 'snow') return { grey: 1, snow: .78 + .2 * Math.sin(all * 1.9) * Math.sin(all * .7) }
-  const d = Math.floor(all / 24); for (let k = d - 1; k <= d + 1; k++) if (roll(k, 'snows') < .62) { const from = k * 24 + 7 + 12 * roll(k, 'from'), to = from + 4 + 8 * roll(k, 'long')
+  for (const { k, from, to } of spells(all, 1)) {
     o.grey = Math.max(o.grey, ramp(from - 2.2, from - .1, all) * (1 - ramp(to + .2, to + 2.4, all))); o.snow = Math.max(o.snow, (.45 + .55 * roll(k, 'hard')) * ramp(from - .2, from + 1.1, all) * (1 - ramp(to - 1.1, to + .3, all))) }
   return seasonOn(all + 2.4) === 'winter' && seasonOn(all - 2.4) === 'winter' ? o : { grey: o.grey * edge(all), snow: o.snow * edge(all) }
 }
@@ -31,6 +33,11 @@ export function plowed(all, sky) {
   return CLEAR - (CLEAR - .22) * Math.min(1, white / .8)
 }
 const CLEAR = .61
+/** Would anybody park on the garage's roof? Not once the sky has turned grey before a snowfall, not in it, and not until the roof has been cleared, which takes two and a half hours and is not done at night. lag: for those who go, and come back, so many hours after the first */
+export function roofOpen(all, sky, lag = 0) {
+  if (seasonOn(all) !== 'winter' || sky === 'clear') return true; if (sky === 'snow') return false
+  return !spells(all, 2).some(({ from, to }) => { let o = to + 2.5; const h = o % 24; if (h > 22) o += 30.5 - h; else if (h < 6.5) o += 6.5 - h; return all >= from - 1.3 + lag && all < o + lag })
+}
 const edge = (all) => { let k = 1; for (let h = .2; h <= 2.4; h += .1) if (seasonOn(all + h) !== 'winter' || seasonOn(all - h) !== 'winter') k = Math.min(k, (h - .2) / 2.2); return k }          // the first and the last cloud of the winter keep clear of its midnights
 /** The garlands. up: how many hang, 0 to 1. They go up on the four days after the fourth Thursday in November and come down on the four after 4 January, from nine to five. lit: from dusk, give or take a few minutes, to eleven */
 export function festive(all) {

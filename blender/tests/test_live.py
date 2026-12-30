@@ -205,6 +205,47 @@ class Roof(unittest.TestCase):
             for a, b in zip(u[on], w[on]):
                 self.assertTrue(any(q[0] - .35 < a < q[1] + .35 and q[2] - .35 < b < q[3] + .35 for q in solid), f'{obj} {mat} at {a:.1f} {b:.1f}')
 
+    def test_in_winter_only_those_nobody_dug_out_stay_on_the_roof_and_the_rest_of_the_picture_is_as_it_was(self):
+        import json
+        import garage, live, street
+        M = fresh(); garage.make(M, 'summer'); full = street.decked(); M = fresh(); garage.make(M, 'winter'); left = street.decked()
+        up = [c for c in left if c[-1] > garage.DECK - 1]; self.assertEqual(len(up), len(garage.SNOWED_IN)); self.assertTrue(set(left) <= set(full), 'the others keep their kind and color')
+        self.assertEqual([c for c in left if c[-1] < garage.DECK - 1], [c for c in full if c[-1] < garage.DECK - 1])
+        with open(f'{live.OUT}/roof.json') as f:
+            R = json.load(f)
+        self.assertEqual(len(R['stay']), 2)
+
+
+class Inside(unittest.TestCase):
+    def test_the_page_has_the_garages_floors_as_the_scene_has_them(self):
+        import json
+        import live
+        fresh(); got = {}; real = live.save; live.save = lambda name, data, *_: got.update({name: data})
+        try:
+            live.floors()
+        finally:
+            live.save = real
+        with open(f'{live.OUT}/inside.json') as f:
+            self.assertEqual(json.loads(json.dumps(got['inside.json'])), json.load(f))
+
+    def test_nobody_is_parked_where_cars_drive_up(self):
+        import garage, live, street
+        M = fresh(); garage.make(M, 'summer'); W = live.wings()
+        for name, clear in (('front', lambda u, w: u > garage.LANE and w > -14.5), ('back', lambda u, w: -12 < w < -6.6)):
+            F = W[name]
+            for x, y, _, _, _, _, z in street.decked():
+                u, w = (x - F.o[0]) * F.t[0] + (y - F.o[1]) * F.t[1], (x - F.o[0]) * F.n[0] + (y - F.o[1]) * F.n[1]
+                self.assertFalse(z < garage.DECK - 1 and 0 < u < 58 and w < 0 and clear(u, w), f'{name} {u:.1f} {w:.1f} {z:.1f}')
+
+    def test_the_light_inside_lies_where_nobody_walks_and_beside_the_roofs(self):
+        import live
+        from kit import inside
+        from place import PLAN
+        houses = [b['pts'] for b in PLAN['buildings'] if not b['part']]; roof = set(live.above())
+        for j in range(len(live.strips())):
+            for i in range(live.ROW):
+                x, y = live.AT[0] + i, live.AT[1] + j; self.assertNotIn((y - live.Y0, x - live.X0), roof); self.assertTrue(any(inside(p, x, y) for p in houses), f'{x} {y}')
+
 
 if __name__ == '__main__':
     unittest.main(argv=sys.argv[:1])

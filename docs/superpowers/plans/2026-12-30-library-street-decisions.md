@@ -142,3 +142,13 @@ Known and left as it is:
 - At some zooms the edges of the strokes are up to a quarter softer than before, at others up to 70% crisper; on average slightly crisper.
 - Measured in turns with the version before, a frame of the shops takes about 7% longer in software (2.13 s against 1.98 s at 960 by 540). Not measured on a real graphics card or phone.
 - `check.mjs slide` now follows a whole doubling and fails for washed-out strokes too. Both older versions fail it.
+
+## The garage, inside and in the snow (30 December 2026)
+
+- The owner asked for nobody to park on the roof when it snows, and for cars that are seen driving in and working their way up to one of the floors.
+- The roof in winter: the picture was rendered again without the cars up there, but for four that nobody has dug out (two on the front roof, two on the back one). Fourteen others are live while it is dry. When the sky turns grey, a good hour before the first flakes, they are fetched one after another, one every two and a half minutes; nobody is up there while it snows. Two and a half hours after the last flakes the roof has been cleared, and they come back in the same order; if that would be at night, at half past six. All of these times are made up. The back roof has no live cars, so in winter it stays closed but for its two.
+- With the sky set to "Snow" the roof is always empty, with "Clear" always full. When the day runs fast, cars whose turn is skipped are simply gone or there.
+- Inside: about every three minutes one of the cars on Gratiot turns in at the garage's side, where the glass stair hides the door, and the same car then passes along each floor behind the windows, out of sight on the ramps in between, up to the floor where it parks. Ten spaces in good view take turns, five in the front wing and five in the red one, on floors 1 to 8. A car stays about eighteen minutes and leaves the way it came. While the roof is shut by snow its visitors look for a space inside too, and somebody turns in every minute and a half; six more spaces are kept for them. Whoever arrives on the roof has been seen on all eight floors first, a good 25 seconds a floor.
+- For that the scene got a way to drive: the right half of every floor behind the front windows has no parking any more, but arrows on the floor; the red wing's inside wall ends a little earlier, so that cars can turn round its end. Whether the real ramps run like this is not known.
+- Not shown: people inside, and cars leaving the garage for the street.
+- Headlights are on inside by day too, as the floors are dark then. The light on them was measured in Blender, a spot every 1.25 m, and lies in the light map under the Hudson's block, where nobody walks. The one new file is `inside.json` (5 KB).

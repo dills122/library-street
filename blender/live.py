@@ -8,6 +8,8 @@
   blender -b --factory-startup --python-exit-code 1 -P live.py -- cars             (cars, and the two cars of the train)
   blender -b --factory-startup --python-exit-code 1 -P live.py -- deck             (the garage's roof: what stands there, and which spaces are free)
   blender -b build/summer.blend --python-exit-code 1 -P live.py -- decklight a     (the light up there, into the file light has made; for every part light is run for, and again after it)
+  blender -b --factory-startup --python-exit-code 1 -P live.py -- floors           (the garage's floors: where cars drive and what stands there)
+  blender -b build/summer.blend --python-exit-code 1 -P live.py -- floorlight a    (the light on them, kept like the roof's)
 """
 import gzip
 import json
@@ -201,7 +203,7 @@ def deck():
     flat = lambda x, y: ((x - F.o[0]) * F.t[0] + (y - F.o[1]) * F.t[1], (x - F.o[0]) * F.n[0] + (y - F.o[1]) * F.n[1]); r = lambda *v: [round(float(q), 2) for q in v]
     parked = [(*flat(c[0], c[1]), c[3]) for c in street.decked() if c[-1] == D]; parked = [c for c in parked if -1 < c[0] < 69 and c[1] > -31.5]
     free = [(u + 1.37, m) for m in (-3.8, -15.8, -21.) for u in (1.6 + 2.75 * i for i in range(20)) if all(math.dist((u + 1.37, m), c[:2]) > 1.2 for c in parked)]
-    save('roof.json', dict(o=r(*F.o), t=[round(q, 6) for q in F.t], n=[round(q, 6) for q in F.n], z=D, parked=[[*r(*c[:2]), c[2]] for c in parked], free=[r(*q) for q in free], lamps=[[9, -12], [27, -12], [45, -12], [18, -28.5], [48, -28.5]], door=[58.95, -8.], ramp=dict(u=[14, 34], w=[-27.8, -24.3], drop=round(garage.FLOOR / 20, 4)),
+    save('roof.json', dict(o=r(*F.o), t=[round(q, 6) for q in F.t], n=[round(q, 6) for q in F.n], z=D, parked=[[*r(*c[:2]), c[2]] for c in parked], free=[r(*q) for q in free], stay=[i for i, c in enumerate(parked) if min(math.dist(c[:2], q) for q in garage.SNOWED_IN) < .5], lamps=[[9, -12], [27, -12], [45, -12], [18, -28.5], [48, -28.5]], door=[58.95, -8.], ramp=dict(u=[14, 34], w=[-27.8, -24.3], drop=round(garage.FLOOR / 20, 4)),
         walls=[[0, 68, -.4, 0], [0, .4, -31.7, 0], [67.8, 68.1, -31.7, 0], [26, 68, -31.7, -31.3], [5, 46, -18.52, -18.28], [14, 34, -24.3, -24.1], [13.9, 14.1, -27.8, -24.1], [57.4, 65.8, -14.4, -8.], [56.9, 67, -15.2, -14.6], [59.2, 68, -7, 0], [55.6, 56.3, -1, 0]])); print('roof', len(parked), 'parked', len(free), 'free')
 
 
@@ -229,6 +231,47 @@ def decklight(part, season='summer', samples=160):
     for k, (j, i) in enumerate(C):
         g[j, :, i] = a[:, k]
     save(f'light-{part}.bin', g.tobytes(), season); print('roof light', part, season, len(C), 'spots', int(bad.sum()), 'covered', round(time.time() - t0, 1), 's; mean by side', a.mean((1, 2)).round(4), flush=True)
+
+
+# ---------------------------------------------------------------- inside the garage
+AT, ROW, REACH = (-80, -10), 48, 1.25          # the floors' light lies in the light map under the Hudson's block, where nobody walks: a row for each strip of floor, a spot every 1.25 m
+
+
+def strips():
+    """Where the light inside is measured: which wing, floor, and how far in. One row of the light map each, in this order."""
+    return [('front', k, -3.6) for k in range(8)] + [('back', k, w) for k in range(3, 8) for w in (-9., -3.9)]
+
+
+def wings():
+    import garage
+    from place import LIBRARY_ST, front
+    return dict(front=front('garage', LIBRARY_ST)[0], back=garage.second())
+
+
+def floors():
+    """The garage's floors, in metres along each of its two long walls (u) and out through it (w, so inside is below 0): the cars that are parked in the picture, what else a car must not touch, and the windows."""
+    import fronts, garage, street
+    from kit import Mesh
+    fronts.forget(); garage.make(Mesh(), 'summer'); r = lambda *v: [round(float(q), 2) for q in v]; W = {}
+    for name, F in wings().items():
+        flat = lambda x, y: ((x - F.o[0]) * F.t[0] + (y - F.o[1]) * F.t[1], (x - F.o[0]) * F.n[0] + (y - F.o[1]) * F.n[1]); C = [(round((c[-1] - garage.BASE) / garage.FLOOR), *flat(*c[:2]), c[3]) for c in street.decked() if c[-1] < garage.DECK - 1]
+        W[name] = dict(o=r(*F.o), t=[round(q, 6) for q in F.t], n=[round(q, 6) for q in F.n], parked=[[k, *r(u, w), kind] for k, u, w, kind in C if 0 < u < 60 and -6 < w < 0])
+    W['front'].update(walls=[[4.6 + i * 8, 4.9 + i * 8, -9.3, -8.9] for i in range(8)] + [[4, 60, -17.4, -17], [0, 60, -.95, 0], [59.3, 60.3, -7, 0]], windows=[r(*q) for q in garage.WINDOWS]); W['back'].update(walls=[[8.4, 55, -12.05, -11.95], [3, 50, -17.4, -17], [0, 55, -.42, 0], [0, .42, -32, 0]])
+    save('inside.json', dict(base=garage.BASE, floor=garage.FLOOR, **W, light=dict(x=AT[0], y=AT[1], step=REACH, n=ROW, rows=strips()))); print('floors', {k: len(W[k]['parked']) for k in W})
+
+
+def floorlight(part, season='summer', samples=160):
+    import garage
+    folder = OUT if season == 'summer' else f'{OUT}/{season}'; W, R, t0 = wings(), strips(), time.time(); at = [W[n].at(i * REACH + .6, garage.BASE + k * garage.FLOOR + 1., w) for n, k, w in R for i in range(ROW)]
+    a = measure(part, season, at, ROW, len(R), int(samples)); bad = a.sum((0, 3)) < 1e-5
+    for j in range(len(R)):                             # inside a parked car or a wall: what the nearest open spot of the strip has
+        good = np.flatnonzero(~bad[j])
+        for i in np.flatnonzero(bad[j]):
+            a[:, j, i] = a[:, j, good[np.abs(good - i).argmin()]]
+    with gzip.open(f'{folder}/light-{part}.bin.gz') as f:
+        g = np.frombuffer(f.read(), np.float16).reshape(NY, 5, NX, 3).copy()
+    y, x = AT[1] - Y0, AT[0] - X0; g[y:y + len(R), :, x:x + ROW] = a.transpose(1, 0, 2, 3); save(f'light-{part}.bin', g.tobytes(), season)
+    print('light inside', part, season, len(at), 'spots', int(bad.sum()), 'covered', round(time.time() - t0, 1), 's; mean by side', a.mean((1, 2, 3)).round(4), flush=True)
 
 
 # ---------------------------------------------------------------- shadows
@@ -266,4 +309,4 @@ def trees(season):
 
 
 if __name__ == '__main__':
-    a = sys.argv[sys.argv.index('--') + 1:]; dict(light=light, ground=ground, cars=cars, shadows=shadows, track=tracks, deck=deck, decklight=decklight)[a[0]](*a[1:])
+    a = sys.argv[sys.argv.index('--') + 1:]; dict(light=light, ground=ground, cars=cars, shadows=shadows, track=tracks, deck=deck, decklight=decklight, floors=floors, floorlight=floorlight)[a[0]](*a[1:])

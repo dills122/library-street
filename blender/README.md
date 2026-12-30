@@ -31,7 +31,7 @@ Needs Blender 5.2. From this folder, the first time, go down the list from "Draw
 | What the plow clears from winter's streets, and what lies under the snow. After `ground.py`, and again when a lane in `../live/streets.js` moves | `python plow.py` (needs node) | 20 s |
 | Autumn and spring: only what differs from summer, a fifth of the picture. First see where that is, from each `.blend` | `parts.py -- look view summer`, then `look view autumn` | 4 min |
 | Then render those boxes again and set them into copies of summer's pieces | `parts.py -- vary view autumn first,sharp,rest summer`; pieces that do not differ are marked `.same`, and the page borrows them. One season at a time in one folder | depends on the leaves in a piece |
-| After a small change to the scene: render one patch again and set it into every finished piece | `parts.py -- patch view summer .285,.604,.300,.621` (left, top, right, bottom, as shares of the picture), then pack | 10 s a part |
+| After a small change to the scene: render one patch again and set it into every finished piece | `parts.py -- patch view summer .285,.604,.300,.621` (left, top, right, bottom, as shares of the picture; several boxes with `/` between them), then pack | 3 s a part and one more for every thousandth of the picture |
 | Pack them small | `python pack.py parts summer-view 8`, then `4`, `2`, `1` and `looks`. For autumn and spring say what they borrow from: `parts autumn-view 8 summer-view` | 9 s a piece |
 | Measure the light, the ground and the shadows at street level | `live.py`, see its first lines | 20 min |
 | The sky's colors | `sky.py`, only if the sky model changes | 1 min |

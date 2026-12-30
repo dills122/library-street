@@ -353,7 +353,7 @@ def walkers(M, Q, season):
 def decked():
     """The garage's cars, as cars() lists the street's, with the height of their deck last."""
     paints = ['#15171b', '#c3c6c8', '#2b3442', '#7a1d1a', '#e8e6e1', '#4b5054', '#1f3450', '#8b8f92', '#0f1012', '#33463f', '#9a2a20', '#b8b4a8']; kinds = ['suv', 'sedan', 'suv', 'hatch', 'suv', 'hatch', 'sedan', 'suv']          # nothing long: they park nose to nose
-    return [(x, y, a, kinds[int(rnd('gk', i) * 8)], paints[int(rnd('gc', i) * 12)], False, z) for i, (x, y, z, a) in enumerate(garage.CARS)]
+    return [(x, y, a, kinds[int(rnd('gk', i) * 8)], paints[int(rnd('gc', i) * 12)], False, z) for i, (x, y, z, a) in enumerate(garage.CARS) if i not in garage.AWAY]
 
 
 def far_trees():

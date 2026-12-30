@@ -10,15 +10,17 @@ CONCRETE, SALMON = '#b8b1a6', '#b26a58'
 BASE, FLOOR, DECK, TOP = 5., 3.525, 33.2, 34.25          # top of the shops, floor to floor, roof deck, top of its wall
 SHOPS = [('Le Labo', 2, 14), ('Mootz', 14.6, 29), ('patio', 29.4, 38), ('yoga', 38, 48), ('7 Greens', 48, 56), ('corner shop', 56, 60)]
 STAIR = (60, 67.6)
-SIGNS, UMBRELLAS, CARS, TABLES = {}, [], [], []
+SIGNS, UMBRELLAS, CARS, TABLES, WINDOWS, AWAY = {}, [], [], [], [], set()          # WINDOWS: the big ones over Library Street, along it and up, each as u0, u1, z0, z1. AWAY: which of CARS are left out of this season's picture. They keep their place in the list, so everybody else keeps kind and color
+LANE = 29.4                                                 # to the right of this, on every floor inside, cars drive along the front instead of parking there: the way up
+SNOWED_IN = ((3.0, -3.8), (22.2, -21.0), (-29.2, -54.9), (3.7, -42.8))          # in winter only these stay on the roof, whatever the weather. The page puts others there while it is dry
 WARM, COOL = (1., .74, .46), (.5, .68, 1.)
 INSIDE = (.52, .72, 1.05)                                   # what a white ceiling needs to be, so its lamps look white and not amber
 
 
 def make(M, season):
-    SIGNS.clear(); UMBRELLAS.clear(); CARS.clear(); TABLES.clear()
+    SIGNS.clear(); UMBRELLAS.clear(); CARS.clear(); TABLES.clear(); WINDOWS.clear(); AWAY.clear()
     F, l = front('garage', LIBRARY_ST)
-    decks(M, F); folds(M, F); others(M, F); roof(M, F, l); stair(M, F, l)
+    decks(M, F); folds(M, F); others(M, F); roof(M, F, l, season); stair(M, F, l)
     lelabo(M, F); mootz(M, F); patio(M, F, season); yoga(M, F); greens(M, F); corner(M, F)
 
 
@@ -45,10 +47,17 @@ def decks(M, F):
         M.box('room', E, 3, 50, z0, z1, -17.4, -17., INSIDE, 'tdb', lit(.3))
     for G, lo, hi in ((F, 2., 58.), (second(), 2., 51.)):
         for k in range(8):
+            z = BASE + k * FLOOR
             for i in range(int((hi - lo) / 2.75)):
-                M.box('room', G, lo + i * 2.75 - .06, lo + i * 2.75 + .06, BASE + k * FLOOR + .01, BASE + k * FLOOR + .02, -6.4, -1.1, '#c9c9c2', 'bds', (.2, .3, 0.))
+                lane = G is F and lo + (i + 1) * 2.75 > LANE + .2
+                if not lane or lo + i * 2.75 < LANE + .2:
+                    M.box('room', G, lo + i * 2.75 - .06, lo + i * 2.75 + .06, z + .01, z + .02, -6.4, -1.1, '#c9c9c2', 'bds', (.2, .3, 0.))
                 if rnd('deckcar', G.o, k, i) < .78 - k * .08:
-                    park(G, lo + 1.4 + i * 2.75, -3.9 - .3 * rnd(k, i, 'w'), BASE + k * FLOOR, rnd(k, i, 'turn') < .5)
+                    park(G, lo + 1.4 + i * 2.75, -3.9 - .3 * rnd(k, i, 'w'), z, rnd(k, i, 'turn') < .5, lane)
+            if G is F:                                      # the way up: arrows on the floor
+                for u in (34., 42., 50.):
+                    for q in ([(u, -3.35), (u + 1.6, -3.35), (u + 1.6, -3.05), (u, -3.05)], [(u - .9, -3.2), (u, -3.65), (u, -2.75)]):
+                        M.add('room', [G.at(a, z + .015, w) for a, w in q], [tuple(range(len(q)))[::-1]], '#d99a2b', aux=(.2, .3, 0.))
 
 
 def second():
@@ -56,9 +65,11 @@ def second():
     p = outline('garage'); return next(G for G, w, a, b in edges(p) if w > 40 and G.n[1] < -.8 and G.o[1] > 100)
 
 
-def park(G, u, w, z, back=False):
+def park(G, u, w, z, back=False, away=False):
     x, y, _ = G.at(u, 0, w)
     if inside(outline('garage'), x, y):
+        if away:
+            AWAY.add(len(CARS))
         CARS.append((x, y, z, math.atan2(G.n[1], G.n[0]) + (math.pi if back else 0)))
 
 
@@ -71,7 +82,7 @@ def folds(M, F):
         for j in range(m):
             a, b, c, d = node(i, j), node(i + 1, j), node(i + 1, j + 1), node(i, j + 1); sd = ('cell', i, j); lo, hi = max(a[0], d[0]) + .9, min(b[0], c[0]) - .9
             wd = min(hi - lo, pick([2., 2.4, 3.4, 3.6, 5.2], rnd(*sd, 'w'))); u0 = lo + (hi - lo - wd) * pick([0, .1, .5, .9, 1.], rnd(*sd, 'at')); u1 = u0 + wd; z0, z1 = max(a[1], b[1]) + .95, min(c[1], d[1]) - .8; w = -.38
-            o = [(u0, z0, w), (u1, z0, w), (u1, z1, w), (u0, z1, w)]; P = lambda q: F.at(*q)
+            WINDOWS.append((u0, u1, z0, z1)); o = [(u0, z0, w), (u1, z0, w), (u1, z1, w), (u0, z1, w)]; P = lambda q: F.at(*q)
             for e, (p, q, r, s) in enumerate(((a, b, o[1], o[0]), (b, c, o[2], o[1]), (c, d, o[3], o[2]), (d, a, o[0], o[3]))):
                 col = shade(CONCRETE, .95 + .1 * rnd(*sd, e)); M.quad('paint', P(p), P(q), P(r), P(s), col)
                 if e % 2:                               # a joint across each side panel
@@ -103,8 +114,10 @@ def others(M, F):
             z = BASE + k * FLOOR; M.box('paint', G, 0, w, z - .4, z + 1.12 if k < 8 else TOP, -.4, 0, col, 'b')
         for i in range(n + 1):
             u = min(max(.45, w * i / n), w - .45); M.box('paint', G, u - .45, u + .45, BASE, TOP, -.42, .02, col, 'bd')
-        for k in range(8):                              # something to see in there
-            M.quad('room', G.at(0, BASE + k * FLOOR, -12), G.at(w, BASE + k * FLOOR, -12), G.at(w, BASE + k * FLOOR + 3.2, -12), G.at(0, BASE + k * FLOOR + 3.2, -12), INSIDE, [(.4, .5)] * 4, (.2, .4, 0.))
+        # something to see in there: a wall 12 m in, which ends where cars drive: round its left end behind 1274, and across the two ends of the lanes
+        lo, hi = 8.4 if G.o == S.o else 9.5 if abs(w - 17.7) < .3 else 0, w - 17.2 if abs(w - 32.9) < .3 and G.n[0] < 0 else w
+        for k in range(8):
+            M.quad('room', G.at(lo, BASE + k * FLOOR, -12), G.at(hi, BASE + k * FLOOR, -12), G.at(hi, BASE + k * FLOOR + 3.2, -12), G.at(lo, BASE + k * FLOOR + 3.2, -12), INSIDE, [(.4, .5)] * 4, (.2, .4, 0.))
             for i in range(int(w / 5)):
                 M.box('glow', G, i * 5 + 2, i * 5 + 3.3, BASE + (k + 1) * FLOOR - .5, BASE + (k + 1) * FLOOR - .42, -4.2, -4., (1., .93, .74), 't', (0, 15., .5))
     # the far stair, over on Broadway, with the other Z
@@ -115,7 +128,7 @@ def others(M, F):
     M.box('iron', G, 0, 6.8, 36.4, 36.7, -6.8, 0, '#a9adae'); B = Frame(G.at(3.4, 0, -7.45)[:2], tuple(-v for v in G.t), tuple(-v for v in G.n)); write(M, B, 'Z', 0, 37.2, 3.4, 0, '#f2a01c', 2.4, .3, thick=.25)
 
 
-def roof(M, F, l):
+def roof(M, F, l, season='summer'):
     M.obj = 'garage/deck'; p = outline('garage'); M.poly('roof', p, DECK, '#9b9c99'); S = second(); white, amber = '#d9d9d4', '#d99a2b'; L = lambda G, u0, u1, w0, w1, c: M.quad('matte', G.at(u0, DECK + .012, w1), G.at(u1, DECK + .012, w1), G.at(u1, DECK + .012, w0), G.at(u0, DECK + .012, w0), c)
     ok = lambda G, u, w: inside(p, *G.at(u, 0, w)[:2])
     taken = lambda x, y: math.dist((x, y), F.at(60, 0, -9)[:2]) < 8.5
@@ -128,7 +141,7 @@ def roof(M, F, l):
                     L(G, u - .055, u + .055, w0, w1, white)
                     x, y = G.at(u + 1.37, 0, m)[:2]
                     if ok(G, u + 2.4, w0) and ok(G, u + 2.4, w1) and not taken(x, y) and rnd('top', G.o, i, j) < (.46 if G is F else .3):
-                        park(G, u + 1.37, m, DECK, rnd(i, j, 'b') < .5)
+                        park(G, u + 1.37, m, DECK, rnd(i, j, 'b') < .5, season == 'winter' and min(math.dist((x, y), F.at(a, 0, b)[:2]) for a, b in SNOWED_IN) > .5)
         for i in range(3):                              # arrows
             u, w0 = 8 + i * 17, -9.8
             if ok(G, u + 2, w0):
