@@ -96,7 +96,7 @@ Known and left as it is:
 
 ## Three more styles, to try (30 December 2026)
 
-- Ink and watercolor, screenprint and gouache, all made in the browser from the same light, so every hour, season and passer-by works in each. Oil stays the default and is unchanged. On the preview only until it is decided which of them go public.
+- Ink and watercolor, screenprint and gouache, all made in the browser from the same light, so every hour, season and passer-by works in each. Oil stays the default and is unchanged. All of them are public; which ones stay is decided over time.
 - They share four steps (`live/styles.js`): tone the scene, melt it into flat shapes (smaller ones near people and signs), draw lines from brightness and distance, then paper, ink or paint on top. Paper and dots are fixed to the canvas, so they keep still while people walk.
 - The screenprint has eight inks by day and eight by night. Snow on the ground is bare paper.
 - `check.mjs detail` uses a lower bar for these styles (.68, .60 and .70 against .80 for oil). They leave detail out on purpose; the bars were set after looking at the pictures. The gym's dark ribbed front loses the most.

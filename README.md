@@ -30,7 +30,7 @@ Then open <http://127.0.0.1:4330>.
 | [`first/`](first/README.md) | the first version, as it was public until 30 December 2026 |
 | [`docs/superpowers/`](docs/superpowers) | the design, the plans, and [every decision made on the way](docs/superpowers/plans/2026-12-30-library-street-decisions.md) |
 
-Still to come: rain, sound and music, and small stories with people you can follow. Three other ways of painting are being tried out: ink and watercolor, screenprint and gouache (the palette button, or S). Outlines, streets and rails are from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, ODbL.
+Still to come: rain, sound and music, and small stories with people you can follow. The palette button, or S, changes how it is painted: oil, ink and watercolor, screenprint or gouache. Outlines, streets and rails are from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, ODbL.
 
 ## The first version
 
