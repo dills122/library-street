@@ -139,6 +139,6 @@ Known and left as it is:
 
 - What changed: broad strokes stay solid under the sky until well after the next ones have covered them; the smaller strokes come one after another instead of all together; and a stroke that is still thin has a stronger color.
 - Calmer still was possible (2.0% per step), with softer strokes. The owner asked for a little less flicker, not less paint, so the bolder one was kept.
-- At some zooms the edges of the strokes are up to a quarter softer than before, at others up to twice as crisp; on average slightly crisper.
+- At some zooms the edges of the strokes are up to a quarter softer than before, at others up to 70% crisper; on average slightly crisper.
 - Measured in turns with the version before, a frame of the shops takes about 7% longer in software (2.13 s against 1.98 s at 960 by 540). Not measured on a real graphics card or phone.
 - `check.mjs slide` now follows a whole doubling and fails for washed-out strokes too. Both older versions fail it.
