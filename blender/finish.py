@@ -11,7 +11,7 @@ import OpenImageIO as oi
 import PyOpenColorIO as ocio
 import bpy
 
-HAZE = {'noon': ((.62, .72, .86), 4700), 'golden': ((1.0, .78, .56), 2600), 'dusk': ((.42, .42, .62), 1250), 'rain': ((.40, .42, .58), 760), 'autumn': ((.74, .78, .86), 3800), 'snow': ((.46, .52, .74), 420)}
+HAZE = {'noon': ((.62, .72, .86), 4700), 'golden': ((1.0, .78, .56), 2600), 'dusk': ((.42, .42, .62), 1250), 'rain': ((.40, .42, .58), 760), 'autumn': ((.74, .78, .86), 3800), 'spring': ((.68, .75, .86), 3600), 'snow': ((.46, .52, .74), 420)}
 
 
 def layers(path):
@@ -39,7 +39,7 @@ def blur(a, s):
 
 
 def develop(L, mood, ev=None, haze=1., cam=None, look=None, bloom=.10):
-    day = mood in ('noon', 'autumn'); ev = (ev or 0.) + (.35 if day else 0.); look = look or ('AgX - High Contrast' if day else 'AgX - Medium High Contrast')          # clear air and strong sun by day
+    day = mood in ('noon', 'autumn', 'spring'); ev = (ev or 0.) + (.35 if day else 0.); look = look or ('AgX - High Contrast' if day else 'AgX - Medium High Contrast')          # clear air and strong sun by day
     c = L['rgb'].copy(); lum = lambda a: a @ np.array((.2126, .7152, .0722), np.float32); sky = L['z'] > 1e5; h, w = sky.shape
     if cam:                                         # where the ground runs out before the horizon, treat it as far, hazy ground
         R = np.array(cam['turn'], np.float32); x = ((np.arange(w) + .5) / w * 2 - 1)[None, :] * cam['tan']; y = ((1 - (np.arange(h) + .5) / h * 2) * h / w)[:, None] * cam['tan'] + 2 * cam['shift'] * cam['tan']
@@ -47,7 +47,7 @@ def develop(L, mood, ev=None, haze=1., cam=None, look=None, bloom=.10):
     hc, dist = HAZE[mood]; base = np.array(hc, np.float32); ref = np.percentile(lum(c[sky]), 40) if sky.mean() > .002 else np.percentile(lum(c), 85)
     k = (1 - np.exp(-np.maximum(L['z'] - 70, 0) / dist * haze)) * ~sky
     c = c * (1 - k[..., None]) + base / lum(base) * ref * .8 * k[..., None]
-    if mood in ('noon', 'autumn', 'golden'):       # as if through a graduated filter: a real sky is far brighter than the street
+    if mood in ('noon', 'autumn', 'spring', 'golden'):       # as if through a graduated filter: a real sky is far brighter than the street
         g = lum(c)[..., None]; c = np.where(sky[..., None], (g + (c - g) * 1.5).clip(0) * (.5 if mood != 'golden' else .62), c)
     key = np.exp(np.mean(np.log(np.maximum(lum(c[~sky]), 1e-5)))); auto = np.log2(.135 / key); ev_ = auto + (ev or 0.); c *= 2 ** ev_
     w = c.shape[1]; hot = np.minimum(np.maximum(c - 1.1, 0), 14.)

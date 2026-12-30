@@ -113,7 +113,7 @@ def weather(n, amount=1.):
     return n.mul(big, streak)
 
 
-def make(ground=None):
+def make(ground=None, lawn=None):
     M = {}
     # brick, laid in courses along each wall
     n = N('brick'); uv, tint = n.attr('uvm', 'Vector'), n.attr('tint')
@@ -224,7 +224,10 @@ def make(ground=None):
         rr = n.node('SeparateColor', {0: r.outputs[0]}).outputs
         wet = n.knob('wet'); fine = n.ramp(n.noise(p, 22., 4, .7), .3, .7, .88, 1.12); wide = n.ramp(n.noise(p, .11, 4), .3, .7, .86, 1.1)
         pud = n.mul(wet, n.ramp(n.add(n.noise(p, .34, 5, .6, .8), n.mul(n.sub(rr[1], .5), .35)), .43, .6))
-        col = n.tone(im.outputs[0], n.mul(fine, wide)); col = n.tone(col, n.sub(1., n.mul(wet, .42)))
+        plan = im.outputs[0]
+        if lawn:                                        # the grass in the color of the season; nothing else out there is greener than it is red
+            c = n.node('SeparateColor', {0: plan}).outputs; plan = n.mix(n.ramp(n.sub(c[1], c[0]), .008, .03), plan, n.mix(1., plan, lawn, 'MULTIPLY'))
+        col = n.tone(plan, n.mul(fine, wide)); col = n.tone(col, n.sub(1., n.mul(wet, .42)))
         up = n.mul(n.knob('snow'), n.mul(n.ramp(rr[2], .05, .6, .12, 1.), n.ramp(n.noise(p, .5, 5, .6), .24, .42, .6, 1.))); col = n.mix(up, col, (.74, .79, .86))
         ro = n.sub(rr[0], n.mul(wet, .3)); ro = n.node('Mix', {0: pud, 2: ro, 3: .04}).outputs[0]
         nb = n.bump(n.mul(n.noise(p, 30., 3), n.sub(1., pud)), .25, .01)

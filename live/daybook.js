@@ -1,14 +1,20 @@
 // What to call the hour, what is worth seeing in a day, and where to lean in.
-import { SUN_TIMES } from './clock.js'
-const { rise, set } = SUN_TIMES
-/** the name of an hour of the day */
-export function phase(h) {
+import { dayOf, hourOf, sunTimes } from './clock.js'
+import { seasonOn, weather, festive, patio } from './season.js'
+/** the name of an hour. sky: the weather asked for, if any */
+export function phase(all, sky) {
+  const d = dayOf(all), h = hourOf(all), rise = sunTimes(all).rise - d, set = sunTimes(all).set - d, out = patio(all) > .15; if (weather(all, sky).snow > .2) return h < rise - .5 || h > set + .5 ? 'Snow under the lamps' : 'Snow on Library Street'
   if (h > rise - .75 && h < rise + .8) return 'First light'; if (h > set - 1.1 && h < set) return 'Golden hour'; if (h >= set && h < set + .75) return 'Blue hour'
-  if (h < 1) return 'The last slices'; if (h < rise) return 'After hours'; if (h < 9.4) return 'The way to work'; if (h < 11.5) return 'Morning on Library Street'; if (h < 13.7) return 'Lunch on the sidewalk'
-  if (h < 17) return 'Sun on the storefronts'; if (h < 19) return 'The way home'; if (h < 22.9) return 'Dinner under the lights'; return 'The late tables'
+  if (h < 1) return 'The last slices'; if (h < rise) return 'After hours'; if (h < 9.4) return 'The way to work'; if (h < 11.5) return 'Morning on Library Street'; if (h < 13.7) return out ? 'Lunch on the sidewalk' : 'Lunch hour'
+  if (h < 17) return 'Sun on the storefronts'; if (h < 19) return 'The way home'; if (h < 22.9) return 'Dinner under the lights'; return out ? 'The late tables' : 'The late kitchens'
 }
-/** good moments of the day, in hours */
-export const MOMENTS = [{ at: rise + .15, title: 'First light' }, { at: 8.4, title: 'The way to work' }, { at: 12.6, title: 'Lunch on the sidewalk' }, { at: 16.2, title: 'Sun on the storefronts' }, { at: set - .6, title: 'Golden hour' }, { at: set + .25, title: 'The signs come on' }, { at: 22.6, title: 'The late tables' }, { at: 23.8, title: 'The last slices' }]
+/** good moments of the day of all, in hours, one after another */
+export function moments(all, sky) {
+  const d = dayOf(all), rise = sunTimes(all).rise - d, set = sunTimes(all).set - d, out = patio(d + 12.6) > .15, list = [[rise + .15, 'First light'], [Math.max(8.4, rise + .7), 'The way to work'], [12.6, out ? 'Lunch on the sidewalk' : 'Lunch hour'], [Math.min(16.2, set - 2.2), 'Sun on the storefronts'], [set - .6, 'Golden hour'], [set + .3, 'The signs come on'], [22.6, out ? 'The late tables' : 'The late kitchens'], [23.8, 'The last slices']]
+  if (festive(d + 19).lit) list.push([set + .8, 'Garlands over the windows'])
+  if (seasonOn(all) === 'winter') for (let h = 0, was = 1; h < 23; h += 1 / 6) { const { snow } = weather(d + h, sky); if (snow > .3 && was <= .3) { list.push([h + .25, 'Snow on Library Street']); break } was = snow }
+  return list.map(([h, title]) => ({ all: d + h, title })).sort((a, b) => a.all - b.all)
+}
 /** where to lean in. at: meters east, north and up; h: how much of the picture's height to see */
 export const PLACES = [
   { name: '1274 Library', note: 'Terracotta on the corner', at: [-17, 85.5, 8], h: .36 },

@@ -1,6 +1,7 @@
 """Packs the pieces of light for the browser, into live/data. From Capitol Park.
 
   python3 with bpy: pack.py parts summer-view 8       (then 4, 2, 1; the sizes can run side by side, 2 and 1 need the sharper pieces rendered)
+  python3 with bpy: pack.py parts autumn-view 8 summer-view       (a season made out of another by parts.py vary: what is the same is not written twice)
   python3 with bpy: pack.py looks                     (the color recipe)
 
 Each piece becomes six pictures:
@@ -11,6 +12,7 @@ Uses the program cwebp if it is there, which keeps small colored things a little
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -147,28 +149,40 @@ def recipe(have, q, i, j):
     return four if q < 4 and all(ok(*p) for p in four) else [(q, i, j)] if (q, i, j) in have else []
 
 
-def plate(dst, cam):
-    """Where we stand, and which pieces are there with all their pictures."""
-    files = set(os.listdir(dst)); made = sorted([int(v) for v in f[:-6].split('-')] for f in files if f.endswith('k.webp') and all(f[:-6] + k + '.webp' in files for k in 'kslwdn')); Path(dst, 'plate.json').write_text(json.dumps(dict(eye=list(TERRACE), turn=cam['turn'], tan=cam['tan'], shift=cam['shift'], tiles=made))); return made
+def raw(have, q, i, j):
+    """Every rendered piece that a packed one is made from in the end."""
+    r = recipe(have, q, i, j); return {(q, i, j)} if r == [(q, i, j)] else set().union(*(raw(have, *p) for p in r)) if r else set()
 
 
-def parts(name, sizes='8,4,2,1'):
-    src, dst = f'{HERE}/build/parts/{name}', f'{OUT}/{name}'; os.makedirs(dst, exist_ok=True); cam = json.load(open(f'{src}-1-0-0s0.json')); base = os.path.basename(src) + '-'; done = {}
-    for f in os.listdir(os.path.dirname(src)):
-        if f.startswith(base) and f.endswith('.exr') and f[-5] in 'abwt':
-            done.setdefault(tuple(map(int, f[len(base):-5].split('-'))), set()).add(f[-5])
-    have = {k for k, v in done.items() if len(v) == 4}
+def borrowed(own, same, theirs):
+    """The pieces another season has packed already, and that would come out the same here. own: what was rendered for this season, same: what looks as it does in the other."""
+    have = own | same; return {p for p in theirs if (r := raw(have, *p)) and r <= same}
+
+
+def plate(dst, cam, same=(), base=''):
+    """Where we stand, and which pieces are there with all their pictures, or are borrowed from another season."""
+    files = set(os.listdir(dst)); own = [[int(v) for v in f[:-6].split('-')] for f in files if f.endswith('k.webp') and all(f[:-6] + k + '.webp' in files for k in 'kslwdn')]; lent = [list(p) for p in same if list(p) not in own]; made = sorted(own + lent); Path(dst, 'plate.json').write_text(json.dumps(dict(eye=list(TERRACE), turn=cam['turn'], tan=cam['tan'], shift=cam['shift'], tiles=made, **(dict(same={'-'.join(map(str, p)): base for p in sorted(lent)}) if lent else {})))); return made
+
+
+def parts(name, sizes='8,4,2,1', base=''):
+    """base: the season this one was made out of, if any, such as summer-view."""
+    src, dst = f'{HERE}/build/parts/{name}', f'{OUT}/{name}'; os.makedirs(dst, exist_ok=True); cam = json.load(open(f'{src}-1-0-0s0.json')); done, all_ = {}, os.listdir(os.path.dirname(src))
+    for f in all_:
+        if m := re.fullmatch(re.escape(name) + r'-(\d+)-(\d+)-(\d+)([abwt])\.exr', f):
+            done.setdefault(tuple(map(int, m.groups()[:3])), set()).add(m[4])
+    own = {k for k, v in done.items() if len(v) == 4}; same = {tuple(map(int, f[len(name) + 1:-5].split('-'))) for f in all_ if base and f.startswith(name + '-') and f.endswith('.same')}
+    have = own | same; lent = borrowed(own, same, set(map(tuple, json.load(open(f'{OUT}/{base}/plate.json'))['tiles']))) if base else set()
 
     def load(q, i, j):
-        r = recipe(have, q, i, j); return shrink([load(*p) for p in r]) if len(r) == 4 else piece(src, *r[0])
+        r = recipe(have, q, i, j); return shrink([load(*p) for p in r]) if len(r) == 4 else piece(src if r[0] in own else f'{HERE}/build/parts/{base}', *r[0])
     for q in map(int, sizes.split(',')):
         for j in range(q):
             for i in range(q):
-                if recipe(have, q, i, j):
+                if recipe(have, q, i, j) and (q, i, j) not in lent:
                     emit(dst, load(q, i, j), cam, q, i, j); print('packed', name, q, i, j, flush=True)
         if q == 1:
             bounce(src, dst)
-    print('plate', name, len(plate(dst, cam)), 'pieces')
+    print('plate', name, len(plate(dst, cam, lent, base)), 'pieces,', len(lent), 'of them borrowed')
 
 
 def looks():

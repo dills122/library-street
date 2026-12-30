@@ -92,6 +92,16 @@ class Pack(unittest.TestCase):
                 pathlib.Path(t, f + '.webp').write_bytes(b'')
             self.assertEqual(pack.plate(t, camera()), [[1, 0, 0]])
 
+    def test_an_unchanged_piece_is_borrowed_and_not_written_twice(self):
+        whole = {(2, 0, 0), (2, 1, 0)} | {(4, i, j) for i in range(4) for j in (2, 3)}; own, same = {(4, 0, 2)}, (whole - {(4, 0, 2)}) | {(8, 3, 5), (8, 7, 7)}
+        out = pack.borrowed(own, same, {(1, 0, 0), (2, 0, 0), (2, 1, 0), (2, 0, 1), (2, 1, 1), (8, 3, 5)} | whole)
+        self.assertEqual(out, {(2, 0, 0), (2, 1, 0), (2, 1, 1), (8, 3, 5)} | (whole - {(4, 0, 2)}))         # not the whole picture and the quarter that hold the changed piece, nor one the other season has not packed
+        with tempfile.TemporaryDirectory() as t:
+            for k in 'kslwdn':
+                pathlib.Path(t, f'1-0-0{k}.webp').write_bytes(b'')
+            made = pack.plate(t, camera(), {(8, 3, 5)}, 'summer-view'); p = json.loads(pathlib.Path(t, 'plate.json').read_text())
+        self.assertEqual(made, [[1, 0, 0], [8, 3, 5]]); self.assertEqual(p['tiles'], made); self.assertEqual(p['same'], {'8-3-5': 'summer-view'})
+
     def test_color_recipe_is_the_one_the_finished_pictures_use(self):
         import finish
         with tempfile.TemporaryDirectory() as t:

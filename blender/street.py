@@ -26,6 +26,7 @@ def lib(s, w):
 
 YOUNG = [(3.2, 7.1), (20.6, 7.2), (33.4, 7.3), (52.9, 7.2), (64.4, 7.6), (76.6, 7.6)]                    # thin street trees by the shops
 PITS = [lib(s, w) for s, w in YOUNG]
+TALL = ((-24., 6.7), (-8., 7.6), (12., 7.), (38.6, 7.2), (60.2, 7.4), (84.6, 7.7)), ((8., -6.6), (30., -6.4), (52., -6.3), (74., -6.1))          # the lamps of Library Street, on the shops' side and on ours
 
 
 def lamp_tall(M, x, y, a, banner=None):
@@ -276,15 +277,16 @@ def make(M, season):
         q.clear()
     COLD = season == 'winter'; Q = Mesh(); Q.obj = 'people'
     lamps(M); small_things(M); ramps(M); patios(M, Q); POSTS.extend((x, y, .25) for x, y in PITS); POSTS.extend((x, y, .45) for x, y, h in library.TREES); walkers(M, Q, season)
+    if season in plants.FALLEN:                              # they lie on the lawn and the sidewalks, and in the gutter
+        plants.fallen(M, season, [t[:2] for t in library.TREES], PITS, lambda x, y: road_sdf(x[None], y[None])[0] > -.5)
     return Q
 
 
 def lamps(M):
     M.obj = 'street/lamps'; navy, teal = '#1d2f4d', '#24707c'
-    for i, (s, w) in enumerate(((-24., 6.7), (-1.6 - 6.4, 7.6), (12., 7.), (38.6, 7.2), (60.2, 7.4), (84.6, 7.7))):
-        lamp_tall(M, *lib(s, w), SOUTH, navy if i % 2 else teal)
-    for i, (s, w) in enumerate(((8., -6.6), (30., -6.4), (52., -6.3), (74., -6.1))):
-        lamp_tall(M, *lib(s, w), NORTH, navy if i % 2 else teal)
+    for side, way in ((TALL[0], SOUTH), (TALL[1], NORTH)):
+        for i, at in enumerate(side):
+            lamp_tall(M, *lib(*at), way, navy if i % 2 else teal)
     for i, (s, off) in enumerate(((22., -5.6), (44., -5.6), (64., -5.6))):          # Farmer Street, on the library's side
         x, y, d = on_line(FARMER, s, off); lamp_tall(M, x, y, d + math.pi / 2, (None, teal, None)[i])
     for i, (s, off) in enumerate(((24., 6.4), (46., 6.4))):                            # Grand River, in front of the YMCA

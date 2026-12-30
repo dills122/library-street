@@ -27,5 +27,34 @@ class Patch(unittest.TestCase):
         soft = parts.paste(np.zeros((40, 60), np.float32), np.ones((40, 30), np.float32), 30, 0, 4); self.assertEqual(soft[0, 59], 1); self.assertEqual(soft[39, 45], 1); self.assertLess(soft[20, 30], 1)
 
 
+class Vary(unittest.TestCase):
+    """One season made out of another: only what differs is rendered again."""
+
+    def looks(self, **more):
+        rng = np.random.default_rng(3); a = dict(K=rng.random((180, 320, 3)).astype(np.float32), z=np.full((180, 320), 80., np.float32), light=np.ones((45, 80, 3), np.float32)); return a, {**{k: v.copy() for k, v in a.items()}, **more}
+
+    def test_boxes_cover_every_changed_spot_and_little_else(self):
+        a, b = self.looks(); blobs = [(40, 60, 12), (120, 240, 9), (20, 300, 5)]; hit = np.zeros((180, 320), bool)
+        for y, x, r in blobs:
+            hit[y - r:y + r, x - r:x + r] = True
+        b['K'][hit] += .2; m = parts.differs(a, b, 40); B = parts.boxes(m, 0); inside = np.zeros((180, 320), bool)
+        for x0, y0, x1, y1 in B:
+            inside[round(y0 * 180):round(y1 * 180), round(x0 * 320):round(x1 * 320)] = True
+        self.assertTrue(inside[hit].all()); self.assertLess(inside.mean(), .12); self.assertEqual(len(B), 3)
+
+    def test_the_same_scene_twice_has_no_differences_even_with_a_little_noise_in_the_light(self):
+        a, b = self.looks(); self.assertFalse(parts.differs(a, b, 40).any()); b['light'] *= 1 + .02 * np.random.default_rng(1).normal(size=b['light'].shape).astype(np.float32); self.assertFalse(parts.differs(a, b, 40).any())
+
+    def test_a_shadow_that_is_gone_counts_as_a_difference(self):
+        a, b = self.looks(); b['light'][20:26, 30:40] = 1.4; m = parts.differs(a, b, 40); self.assertTrue(m[10:13, 15:20].all()); self.assertLess(m.mean(), .1)
+
+    def test_boxes_close_together_become_one_and_far_ones_do_not(self):
+        m = np.zeros((20, 40), bool); m[2:5, 2:5] = m[2:5, 7:10] = True; self.assertEqual(len(parts.boxes(m, 0)), 2); self.assertEqual(parts.boxes(m, 8), [(2 / 40, 2 / 20, 10 / 40, 5 / 20)]); m[15:18, 30:35] = True; self.assertEqual(len(parts.boxes(m, 8)), 2)
+
+    def test_only_the_boxes_of_a_piece_are_rendered_for_it(self):
+        m = np.zeros((16, 32), bool); m[1, 1] = m[14, 30] = True
+        self.assertEqual(parts.within(m, 2, 0, 0).sum(), 1); self.assertEqual(parts.within(m, 2, 1, 0).sum(), 0); self.assertEqual(parts.within(m, 2, 1, 1).sum(), 1); self.assertEqual(parts.within(m, 1, 0, 0).sum(), 2)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -18,6 +18,7 @@ sys.path.insert(0, HERE)
 import bpy
 from mathutils import Vector
 
+import garlands
 import ground
 import mats
 from kit import Mesh, instance
@@ -29,7 +30,9 @@ LOOKS = {   # when, sunlight, sky, cloud cover, night lights, how many far windo
     'noon': dict(season='summer', when='2026-06-20T16:20:00-04:00', sun=36., sky=1., cloud=.42, night=0., farlit=0., wet=0.),
     'dusk': dict(season='summer', when='2026-06-20T21:28:00-04:00', sun=0., sky=1.5, cloud=.5, cloudlight=(1.35, 1.0, 1.05), night=1., farlit=.13, wet=0.),
     'autumn': dict(season='autumn', when='2026-10-18T11:00:00-04:00', sun=32., sky=1., cloud=.3, night=0., farlit=0., wet=0.),
-    'snow': dict(season='winter', when='2026-12-28T17:20:00-05:00', sun=0., sky=3.4, cloud=1.25, cloudlight=(1., 1., 1.08), night=1., farlit=.17, wet=.3, snow=1.)}
+    'snow': dict(season='winter', when='2026-12-28T17:20:00-05:00', sun=0., sky=3.4, cloud=1.25, cloudlight=(1., 1., 1.08), night=1., farlit=.17, wet=.3, snow=1.),
+    'spring': dict(season='spring', when='2026-05-05T10:40:00-04:00', sun=33., sky=1., cloud=.36, night=0., farlit=0., wet=0.)}
+LAWN = {'spring': (1.35, 1.3, 1.1), 'autumn': (1.25, 1.02, .9)}          # the grass beside summer's
 
 
 def collection(name):
@@ -102,7 +105,7 @@ def ground_pictures(folder):
 def build(season):
     pictures = ground_pictures(f'{HERE}/build'); t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; root = sc.collection
     im, ro = (bpy.data.images.load(p) for p in pictures); ro.colorspace_settings.name = 'Non-Color'
-    mats.KNOBS.clear(); K = mats.make(dict(col=im, rough=ro, rect=(ground.X0, ground.Y0, ground.X1 - ground.X0, ground.Y1 - ground.Y0)))
+    mats.KNOBS.clear(); K = mats.make(dict(col=im, rough=ro, rect=(ground.X0, ground.Y0, ground.X1 - ground.X0, ground.Y1 - ground.Y0)), LAWN.get(season))
     import fronts; fronts.forget()
     for m in PLACES:
         M = Mesh(); importlib.import_module(m).make(M, season); M.build(K, collection(m)); print(m, round(time.time() - t0, 1), flush=True)
@@ -126,7 +129,7 @@ def build(season):
     lights(street, fronts); sky()
     S = bpy.data.lights.new('sun', 'SUN'); S.angle = math.radians(.6); root.objects.link(bpy.data.objects.new('sun', S))
     c = bpy.data.cameras.new('camera'); c.clip_end = 6000; c.clip_start = .3; ob = bpy.data.objects.new('camera', c); root.objects.link(ob); sc.camera = ob
-    json.dump(dict(rooms=fronts.ROOMS, signs=fronts.SIGNS, lamps=getattr(street, 'LAMPS', []), seats=getattr(street, 'SEATS', []), signals=getattr(street, 'SIGNALS', []), posts=getattr(street, 'POSTS', []), trees=street.trees() if street else []), open(f'{HERE}/build/{season}-place.json', 'w'))
+    json.dump(dict(rooms=fronts.ROOMS, signs=fronts.SIGNS, lamps=getattr(street, 'LAMPS', []), seats=getattr(street, 'SEATS', []), signals=getattr(street, 'SIGNALS', []), posts=getattr(street, 'POSTS', []), trees=street.trees() if street else [], garlands=garlands.places()), open(f'{HERE}/build/{season}-place.json', 'w'))
     K['leaf'].pass_index = 1
     for name, nodes in mats.KNOBS.items():              # so a saved scene can still be turned from day to night
         for q in nodes:

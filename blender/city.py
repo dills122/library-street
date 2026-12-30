@@ -134,7 +134,7 @@ def outskirts(M, taken, season):
                 continue
             w, l = 12 + 24 * rng.random(), 14 + 30 * rng.random(); h = 5 + 9 * rng.random() + (34 * rng.random() if rng.random() < .07 else 0)
             box(M, [(x, y), (x + w, y), (x + w, y + l), (x, y + l)], h, pick(['#8f6f58', '#a3927a', '#7c5a48', '#b3a894', '#8c8a84', '#9a5f48'], rng.random()), f'o{gx}{gy}', 0, pick(['#8a867d', '#6d6a64', '#a8a398'], rng.random()), 3.4, 3.7)
-    green = {'summer': ['#4c6334', '#5b7239', '#3f5630'], 'autumn': ['#a8742c', '#8f7a34', '#8d4a26', '#6b6f36'], 'winter': ['#6a6158', '#5b544d', '#77706a']}[season]
+    green = {'summer': ['#4c6334', '#5b7239', '#3f5630'], 'autumn': ['#a8742c', '#8f7a34', '#8d4a26', '#6b6f36'], 'winter': ['#6a6158', '#5b544d', '#77706a'], 'spring': ['#8ca04e', '#a3b05e', '#74904a', '#d9b8bd']}[season]
     for i in range(2600):
         a, r = math.radians(-40 + 96 * rng.random()), 300 + 2300 * rng.random() ** .8; x, y, s = math.sin(a) * r, math.cos(a) * r, 3 + 3.5 * rng.random()
         if np.min(np.hypot(pts[:, 0] - x, pts[:, 1] - y)) > 16:

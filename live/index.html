@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Library Street, Detroit</title>
-<meta name="claude:search" content="A living painting of Library Street in downtown Detroit, seen from a rooftop terrace on a June day. Brushstrokes move, the sun crosses the storefronts, signs and lamps come on after sunset. Scroll or pinch to lean in on a shop, drag to look around, slide the clock to any hour, or watch a whole day in 90 seconds.">
+<meta name="claude:search" content="A living painting of Library Street in downtown Detroit, seen from a rooftop terrace, in all four seasons. Brushstrokes move, the sun crosses the storefronts, signs and lamps come on after sunset, snow falls in winter. Scroll or pinch to lean in on a shop, drag to look around, slide the clock to any hour, or watch a whole day in 90 seconds.">
 <meta name="description" content="A living painting of Library Street in downtown Detroit, on Detroit's own clock. Lean in anywhere.">
 <meta name="theme-color" content="#101416">
 <link rel="icon" href="data:,">
@@ -61,6 +61,7 @@ dialog h2{margin:6px 0 13px;font-size:33px}
 :is(#places,#moments) button{width:100%;justify-content:space-between;text-align:left;min-height:34px}
 #places button{min-height:48px}#places small{display:block;margin-top:1px}#moments time{white-space:nowrap;color:var(--gold);font-size:12px;font-variant-numeric:tabular-nums}
 #places button:hover,#moments button:hover{background:#ffffff05}
+#seasons,#air{display:flex;gap:6px;padding:0 0 11px}:is(#seasons,#air) button{flex:1;min-height:34px;border:1px solid #ffffff24;border-radius:18px;font-size:13px}:is(#seasons,#air) button[aria-pressed=true]{border-color:#dfb47a66;background:#dbab6710}#air button{font-size:12px;min-height:30px}
 #viewpoint{border-top:1px solid var(--rule);padding-top:12px;line-height:1.6}
 #viewpoint p{margin-bottom:7px}
 .capsule{display:flex;align-items:center}
@@ -148,11 +149,11 @@ body.idle canvas:not(:active){cursor:none}
 </nav>
 </header>
 <div id="first"></div>
-<script>/* a blurred glimpse of the hour while the picture loads */{const p={};for(const{type,value}of new Intl.DateTimeFormat("en-US",{timeZone:"America/Detroit",hourCycle:"h23",hour:"numeric",minute:"numeric"}).formatToParts(new Date()))p[type]=+value;const h=p.hour+p.minute/60;document.querySelector("#first").style.backgroundImage=`url(data/first/${h>6.3&&h<21?"day":h>5.2&&h<21.9?"dusk":"night"}.webp)`}</script>
+<script>/* a blurred glimpse of the season and the hour while the picture loads */{const p={};for(const{type,value}of new Intl.DateTimeFormat("en-US",{timeZone:"America/Detroit",hourCycle:"h23",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric"}).formatToParts(new Date()))p[type]=+value;let w;try{w=sessionStorage.getItem("library-street")}catch{}w=new URLSearchParams(w??(name.startsWith("library-street?")?name.slice(15):location.search));const m=(w.get("date")??"").slice(5).split("-"),k=m.length>1?+m[0]*100+ +m[1]:p.month*100+p.day,now=k>=1201||k<316?"winter":k<601?"spring":k<922?"summer":"autumn",s=/^(winter|spring|summer|autumn)$/.test(w.get("season"))&&m.length<2?w.get("season"):now,h=w.has("at")?+w.get("at"):p.hour+p.minute/60,[a,b]={winter:[8,17.2],spring:[6.4,20.6],summer:[6,21.2],autumn:[7.7,18.8]}[s];document.querySelector("#first").style.backgroundImage=`url(data/first/${s}-${h>a+.3&&h<b-.2?"day":h>a-.8&&h<b+.7?"dusk":"night"}.webp)`}</script>
 <canvas tabindex="0" aria-label="Library Street, painted, from a roof terrace: the shops under the garage, the corner at Grand River and the People Mover" aria-description="Drag or use the arrow keys to look around. Scroll, pinch or press plus and minus to lean in."></canvas>
 <p id="wait" role="status">Opening the window…</p>
 <footer>
-<div class="stamp"><output id="stamp" for="time" aria-live="off"></output><div><div id="place">Detroit, MI</div><div id="date">A day in June</div></div></div>
+<div class="stamp"><output id="stamp" for="time" aria-live="off"></output><div><div id="place">Detroit, MI</div><div id="date"></div></div></div>
 <div class="timeline">
 <button id="pause" aria-label="Pause" title="Pause or play"><svg viewBox="0 0 20 20" aria-hidden="true"><path id="toggle" d="M4 3h4v14H4zm8 0h4v14h-4z"/></svg></button>
 <div class="track"><input type="range" id="time" aria-label="Time in Detroit" min="0" max="1439" step="1" value="720"></div>
@@ -169,9 +170,11 @@ body.idle canvas:not(:active){cursor:none}
 <dialog id="daybook" aria-labelledby="book-title">
 <div class="row"><span class="eyebrow">Detroit · Michigan</span><button class="icon" id="close" aria-label="Close daybook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
 <h2 id="book-title">A day on Library Street</h2>
+<div id="seasons" role="group" aria-label="Season"></div>
+<div id="air" role="group" aria-label="Weather" hidden></div>
 <div id="places" role="group" aria-label="Lean in on a place"></div>
 <div id="moments" role="group" aria-label="Visit an hour"></div>
-<div id="viewpoint"><p>Seen from the roof terrace beside the Hudson’s tower. Live follows Detroit’s clock, so everybody sees the same minute. The light is that of 20 June, all year round for now.</p>
+<div id="viewpoint"><p>Seen from the roof terrace beside the Hudson’s tower. Live follows Detroit’s clock, so everybody sees the same minute. The seasons, the hours of the sun and the days it snows follow the date.</p>
 <p>The street is modelled after the real one. Everybody on it is made up, and so are the hours the shops keep here.</p>
 <p>Scroll, pinch or press + and − to lean in, drag or use the arrow keys to look around, 0 to step back. Space to pause · L for live · D for day · N for night · F to fit</p>
 <p>Brushwork from <a href="https://github.com/dills122/open-all-night" target="_blank" rel="noopener">Open All Night</a> · modelled and lit in Blender · painted live with three.js</p>

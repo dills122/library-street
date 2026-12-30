@@ -6,8 +6,6 @@ const clamp = (v, a = 0, b = 1) => max(a, min(b, v)), ease = (k) => k * k * (3 -
 const h1 = (n) => { const s = sin(n * 91.7 + 3.1) * 43758.5453; return s - floor(s) }
 /** a smooth value read off a short list of [where, value] */
 const read = (T, x) => { let i = 0; while (i < T.length - 2 && x > T[i + 1][0]) i++; const [a, u] = T[i], [b, v] = T[i + 1], k = clamp((x - a) / (b - a)); return Array.isArray(u) ? u.map((q, j) => mix(q, v[j], k)) : mix(u, v, k) }
-/** the painting is always in summer: any hour of any day, as the moment (ms) of that hour on 20 June. The small hours belong to the night after */
-export const summer = (all) => { const h = ((all % 24) + 24) % 24; return Date.UTC(2026, 5, 20, 4) + (h < 4 ? h + 24 : h) * 36e5 }
 /** bearing (clockwise from north) and height of the sun in degrees */
 export function sun(ms) {
   const d = ms / 864e5 - 10957.5, g = (357.529 + .98560028 * d) * rad, q = 280.459 + .98564736 * d, L = (q + 1.915 * sin(g) + .02 * sin(2 * g)) * rad, e = (23.439 - 4e-7 * d) * rad
@@ -27,20 +25,20 @@ export class Day {
   constructor(head, bin, rooms) { this.h = head; const half = (h) => { const e = h >> 10 & 31, m = h & 1023; return e ? 2 ** (e - 15) * (1 + m / 1024) : 2 ** -14 * m / 1024 }; this.S = Float32Array.from(new Uint16Array(bin), half); this.rooms = rooms; this.row = new Float32Array(head.w * head.h * 3); this.on = new Float32Array(ROOMS); this.room = Float32Array.from({ length: ROOMS }, (_, i) => rooms[i - 1] && rooms[i - 1].kind !== 'sign' ? 1 : 0)
     // weights of the four sky lights for every patch of sky, measured from the direction of the sun. Down in the street the horizon is hidden; high walls see all of it
     const { w, h } = head; this.el = Array.from({ length: h }, (_, y) => 90 * ((y + .5) / h) ** 2); this.dw = this.el.map((e, y) => cos(e * rad) * 2 * (y + .5) / h); this.hid = this.el.map((e) => ramp(10, 60, e)) }
-  /** ms: the moment. local: hours on Detroit's clock */
-  at(ms, local) {
+  /** ms: the moment. local: hours on Detroit's clock. grey: how much of the sky is one even cloud; snow: how hard it falls */
+  at(ms, local, { grey = 0, snow = 0 } = {}) {
     const { az, el } = sun(ms), { h: H, S, row } = this, { w, h, heights: E } = H, D = {}; let i = 0; while (i < E.length - 2 && el > E[i + 1]) i++; const k = clamp((el - E[i]) / (E[i + 1] - E[i])), n = w * h * 3, night = ramp(-3, -12, el)
     // the clear sky, and the city's own glow on it once the sun is well down
     for (let y = 0; y < h; y++) { const low = exp(-this.el[y] / 11) * night, g = [.0075 * night + .026 * low, .0080 * night + .0175 * low, .0165 * night + .0135 * low]; for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) { const q = (y * w + x) * 3 + c; row[q] = mix(S[i * n + q], S[(i + 1) * n + q], k) + g[c] } }
-    const cl = read(CLOUD, el), C = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], N = [0, 0, 0, 0], O = C.map((c) => [...c]), M = [...N], cover = .2
+    const cl = read(CLOUD, el).map((v, c) => mix(v, mix([1.42, 1.44, 1.53][c], [1.75, 2.05, 3.1][c], night), grey)), C = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], N = [0, 0, 0, 0], O = C.map((c) => [...c]), M = [...N], cover = mix(.2, .96, grey)
     for (let a = 0; a < 48; a++) { const rel = (a + .5) * 7.5, x = min(w - 1, floor((rel < 180 ? rel : 360 - rel) / 180 * w)), g = SIDES.map((s) => max(0, cos((az + rel - s) * rad) + .5) ** 2), all = g[0] + g[1] + g[2]
       for (let y = 0; y < h; y++) { const s = sin(this.el[y] * rad), q = (y * w + x) * 3, l = .2126 * row[q] + .7152 * row[q + 1] + .0722 * row[q + 2]; for (let j = 0; j < 4; j++) { const v = (j ? g[j - 1] / all * (1 - s) : s) * this.dw[y], u = v * this.hid[y]; N[j] += u; M[j] += v; for (let c = 0; c < 3; c++) { const x = row[q + c] * (1 - cover) + l * cl[c] * cover; C[j][c] += u * x; O[j][c] += v * x } } } }
-    D.az = az; D.el = el; D.sky = C.map((c, j) => c.map((v) => v / N[j])); D.open = O.map((c, j) => c.map((v) => v / M[j])); D.sun = dir(az, el); const E0 = read(STRENGTH, el) / PI * ramp(-.9, .4, el); D.sunlight = read(TINT, el).map((v) => v * E0)
+    D.az = az; D.el = el; D.sky = C.map((c, j) => c.map((v) => v / N[j])); D.open = O.map((c, j) => c.map((v) => v / M[j])); D.sun = dir(az, el); const E0 = read(STRENGTH, el) / PI * ramp(-.9, .4, el) * (1 - grey) ** 1.6; D.sunlight = read(TINT, el).map((v) => v * E0)
     const near = SUNS.map((s) => { const v = dir(...s), a = Math.acos(clamp(v[0] * D.sun[0] + v[1] * D.sun[1] + v[2] * D.sun[2], -1, 1)) / rad; return exp(-((a / 24) ** 2)) + 1e-9 }), sum = near.reduce((a, b) => a + b); D.bounce = near.map((v) => v / sum)
-    D.lamps = ramp(.3, -2.9, el); D.shops = max(.1, D.lamps) * (1 - .65 * ramp(1.4, 1.7, local) * (1 - ramp(5.8, 6.1, local))); D.dark = ramp(1.5, -2.8, el); D.mood = read(MOOD, el); [D.skyDim, D.skyRich] = read(SKY, el); D.cloudlight = cl; D.cloudy = .45
+    D.lamps = ramp(.3, -2.9, el); D.shops = max(.1, D.lamps) * (1 - .65 * ramp(1.4, 1.7, local) * (1 - ramp(5.8, 6.1, local))); D.dark = ramp(1.5, -2.8, el); D.mood = read(MOOD, el) + grey * mix(.42, .3, night); [D.skyDim, D.skyRich] = read(SKY, el).map((v, i) => mix(v, [.9, 1][i], grey)); D.cloudlight = cl; D.cloudy = mix(.45, 1.35, grey); D.grey = grey; D.snow = snow
     // haze takes the brightness of the low sky; warm when we look toward a low sun, cooler with the sun behind us
     const low = []; for (let b = VIEW - 36; b < VIEW + 36; b += 6) for (const y of [4, 6, 8, 9]) { const r = abs(((b - az) % 360 + 540) % 360 - 180), q = (y * w + min(w - 1, floor(r / 180 * w))) * 3; low.push(.2126 * row[q] + .7152 * row[q + 1] + .0722 * row[q + 2]) } const ref = low.sort((a, b) => a - b)[Math.floor(low.length * .4)]
-    const thin = read([[-3.2, 1], [0, .45], [7, .3], [23.4, .45], [45, .82]], el), z = read(HAZE, el), face = ramp(-.6, .6, cos((az - VIEW) * rad)), warm = el > -3.2 ? mix(.25, 1, face) : 1, hc = [0, 1, 2].map((c) => mix(mix(COOL[c], z[c], .15), z[c], warm)), l = .2126 * hc[0] + .7152 * hc[1] + .0722 * hc[2]; D.fog = [...hc.map((v) => v / l * ref * thin), z[3]]; D.ref = ref
+    const thin = read([[-3.2, 1], [0, .45], [7, .3], [23.4, .45], [45, .82]], el), z = read(HAZE, el), face = ramp(-.6, .6, cos((az - VIEW) * rad)), warm = el > -3.2 ? mix(.25, 1, face) : 1, hc = [0, 1, 2].map((c) => mix(mix(COOL[c], z[c], .15), z[c], warm)), l = .2126 * hc[0] + .7152 * hc[1] + .0722 * hc[2]; D.fog = [...hc.map((v, c) => mix(v / l * ref * thin, mix([1.06, 1.12, 1.23][c], [.82, 1.06, 1.75][c], night) * ref, grey * .75)), mix(z[3], mix(980, 700, night), .5 * grey + .5 * snow)]; D.ref = ref
     // daylight inside the rooms, whiter than their lamps, as strong as the sky outside (measured against true renders of 1:36 pm)
     const inside = ramp(-2, 6, el) * min(1, (.2126 * D.sky[3][0] + .7152 * D.sky[3][1] + .0722 * D.sky[3][2]) / 6.35); D.inside = [.38 * inside, .55 * inside, .7 * inside]
     this.#windows(el, local); D.on = this.on; D.room = this.room; D.row = row; return D

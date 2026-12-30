@@ -4,6 +4,7 @@ import math
 from fronts import SMALL, SPILL, blank, claim, edges, inset, pierced, room, store, window, write
 from kit import Frame, inside, pick, rnd, shade
 from place import LIBRARY_ST, front, outline
+from plants import BOX
 
 CONCRETE, SALMON = '#b8b1a6', '#b26a58'
 BASE, FLOOR, DECK, TOP = 5., 3.525, 33.2, 34.25          # top of the shops, floor to floor, roof deck, top of its wall
@@ -18,7 +19,7 @@ def make(M, season):
     SIGNS.clear(); UMBRELLAS.clear(); CARS.clear(); TABLES.clear()
     F, l = front('garage', LIBRARY_ST)
     decks(M, F); folds(M, F); others(M, F); roof(M, F, l); stair(M, F, l)
-    lelabo(M, F); mootz(M, F); patio(M, F); yoga(M, F); greens(M, F); corner(M, F)
+    lelabo(M, F); mootz(M, F); patio(M, F, season); yoga(M, F); greens(M, F); corner(M, F)
 
 
 def sign(M, F, shop, text, u, *a, **k):
@@ -281,7 +282,7 @@ def mootz(M, F):
     TABLES.extend((*F.at(20. + i * 1.95, 0, 2.6)[:2], 'mootz') for i in range(5)); claim(M, F, 22., 4.5, 1.)
 
 
-def patio(M, F):
+def patio(M, F, season):
     M.obj = 'shops/patio'; K, P = '#1d1f20', F.at; W = '#d3cabb'
     doors = ((29.9, 32.4, .9, 3.1), (33.1, 34.3, .1, 3.1), (35., 37.6, .9, 3.1)); pierced(M, 'paint', F, 29.1, 38.05, 0, BASE, doors, -.6, -.1, W)
     for u0, u1, h in ((29.1, 31.2, 4.4), (33., 35.2, 4.7), (36.6, 38., 4.4)):           # stepped gables in relief
@@ -298,7 +299,7 @@ def patio(M, F):
     for u0, u1 in ((a, 33.2), (34.4, b)):
         M.box('matte', F, u0, u1, 1.0, 1.06, 3.96, 4.08, '#26292b'); M.box('matte', F, u0 + .1, u1 - .1, .1, .55, 3.55, 3.92, '#3a3d3e')
         for i in range(int((u1 - u0) / .3)):
-            M.ball('leaf', P(u0 + .25 + i * .3, .72 + .1 * rnd('pl', u0, i), 3.73), (.2, .18, .22), pick(['#4f7a35', '#3d6b2f', '#7a9a45', '#d8b23a', '#c65a7a'], rnd('plc', u0, i)), 6, 4)
+            M.ball('leaf', P(u0 + .25 + i * .3, .72 + .1 * rnd('pl', u0, i), 3.73), (.2, .18, .22), pick(BOX[season], rnd('plc', u0, i)), 6, 4)
     for u, c in ((30.8, '#f0b51f'), (32.7, '#1f8f8a'), (35.1, '#f07a22'), (37., '#2b6cc0')):
         x, y, _ = P(u, 0, 2.2); UMBRELLAS.append((x, y, (c,)))
 

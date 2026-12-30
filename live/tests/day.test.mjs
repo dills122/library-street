@@ -1,14 +1,14 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'
-import { Day, sun, summer } from '../day.js'
+import { Day, sun } from '../day.js'
 import { OPEN } from '../hours.js'
-import { wall } from '../clock.js'
+import { sunlit, fromKey } from '../clock.js'
 const D = new URL('../data/', import.meta.url), J = (f) => JSON.parse(readFileSync(new URL(f, D))), Z = (f) => { const b = gunzipSync(readFileSync(new URL(f + '.gz', D))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
-const place = J('place.json'), day = new Day(J('sky.json'), Z('sky.bin'), place.rooms), at = (h) => day.at(summer(h), h), of = (where, more = {}) => place.rooms.map((r, i) => [r, i + 1]).filter(([r]) => r.where === where && Object.entries(more).every(([k, v]) => r[k] === v)).map(([, i]) => i)
+const place = J('place.json'), day = new Day(J('sky.json'), Z('sky.bin'), place.rooms), at = (h, sky) => day.at(sunlit(h), ((h % 24) + 24) % 24, sky), of = (where, more = {}) => place.rooms.map((r, i) => [r, i + 1]).filter(([r]) => r.where === where && Object.entries(more).every(([k, v]) => r[k] === v)).map(([, i]) => i)
 
-test('it is always summer, at the hour it is in Detroit', () => {
-  const now = wall(Date.UTC(2026, 11, 29, 22, 30)), s = sun(summer(now)); assert.equal(Math.round((now % 24) * 100) / 100, 17.5)            // half past five on a December evening
-  assert.ok(s.el > 35 && s.el < 40, `${s.el}`); assert.ok(s.az > 262 && s.az < 275, `${s.az}`)                                             // the sun of 20 June, still high in the west
-  assert.ok(sun(Date.UTC(2026, 11, 29, 22, 30)).el < 0); const noon = sun(summer(13.6)); assert.ok(Math.abs(noon.el - 71) < 1 && Math.abs(noon.az - 180) < 6)
+test('under snow the light comes from everywhere, and clearing up is gradual', () => {
+  const noon = fromKey('2026-12-28') + 12.5, clear = at(noon), snow = at(noon, { grey: 1, snow: 1 }), sum = (v) => v.reduce((a, b) => a + b); assert.ok(sum(clear.sunlight) > 1); assert.ok(sum(snow.sunlight) < .02); assert.ok(snow.fog[3] < clear.fog[3]); assert.equal(snow.snow, 1); assert.equal(clear.snow, 0)
+  let last = clear; for (let k = 0; k <= 1; k += .02) { const d = at(noon, { grey: k, snow: 0 }); assert.ok(Math.abs(d.mood - last.mood) < .06 && Math.abs(sum(d.sunlight) - sum(last.sunlight)) < .05 * sum(clear.sunlight)); last = d }
+  assert.deepEqual(at(13), at(13, { grey: 0, snow: 0 }))
 })
 test('no hour of the day is black, and midnight does not jump', () => {
   let last = null; for (let m = 0; m <= 1440; m += 4) { const d = at((m / 60) % 24), best = Math.max(...d.sky.flat(), d.lamps, ...d.sunlight); assert.ok(best > .3, `${m / 60}: ${best}`); for (const v of [d.lamps, d.shops, d.mood, d.dark, ...d.fog, ...d.inside]) assert.ok(Number.isFinite(v)); assert.ok(d.on.every((v) => v >= 0 && v <= 1)); if (last && m) assert.ok(Math.abs(d.mood - last) < .1, `${m / 60}`); last = d.mood } 

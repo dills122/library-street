@@ -6,7 +6,11 @@ from kit import Mesh, pick, shade
 SEASON = {
     'summer': dict(leaf=['#51752b', '#668a33', '#406228', '#86a342', '#5b7f2f'], grass=['#a9b27c', '#8b9a5e', '#c2bd8c', '#7a8d50', '#cdbf94'], shrub=['#3f5f30', '#567a3a', '#6b8f45'], flower=['#e8e2d2', '#c65a78', '#d8a13a', '#a83e52', '#e3c6cf'], dense=24),
     'autumn': dict(leaf=['#c98a1e', '#d9a634', '#b56a1c', '#9a8f34', '#a9481c'], grass=['#c2a566', '#a98c50', '#d6bf86', '#8f8a50', '#cdb27a'], shrub=['#5d6d34', '#7a6a34', '#8a5a2c'], flower=['#c8621e', '#8d2a4a', '#e0b13a'], dense=18),
+    'spring': dict(leaf=['#f7d8e0', '#f0b9c9', '#fae6eb', '#e9a8bd', '#fbeff2', '#f3c8d5', '#f7dce3', '#a9bf62'], grass=['#a5b86a', '#8fae55', '#bcc98a', '#7fa04c', '#c9cf9a'], shrub=['#5c8038', '#76994a', '#8fae58'], flower=['#d8344a', '#f0b62c', '#f3efe6', '#e58aa0', '#8a4aa0'], dense=22),
     'winter': dict(leaf=[], grass=['#85796a', '#c9d0d8', '#9a907c', '#dde2e9'], shrub=['#4d5348', '#c3cad1', '#5a564a'], flower=[], dense=0)}
+# what stands in the flower boxes: green first, then what blooms
+BOX = {'summer': ['#4f7a35', '#3d6b2f', '#7a9a45', '#d8b23a', '#c65a7a'], 'autumn': ['#5d6d34', '#4a5a2c', '#c8621e', '#d9a634', '#8d2a4a'], 'winter': ['#2f4a2c', '#3a5a34', '#47683c', '#26402a', '#34523a'], 'spring': ['#5c8038', '#76994a', '#d8344a', '#f0b62c', '#e58aa0']}
+FALLEN = {'autumn': (['#e0b52e', '#d4a020', '#c98a1c', '#b56a1c', '#a9812c'], ['#c98a1e', '#b56a1c', '#a9481c', '#9a8f34']), 'spring': ([], ['#f7d8e0', '#f0b9c9', '#fae6eb', '#e9a8bd'])}          # under the old trees, under the young ones
 
 
 def grow(rng, H, R, z0, n=620, step=.3, reach=2.4, kill=.55):
@@ -78,7 +82,7 @@ def shrub(seed, season, name, R=.5, flowers=False):
     return M
 
 
-GOLD = {'summer': ['#7d9a40', '#93ad50', '#6a8a36', '#a6b95e', '#5c7c30'], 'autumn': ['#e0b52e', '#d4a020', '#ecc94a', '#b9a035', '#c98a1c'], 'winter': []}
+GOLD = {'summer': ['#7d9a40', '#93ad50', '#6a8a36', '#a6b95e', '#5c7c30'], 'autumn': ['#e0b52e', '#d4a020', '#ecc94a', '#b9a035', '#c98a1c'], 'winter': [], 'spring': ['#b9c566', '#a8bb55', '#c9cf7c', '#9db04c', '#d3d48e']}
 
 
 def locust(seed, H, R, season, name):
@@ -94,7 +98,7 @@ def locust(seed, H, R, season, name):
     M.tube('bark', (0, 0, -.05), (0, 0, .4), r[1] * 1.6, r[1] * 1.02, bark, 10, False)
     if not GOLD[season]:
         return M
-    V, F, C = [], [], []; per = 36 if season == 'summer' else 26
+    V, F, C = [], [], []; per = {'summer': 36, 'autumn': 26, 'spring': 17}[season]
     for i in [i for i in range(n) if not kids[i] and P[i][2] > H * .24 or r[i] < .03 and P[i][2] > H * .3]:
         clump = rng.random() * .6
         for _ in range(per):                                # a leaf is a drooping feather; two quads stand for one
@@ -111,3 +115,16 @@ def cone(seed, H, R, name):
         t = 1 - math.sqrt(rng.random()); a = rng.random() * 6.283; k = R * (1 - t) * (.9 + .16 * rng.random()); o = np.array((math.cos(a) * k, math.sin(a) * k, H * t)); d = np.array((math.cos(a), math.sin(a), .5)); u = np.cross(d, rng.normal(size=3)); u /= np.linalg.norm(u); v = np.cross(d, u); s = .022 + .02 * rng.random(); q = len(V)
         V += [tuple(o - u * s), tuple(o + v * s * .6 + d * .012), tuple(o + u * s), tuple(o - v * s * .6)]; F.append((q, q + 1, q + 2, q + 3)); C.append(shade(pick(['#2f4a2c', '#3a5a34', '#26402a', '#47683c'], rng.random()), .7 + .6 * rng.random()))
     M.add('leaf', V, F, C); return M
+
+
+def fallen(M, season, old, young, ok):
+    """Leaves or petals on the ground, thick under each tree and thinner further out. ok(x, y): which of these spots may have one?"""
+    M.obj = 'street/fallen'
+    for at, cols, n, reach, size in ((old, FALLEN[season][0], 2600, 4.2, .075), (young, FALLEN[season][1], 700, 1.5, .05)):
+        for i, (x, y) in enumerate(at if cols else ()):
+            rng = np.random.default_rng(900 + i); a, d, t, q, k = rng.random(n) * 6.283, np.minimum(abs(rng.normal(size=n)) * .5, 1.9) * reach, rng.random(n) * 6.283, rng.random(n), rng.random(n)
+            p, r = x + np.cos(a) * d, y + np.sin(a) * d; on = ok(p, r); V, F, C = [], [], []
+            for p, r, t, q, k in zip(p[on], r[on], t[on], q[on], k[on]):
+                s, z, b = size * (.7 + .6 * k), .012 + .02 * q, len(V); u, v = (math.cos(t) * s, math.sin(t) * s), (-math.sin(t) * s * .55, math.cos(t) * s * .55)
+                V += [(p - u[0], r - u[1], z), (p + v[0], r + v[1], z + .01), (p + u[0], r + u[1], z), (p - v[0], r - v[1], z + .01)]; F.append((b, b + 1, b + 2, b + 3)); C.append(shade(pick(cols, q), .7 + .5 * k))
+            M.add('leaf', V, F, C)

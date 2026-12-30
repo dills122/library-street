@@ -49,6 +49,13 @@ class Parts(unittest.TestCase):
             parts.state(part); self.assertEqual(on(), set(), part)
             self.assertEqual((knob('street'), knob('night'), knob('dayglow')), ({0.}, {0.}, {0.}), part)
 
+    def test_snow_lies_in_winter_and_only_then(self):
+        import parts
+        lit_scene()
+        for part in ('a', 'w', 's3'):
+            parts.state(part, 'winter'); self.assertEqual((knob('snow'), knob('wet')), ({1.}, {.3}) if knob('wet') else ({1.}, set()))
+            parts.state(part, 'summer'); self.assertEqual(knob('snow'), {0.})
+
     def test_only_the_number_picture_shows_numbers(self):
         import parts
         lit_scene(); shown = lambda: {n.name for m in bpy.data.materials if m.node_tree for n in m.node_tree.nodes if n.type == 'OUTPUT_MATERIAL' and n.is_active_output}
