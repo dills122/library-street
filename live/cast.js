@@ -82,7 +82,7 @@ export class Cast {
     const laid = new Map(), lay = (s, fed) => { if (s.at !== 'table') return; const k = party(s), T = laid.get(k) ?? { s, fed: 0, who: [] }; T.fed = Math.max(T.fed, fed); T.who.push([s, fed]); laid.set(k, T) }
     for (const o of guests?.still ?? []) { B.fade = stage.fade = 1; this.#guest(o, t, B, stage); lay(o.s, o.fed) }
     for (const s of this.seats) { if (guests && this.diners.guests.has(s)) continue; const k = here(s.at, party(s), H, this.rate); if (k > 0) { B.fade = stage.fade = k; this.#seat(s, t, B, stage); lay(s, k) } }
-    for (const T of laid.values()) this.#table(T, t, B); B.fade = stage.fade = 1; this.falling(t, B); return now }
+    this.laid = laid; for (const T of laid.values()) this.#table(T, t, B); B.fade = stage.fade = 1; this.falling(t, B); return now }
   /** what lets go of the trees, one here and one there: leaves in autumn, petals in spring */
   falling(t, B) { const of = FALL[this.season.falls], { trees } = this; if (!of || !trees.length) return; const petal = this.season.falls === 'petals', size = petal ? .042 : .065
     for (let i = 0; i < 170; i++) { const long = (petal ? 8 : 9) + 7 * h1(i * 3.1), u = t / long + h1(i * 1.7 + 4), n = Math.floor(u), f = u - n, q = (n % 9973 + 9973) % 9973 * 131 + i, [x, y, top] = trees[Math.floor(h1(q) * trees.length)], a = h1(q + .3) * TAU, r = .24 * top * Math.sqrt(h1(q + .6)), z = top * (.45 + .45 * h1(q + .8)) * (1 - f * 1.1); if (z < .02) continue

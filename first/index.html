@@ -215,6 +215,25 @@ body.quiet #phases{opacity:0}
   #mixer{max-width:92vw}
 }
 @media(max-height:420px){#mixer{bottom:calc(100% + 4px)}}
+
+#mix,#mixer{width:min(288px,91vw);max-height:calc(100dvh - 140px);overflow:auto;overscroll-behavior:contain}
+#mix .fine label{grid-template-columns:54px minmax(42px,1fr) 40px}
+#listen .fine output{width:40px}
+.fine{border-top:1px solid #e2d4ba34;margin-top:5px;color:#ebe1d0}
+.fine summary{font:13px/34px system-ui;cursor:pointer}
+.fine label{height:32px}
+#trimReset{font:12px system-ui;margin-left:auto;color:#e6c694}
+.listenView{display:flex;align-items:center;justify-content:space-between;gap:4px;border-top:1px solid #e2d4ba34;padding:7px 0 4px}
+#listen .listenView button,.listenView button{display:flex;min-height:29px;height:29px;align-items:center;justify-content:center;padding:0 6px;gap:3px;font:12px system-ui;color:#f4e6d2;border-radius:5px;background:#ffffff0c;white-space:nowrap}
+#listen #focusSound,.listenView #focusSound{color:#e3dbcc;padding:0 8px}
+#listen #focusSound[aria-pressed=true],.listenView #focusSound[aria-pressed=true]{background:#e1be8b23;color:#ffd592}
+#soundScene{color:#d6cabb;font:12px/1.4 system-ui;letter-spacing:.01em;white-space:normal}
+#hearAt{font:13px system-ui;margin-top:5px;padding:7px;width:100%;max-width:100%;color:#f2dcbb;background:#1c2729;border:1px solid #ddc59c42;border-radius:6px}
+#hearAt option{background:#182123}
+#lensControls{display:flex;gap:3px}#listen #lensControls button{min-width:31px}#lensControls button:disabled{opacity:.42}
+#listen #soundScene{display:block;padding-top:3px}
+#stage{touch-action:none}#stage canvas{transform-origin:var(--across,17%) var(--down,62%);transform:scale(var(--lens,1))}
+@media(max-height:440px){#mix,#mixer{max-height:calc(100dvh - 90px)}}
 </style>
 </head>
 <body>
@@ -256,6 +275,7 @@ body.quiet #phases{opacity:0}
 <div id="track"><span id="trackName">Sound off</span><button id="nextTrack" type="button" aria-label="Next piece" title="Next piece" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l9 6-9 6zM16 4v12"/></svg></button></div>
 <label><span>Music</span><input id="songLevel" type="range" min="0" max="100" value="30" aria-label="Music volume"><output id="songLevelValue" for="songLevel">30%</output></label>
 <label><span>Street</span><input id="streetLevel" type="range" min="0" max="100" value="33" aria-label="Street volume"><output id="streetLevelValue" for="streetLevel">33%</output></label>
+<details class="fine"><summary>Balance the street</summary><label><span>Cars</span><input type="range" min="0" max="150" value="100" id="trafficTrim" aria-label="Cars relative volume"><output id="trafficTrimPct" for="trafficTrim">100%</output></label><label><span>Voices</span><input type="range" min="0" max="150" value="100" id="peopleTrim" aria-label="Voices relative volume"><output id="peopleTrimPct" for="peopleTrim">100%</output></label><label><span>Weather</span><input type="range" min="0" max="150" value="100" id="weatherTrim" aria-label="Weather relative volume"><output id="weatherTrimPct" for="weatherTrim">100%</output></label><button type="button" id="trimReset">Reset balance</button></details><div class="listenView"><button type="button" id="focusSound" title="Toggle camera focus for the sound">Follow zoom</button><div id="lensControls"><button id="farLens" aria-label="Zoom out">−</button><button id="resetLens" title="Reset view" aria-label="Reset view">100%</button><button id="nearLens" aria-label="Zoom in">+</button></div></div><span id="soundScene">Sound off</span><select aria-label="Visit a time and weather" id="hearAt"><option value="" disabled selected>Listen at…</option></select>
 </div>
 </div>
 </div>
@@ -299,8 +319,41 @@ body.quiet #phases{opacity:0}
 <script src="detroit.js"></script>
 <script src="scenery.js"></script>
 <script src="finish.js"></script>
-<script src="assets/soundbank.js"></script>
+<script src="../live/audio/original.js"></script>
+<script src="assets/player.js"></script>
+<script src="../live/audio/plaza.js"></script>
+<script src="../live/audio/tables.js"></script>
+<script src="../live/audio/hushed.js"></script>
+<script src="../live/audio/birds.js"></script>
+<script src="../live/audio/leaves.js"></script>
+<script src="../live/audio/wind.js"></script>
+<script src="../live/audio/rain.js"></script>
+<script src="../live/audio/sill.js"></script>
+<script src="../live/audio/car0.js"></script>
+<script src="../live/audio/car1.js"></script>
+<script src="../live/audio/car2.js"></script>
+<script src="../live/audio/car3.js"></script>
+<script src="../live/audio/car4.js"></script>
+<script src="../live/audio/car5.js"></script>
+<script src="../live/audio/car6.js"></script>
+<script src="../live/audio/car7.js"></script>
+<script src="../live/audio/car8.js"></script>
+<script src="../live/audio/start.js"></script>
+<script src="../live/audio/stop.js"></script>
+<script src="../live/audio/door.js"></script>
+<script src="../live/audio/heel.js"></script>
+<script src="../live/audio/crunch.js"></script>
+<script src="../live/audio/wing.js"></script>
+<script src="../live/audio/glass0.js"></script>
+<script src="../live/audio/glass1.js"></script>
+<script src="../live/audio/jazz2.js"></script>
+<script src="../live/audio/jazz3.js"></script>
+<script src="../live/audio/moon.js"></script>
+<script src="../live/audio/still.js"></script>
+<script src="../live/audio/waiting.js"></script>
+<script src="../live/audio/wet.js"></script>
 <script src="sound.js"></script>
+
 <script src="app.js"></script>
 <script src="listen.js"></script>
 </body></html>

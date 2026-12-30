@@ -8,6 +8,7 @@ import { wanted, take, saved } from './wish.js'
 import { Garlands } from './garlands.js'
 import { ASPECT } from './pieces.js'
 import { framed } from './view.js'
+import { listen } from './listen.js'
 import { open } from './controls.js'
 import { Bodies, Cars, signals } from './figures.js'
 import { Traffic } from './traffic.js'
@@ -31,6 +32,7 @@ try {
   const day = new Day(sh, sb, place.rooms), BEAM = [1.15, .9, .5], api = window.api = { stage, day, gl }, green = new Garlands(place.garlands, new Bodies(stage.G, 2600)), season = SEASONS[time]
   const back = still || time === asked ? 0 : dayOf(wish.all ?? clock.all) - season.day, seen = (all) => all >= 1000 ? all - back : time === 'summer' ? all : season.day + all + (all < 4 ? 24 : 0)          // the tools give an hour alone
   // then everybody on it. since: the second they were here; whoever is under way by then drives and walks in, unless they were in time for the first picture
+  const audio = still ? null : listen(clock)
   let since = -Infinity, page; const LIGHTS = ['a', 'b', 'w', 's0', 's1', 's2', 's3', 's4', 's5'], people = async () => {
     const [routes, ways, waits, track, ch, lh, cb, ...lb] = await Promise.all([J('routes.json'), J('ways.json'), J('waits.json'), J('track.json'), J('cars.json'), J('light.json'), ...['cars.bin', ...LIGHTS.map((k) => own(`light-${k}.bin`))].map(BIN)]), parts = lb.map((b) => new Uint16Array(b))
     stage.light(parts, lh); Object.assign(api, { bodies: new Bodies(stage.G, 6000), cars: new Cars(stage.G, ch, cb), traffic: new Traffic(), train: new Train(track), cast: new Cast({ routes, ways, waits, place, season: time, trees: crowns(th.put, season.falls), grid: { ...lh, parts } }) }); if (window.ready && clock.running) since = clock.t; page?.wake() }
@@ -45,11 +47,14 @@ try {
     if (crowd) { traffic.hourAt = cast.hourAt = run > 60 ? () => all : (u) => all + (u - t) * run / 3600; cast.rate = run; bodies.here = stage.here = Math.max(0, Math.min(1, (t - since) / 2)); bodies.begin(); signals(bodies, place.signals, (street) => lamp(street, t)); list = traffic.at(t).filter((c) => c.from >= since)
       // what is dark under a car, and the light its lamps throw ahead
       for (const c of list) { const x = Math.cos(c.d), y = Math.sin(c.d), at = (a) => [c.x + x * a, c.y + y * a]; stage.shadow(...at(-1.6), ...at(1.6), 1.05, 1.05, [.8, .78, .72], 2); stage.beam(...at(1.6), ...at(17), .8, 2.7, BEAM.map((v) => v * stage.D.lamps)) }
-      cast.frame(t, bodies, stage); if (t % 180 < t - since) list = [...list, ...train.at(all, t, run)] }
+      const walkers = cast.frame(t, bodies, stage)
+      if (t % 180 < t - since) list = [...list, ...train.at(all, t, run)]
+      audio?.frame({t, view, all, run, sky, season:time, plate:stage.P, list, walkers, tables:cast.laid})
+    }
     stage.draw(t % 7200, crowd ? [...cars.place(list), bodies.end(), ...hung(all)] : hung(all), painted); return list }
   const hung = (all) => { const m = green.at(festive(all)); return m ? [m] : [] }
   const middle = { cx: ASPECT / 2, cy: .5, h: 1 }; if (still) resize(+(q.get('w') ?? 2560), +(q.get('h') ?? 1440))
   api.draw = (t, v = {}, p, c, hour, run) => draw(t, framed({ ...middle, ...v }, canvas.width / canvas.height), p, c, hour, run)
   // people get a moment to be in time for the first picture
-  const all = come(); if (still) { await all; window.ready = true } else { await Promise.race([all, new Promise((r) => setTimeout(r, 2500))]); page = open({ clock, canvas, stage, resize, STEPS, wish, asked, season: time, seen, setSky: (v) => { sky = v; shown = null }, draw: (t, view, all, run) => draw(t, view, true, true, all, run) }) }
+  const all = come(); if (still) { await all; window.ready = true } else { await Promise.race([all, new Promise((r) => setTimeout(r, 2500))]); page = open({ audio, clock, canvas, stage, resize, STEPS, wish, asked, season: time, seen, setSky: (v) => { sky = v; shown = null }, draw: (t, view, all, run) => draw(t, view, true, true, all, run) }) }
 } catch (e) { window.failed = e.stack ?? String(e); document.body.classList.add('failed'); throw e }

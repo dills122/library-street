@@ -16,9 +16,9 @@ The controls fade after a few seconds. Move the pointer, tap the painting or pre
 
 Each visit starts muted. Select the speaker beside playback speed to listen. The small arrow opens the mixer, where you can skip a piece or adjust **Music** (30%) and **Street** (33%) separately. The browser remembers your levels when storage is available. Hide the controls to keep listening. Switching tabs fades the sound out until you return.
 
-The starting piece follows the hour on the painting. **Copper Roof** opens the day with guitar and keys, **The Last Window** brings in brushes and horn at 4 pm, and **Glass & Steel** takes over at 10 pm with soft synth chords. The three rotate with stretches of street sound between them. Music keeps its pace through the tour, pauses in the action and changes in playback speed.
+The score draws on **Copper Roof**, **The Last Window**, **Glass & Steel** and six CC0 pieces. Time, weather and terrace activity guide the choice. Changes settle before the music turns over. Between songs the block plays by itself.
 
-Cars move across the stereo field. Rain changes the sound of tires, snow softens the block and voices follow the patio tables and passersby. Listen for doors, footsteps and an occasional elevated train. The instrumentals and ambient recordings are original, generated with Sound for this imagined view of Detroit. Web Audio mixes them with synthesized effects offline.
+Use **Listen at…** to visit the tables, rush hour, a car leaving a snowy curb and the night watch. Compare **Follow zoom** and **Fixed window**. **Balance the street** trims cars, voices and weather. See the [listening guide and credits](../SOUND.md).
 
 ## Choose a painting style
 
@@ -76,7 +76,7 @@ The tests import [Ordinary Hours](https://www.npmjs.com/package/ordinary-hours) 
 - calendar.js holds annual windows and continuously varying amounts. world.js schedules traffic, passing figures, service and host appearances through the bundled Ordinary Hours 1.0.0-rc.1 browser runtime.
 - architecture.js aligns rooflines and upper windows with the storefronts and maps the original walking schedules to six entrances. architecture.test.cjs checks the alignment, turns, pair spacing at the door and repeatability in both directions.
 - finish.js applies the selected style after the street and weather are drawn. A brush map built once from the buildings keeps the marks steady during motion. finish.test.cjs checks style selection and the blend through sunrise and sunset.
-- sound.js reads the current frame and mixes the sounds in assets/soundbank.js. listen.js handles the mixer and starts decoding only when the speaker is pressed. sound.test.cjs checks the mix against simulated traffic, weather and the calendar.
+- sound.js follows traffic, service and routines. listen.js runs the mixer. Both editions use the same recordings and the player in ../live/kit/. See [SOUND.md](../SOUND.md) for the build and checks.
 - scenery.js composites registered backgrounds. patio.js draws diners, canopies, garlands and reflections. detroit.js handles the offices, traffic and sidewalk. vehicles.js draws the painted leftbound and parked cars. road.js handles the near lane projection and travel. motor.js draws original three-dimensional vehicle bodies, wheels, lights and shadows with projected Canvas paths. routines.js draws the residents, animals, light and rooftop air. brush.js supplies drawing tools. app.js handles time, ambient light and interaction.
 - ART.md contains the architectural references and art notes. The engine and Cormorant licenses are in assets and in the standalone HTML.
 - test.cjs checks five years of daily boundaries across four seeds, daily restaurant activity for one year per seed, replay, traffic and the passage of street time through the accelerated calendar. parking.test.cjs checks spacing, signal timing, motion, the opening scene and replay across four seeds. road.test.cjs checks tire contact, perspective, acceleration, clearance, signal timing and repeatability in the near lane. daybook.test.cjs tests every featured visit over a year per seed and overnight continuity.

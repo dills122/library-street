@@ -135,6 +135,29 @@ body.idle canvas:not(:active){cursor:none}
 @media(max-width:355px){#cue{font-size:11px}#stamp{font-size:20px}#live{padding:0 6px}}
 #say{position:fixed;z-index:3;inset:0;display:none;place-content:center;gap:1em;padding:2em;text-align:center;background:#101416d0;font:20px/1.4 Gallery,Georgia,serif}.failed #say{display:grid}#say button{justify-self:center;padding:0 18px;border-radius:20px;border:1px solid #ffffff38;font-size:14px}
 @media(pointer:coarse){#moments button,#seasons button{min-height:44px}#air button{min-height:40px}}
+
+#listen{position:relative;display:flex;align-items:center}
+#listen>button{min-width:30px}
+#soundMenu svg{width:14px}
+#soundMenu[aria-expanded=true] svg{transform:rotate(180deg)}
+#speaker[aria-pressed=true] .off,#speaker[aria-pressed=false] .on{display:none}
+header:has(#mixer:not([hidden])){z-index:3}
+#mixer{position:absolute;right:-30px;top:calc(100% + 10px);width:min(305px,94vw);max-height:calc(100dvh - 88px);
+  overflow:auto;overscroll-behavior:contain;border:1px solid #e5ca9d47;border-radius:12px;padding:12px 17px;
+  background:#101719f2;color:var(--paper);box-shadow:0 10px 45px #05091169;backdrop-filter:blur(12px);text-shadow:none;font-size:13px}
+#mixer label{display:grid;grid-template-columns:54px minmax(0,1fr) 35px;gap:6px;align-items:center;min-height:34px}
+#mixer input{width:100%;min-width:0;background:linear-gradient(to right,var(--gold) var(--level,0%),#ffffff36 var(--level,0%)) center/100% 3px no-repeat}
+#mixer #trackName{font:22px Gallery,Georgia,serif;letter-spacing:-.01em}
+#mixer #nextTrack{font-size:12px;color:var(--paper)}
+#mixer #nextTrack:disabled{opacity:.5}
+#mixer output{text-align:right;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+#mixer summary{padding:10px 0;cursor:pointer;border-top:1px solid var(--rule);margin-top:6px}
+#mixer select{display:block;width:100%;border:1px solid var(--rule);background:#1e2525;padding:7px;border-radius:5px}
+#mixer .row{color:var(--gold)}
+#soundScene{color:var(--muted);font-size:12px}
+@media(max-width:840px){#mixer{position:fixed;right:3vw;top:calc(52px + env(safe-area-inset-top))}}
+@media(max-width:480px){#mixer{top:calc(67px + env(safe-area-inset-top))}#listen>button{min-width:26px}#listen #soundMenu{min-width:21px}.brand span{display:none}}
+@media(max-width:365px){nav .tools button:not(#live),nav>button:not(#live){min-width:27px}h1{font-size:20px}}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 <body>
@@ -148,6 +171,22 @@ body.idle canvas:not(:active){cursor:none}
 <button id="live" aria-pressed="true" title="Tune in to Detroit, right now (L)">Live</button>
 <button id="tour" aria-label="Watch a day" aria-pressed="false" title="Watch a day in 90 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17h20M5 21h14M6 14a6 6 0 0 1 12 0M12 2v3M4 6l2 2m14-2-2 2"/></svg><span>Watch a day</span></button>
 <button id="book" aria-label="Daybook" aria-haspopup="dialog" title="Daybook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span>Daybook</span></button>
+<div id="listen">
+<button id="speaker" aria-label="Enable sound" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path class="on" d="M16 8q4 4 0 8m3-11q6 7 0 14"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg></button>
+<button id="soundMenu" aria-label="Sound settings" aria-controls="mixer" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></button>
+<section id="mixer" aria-label="Sound settings" hidden>
+<div class="row"><span id="trackName" role="status">Sound off</span><button id="nextTrack" disabled>Next piece</button></div>
+<label>Music<input id="songLevel" type="range" value="30"><output id="songLevelValue" for="songLevel"></output></label>
+<label>Street<input id="streetLevel" type="range" value="33"><output id="streetLevelValue" for="streetLevel"></output></label>
+<details><summary>Balance the street</summary>
+<label>Cars<input id="trafficTrim" type="range" value="100" max="150"><output id="trafficTrimPct" for="trafficTrim"></output></label>
+<label>Voices<input id="peopleTrim" type="range" value="100" max="150"><output id="peopleTrimPct" for="peopleTrim"></output></label>
+<label>Weather<input id="weatherTrim" type="range" value="100" max="150"><output id="weatherTrimPct" for="weatherTrim"></output></label>
+<button id="trimReset">Reset balance</button></details>
+<select id="hearAt" aria-label="Listen at"><option value="">Listen at…</option><option value="live">Live Detroit time</option><option value="first">Early morning</option><option value="lunch">Lunch on the patios</option><option value="rush">Evening rush</option><option value="rail">The People Mover</option><option value="late">After hours</option></select>
+<div class="row"><span id="soundScene"></span><button id="focusSound" aria-pressed="true">Follow zoom</button></div>
+</section>
+</div>
 <div class="tools">
 <button class="icon" id="fit" aria-pressed="false" title="Show whole painting (F)" aria-label="Show whole painting"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m5 15 4-4 3 3 3-4 4 5"/></svg></button>
 <button class="icon" id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>

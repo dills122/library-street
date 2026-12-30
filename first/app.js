@@ -133,36 +133,104 @@ document.addEventListener('focusin',e=>{
 document.addEventListener('pointerup',e=>{if(e.target!==stage)showControls()})
 document.addEventListener('fullscreenchange',reveal)
 $('fit').onclick=()=>{
+  resetLens()
   const fitted=document.querySelector('main').classList.toggle('fit')
   $('fit').setAttribute('aria-pressed',String(fitted))
   $('fit').title=fitted?'Fill window (F)':'Show whole painting (F)'
 }
 
-// Move the crop across the original painting without changing its render buffer.
-let across=.17,down=.62,grab
-stage.onpointerdown=e=>{
-  if(!e.isPrimary||e.button!==0)return
-  stage.setPointerCapture(e.pointerId)
-  const width=stage.clientWidth,height=stage.clientHeight
-  const scale=Math.max(width/sheet.width,height/sheet.height)
-  grab={x:e.clientX,y:e.clientY,across,down,dx:sheet.width*scale-width,dy:sheet.height*scale-height}
+// Panning and the listening direction share the exact visible crop.
+let across=.17,down=.62,lensScale=1,grab
+const fingers=new Map()
+function cropSize(){
+  const w=stage.clientWidth,h=stage.clientHeight
+  const scale=Math.max(w/sheet.width,h/sheet.height)*lensScale
+  return {w,h,dx:sheet.width*scale-w,dy:sheet.height*scale-h}
 }
-stage.onpointermove=e=>{
-  if(!grab||!e.isPrimary)return
-  const x=grab.x-e.clientX,y=grab.y-e.clientY
-  if(!grab.drag&&Math.hypot(x,y)<5)return
-  grab.drag=true
-  if($('fit').getAttribute('aria-pressed')==='true')return
-  if(grab.dx>1)across=clamp(grab.across+x/grab.dx,0,1)
-  if(grab.dy>1)down=clamp(grab.down+y/grab.dy,0,1)
+function listenView(follow){
+  if(!follow||lensScale===1)return {turn:0,zoom:0}
+  const {w,h,dx,dy}=cropSize()
+  const zoom=(lensScale-1)/.65
+  return {turn:clamp((across-.5)*4*dx/(w+dx),-1,1),zoom,
+    level:((down-.5)*dy/(h+dy))}
+}
+function crop(){
   stage.style.setProperty('--across',across*100+'%')
   stage.style.setProperty('--down',down*100+'%')
+  stage.style.setProperty('--lens',lensScale)
+  $('resetLens').textContent=Math.round(lensScale*100)+'%'
+  $('farLens').disabled=lensScale===1
+  $('nearLens').disabled=lensScale>=1.65
+}
+function setLens(n,x=.5,y=.5){
+  const old=cropSize()
+  if(n>1&&$('fit').getAttribute('aria-pressed')==='true')$('fit').click()
+  lensScale=clamp(n,1,1.65)
+  const {w,h,dx,dy}=cropSize()
+  if(dx>1)across=clamp(((x*w+old.dx*across)*(w+dx)/(old.dx+w)-x*w)/dx)
+  if(dy>1)down=clamp(((y*h+old.dy*down)*(h+dy)/(old.dy+h)-y*h)/dy)
+  crop()
+}
+function resetLens(){lensScale=1;across=.17;down=.62;crop()}
+$('nearLens').onclick=()=>setLens(lensScale+.13)
+$('farLens').onclick=()=>setLens(lensScale-.13)
+$('resetLens').onclick=resetLens
+stage.addEventListener('wheel',e=>{
+  if(e.altKey||inPanel())return
+  e.preventDefault()
+  const r=stage.getBoundingClientRect()
+  setLens(lensScale-clamp(e.deltaY*(e.deltaMode?.044:.0013),-.14,.14),(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)
+},{passive:false})
+function grip(){
+  const [a,b]=[...fingers.values()]
+  return b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)}:{...a,d:0}
+}
+stage.onpointerdown=e=>{
+  if(e.button!==0)return
+  stage.setPointerCapture(e.pointerId)
+  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+  grab={...grip(),drag:fingers.size>1}
+}
+stage.onpointermove=e=>{
+  if(!grab||!fingers.has(e.pointerId))return
+  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+  const g=grip(),x=grab.x-g.x,y=grab.y-g.y
+  if(!grab.drag&&Math.hypot(x,y)<5)return
+  if(g.d&&grab.d)setLens(lensScale*g.d/grab.d,g.x/stage.clientWidth,g.y/stage.clientHeight)
+  grab={...g,drag:true}
+  if($('fit').getAttribute('aria-pressed')==='true')return
+  const {dx,dy}=cropSize()
+  if(dx>1)across=clamp(across+x/dx)
+  if(dy>1)down=clamp(down+y/dy)
+  crop()
 }
 stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=e=>{
-  if(!e.isPrimary||!grab)return
+  if(!grab||!fingers.delete(e.pointerId))return
   if(!grab.drag&&e.type==='pointerup')hide(!document.body.classList.contains('quiet'))
-  grab=null
+  grab=fingers.size?{...grip(),drag:true}:null
 }
+crop()
+
+
+audition($,(md,sec,sky,event)=>{
+  if(event==='live'){$('now').click();return}
+  const d=seasonDay(2027,md)
+  let at=d*daySec+sec
+  if(event==='curb'){
+    // Resolve a real departure for this seed, including the doors and
+    // ignition before it. A parked car spans the upcoming green.
+    for(let i=0;i<72;i++){
+      const probe=at+17*3600+i*50
+      const car=world.at(probe,sky).active.find(e=>e.kind==='curb'&&e.move-e.age>=0&&e.move-e.age<50)
+      if(car){at=probe+car.move-car.age-5.6;break}
+    }
+  }
+  else if(event){
+    const routine=world.program(d).find(e=>event==='birds'?e.kind==='walk'&&!e.data.evening:e.kind===event)
+    if(routine)at=routine.at+(event==='birds'?3:0)
+  }
+  weather=sky;$('speed').value='1';seek(at,true);dirty=true
+})
 $('prev').onclick=()=>seek(time-daySec)
 $('next').onclick=()=>seek(time+daySec)
 $('toggle').onclick=toggle
@@ -232,6 +300,10 @@ $('expand').onclick=async()=>{
 document.addEventListener('keydown',e=>{
   if(inPanel()||e.metaKey||e.ctrlKey||e.altKey||e.target.matches('input,select'))return
   if(e.key==='Escape'||e.key==='Tab')reveal()
+  if(e.key==='='||e.key==='+')setLens(lensScale+.13)
+  if(e.key==='-')setLens(lensScale-.13)
+  if(e.key==='0')resetLens()
+  if(e.key.toLowerCase()==='m'&&!e.repeat)$('speaker').click()
   if(e.key.toLowerCase()==='d'&&!tour){reveal();$('moment').click()}
   if(e.key.toLowerCase()==='n')$('now').click()
   if(e.key.toLowerCase()==='y'){reveal();$('year').click()}

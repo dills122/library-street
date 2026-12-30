@@ -10,7 +10,7 @@ function listenToStreet(){
       $(input.id+'Value').textContent=input.value+'%'
       if(remember)try{localStorage.setItem('libraryStreet.'+input.id,input.value)}catch{}
     }
-    engine?.mixLevels(...levels.map(el=>el.valueAsNumber/100))
+    engine?.levels(...levels.map(el=>el.valueAsNumber/100))
   }
   for(const input of levels){
     const val=saved(input.id)
@@ -33,8 +33,16 @@ function listenToStreet(){
     if(!wanted)track.textContent='Sound off'
     else if(!engine)track.textContent='Tuning in…'
   }
-  const sync=()=>engine.tick(frame,!paused&&!inPanel()&&(!!tour||$('speed').value==='1'))
+  const details=listeningPanel($,()=>engine,'libraryStreet.adaptive.v1')
+  const sync=()=>{
+    if(!frame||document.hidden||!wanted)return
+    const state=streetSoundState(frame,!paused&&!inPanel(),listenView(details.follow()))
+    state.speed=tour?1:Number($('speed').value)
+    engine.update(state);details.report(state)
+  }
+  if(new URLSearchParams(location.search).has('review'))window.soundStatus=()=>({enabled:wanted,playing:wanted&&!!engine,state:ctx?.state,sound:engine?.status()})
   function quiet(){
+    revision++
     clearInterval(interval)
     engine?.audible(false)
     clearTimeout(suspendTimer)
@@ -42,17 +50,20 @@ function listenToStreet(){
       if(ctx&&(!wanted||document.hidden))ctx.suspend().catch(()=>{})
     },450)
   }
+  let revision=0
   async function activate(){
+    const mark=++revision
     clearTimeout(suspendTimer)
     try{
-      ctx??=new AudioContext({latencyHint:'playback'})
+      ctx??=new AudioContext({latencyHint:'playback',sampleRate:32000})
       const resumed=ctx.resume()
-      loading??=decodeStreet(ctx,streetRecordings).then(bank=>streetAudio(ctx,bank,title=>{
+      loading??=openSoundBank(ctx,{...libraryAudio,...originalMusic()},decodeStreet).then(bank=>createAdaptive(ctx,bank,title=>{
         if(wanted)track.textContent=title
         track.dataset.name=title
       }))
       const [audio]=await Promise.all([loading,resumed])
-      engine=audio
+      if(mark!==revision)return
+      engine=audio;details.show();showControls()
       if(!wanted||document.hidden){quiet();return}
       updateMix()
       if(track.dataset.name)track.textContent=track.dataset.name
@@ -62,6 +73,7 @@ function listenToStreet(){
       interval=setInterval(sync,100)
       describe()
     }catch(err){
+      if(mark!==revision)return
       wanted=false;loading=null;engine=null
       clearInterval(interval)
       ctx?.close().catch(()=>{});ctx=null
