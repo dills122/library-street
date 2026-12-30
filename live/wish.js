@@ -10,5 +10,10 @@ export const take = (w = window) => { let s = at(w, (o) => { const v = o.getItem
 export function wanted(q, now) {
   const date = q.get('date') && fromKey(q.get('date')), season = Object.hasOwn(SEASONS, q.get('season') ?? '') ? q.get('season') : null, h = q.has('at') && q.get('at') !== '' ? +q.get('at') : NaN, hour = h >= 0 && h < 24 ? h : null
   let d = dayOf(now); if (typeof date === 'number' && date > 0) d = date; else if (season && seasonOn(now) !== season) d = fromKey(keyOf(now).slice(0, 4) + keyOf(SEASONS[season].day).slice(4))
-  return { all: hour !== null || d !== dayOf(now) ? d + (hour ?? hourOf(now)) : null, sky: ['clear', 'snow'].includes(q.get('sky')) ? q.get('sky') : 'any' }
+  return { all: hour !== null || d !== dayOf(now) ? d + (hour ?? hourOf(now)) : null, sky: ['clear', 'snow'].includes(q.get('sky')) ? q.get('sky') : 'any', ...(q.has('paused') && { paused: true }) }
+}
+/** A link saved in the first version of this painting (../first), #at=3432352&weather=snow&still=1, in the words used here; null if the address holds none. Its seconds count from 6 November 2026 */
+export function saved(hash) {
+  const o = new URLSearchParams(hash.slice(1)), at = parseFloat(o.get('at')); if (!(Math.abs(at) < 2e9)) return null
+  const all = Date.UTC(2026, 10, 6) / 36e5 + at / 3600, q = new URLSearchParams({ date: keyOf(all), at: hourOf(all) }); if (o.has('weather')) q.set('sky', o.get('weather')); if (o.has('still')) q.set('paused', 1); return q
 }

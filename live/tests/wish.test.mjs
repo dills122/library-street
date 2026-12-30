@@ -1,5 +1,5 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict'
-import { wanted, leave, take } from '../wish.js'
+import { wanted, leave, take, saved } from '../wish.js'
 import { fromKey } from '../clock.js'
 const now = fromKey('2026-12-30') + 13.5, ask = (s) => wanted(new URLSearchParams(s), now)
 test('nothing asked for is live', () => { assert.deepEqual(ask(''), { all: null, sky: 'any' }); assert.deepEqual(ask('live=1'), { all: null, sky: 'any' }) })
@@ -12,3 +12,12 @@ test('a wish survives the page opening again, once, also where nothing may be st
   for (const w of [{ sessionStorage: shelf, name: '' }, { get sessionStorage() { throw new Error('SecurityError') }, name: '' }, { sessionStorage: shut, name: 'someone else’s' }]) { leave({ season: 'autumn', at: 9 }, w); assert.equal(take(w)?.toString(), 'season=autumn&at=9'); assert.equal(take(w), null) }
   assert.equal(take({ sessionStorage: shelf, name: 'the frame' }), null)
 })
+const link = (s) => { const q = saved(s); return q && wanted(q, now) }
+test('a link saved in the first version of this painting opens at its date and hour', () => {
+  const { all, ...rest } = link('#at=3432352&seed=1274'); assert.ok(Math.abs(all - fromKey('2026-12-15') - 17 - 25 / 60 - 52 / 3600) < 1e-6); assert.deepEqual(rest, { sky: 'any' })
+})
+test('the weather and the pause come along, the seed and the tour do not', () => {
+  assert.deepEqual(link('#at=0.0000&seed=abc&weather=snow&style=gouache&still=1'), { all: fromKey('2026-11-06'), sky: 'snow', paused: true })
+  assert.equal(link('#at=60&weather=clear').sky, 'clear'); assert.equal(link('#at=60&weather=rain').sky, 'any'); assert.equal(link('#at=-86400&year=2&elapsed=30').all, fromKey('2026-11-05'))
+})
+test('an address with no such moment in it is nobody’s old link', () => { for (const s of ['', '#', '#top', '#at=', '#at=soon', '#at=9e99', '#seed=1274', '#at=Infinity']) assert.equal(saved(s), null, s) })

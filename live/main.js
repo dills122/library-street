@@ -4,7 +4,7 @@ import { Day, sun } from './day.js'
 import { Shade } from './shade.js'
 import { Clock, dayOf, hourOf, sunlit } from './clock.js'
 import { SEASONS, seasonOn, weather, festive } from './season.js'
-import { wanted, take } from './wish.js'
+import { wanted, take, saved } from './wish.js'
 import { Garlands } from './garlands.js'
 import { ASPECT } from './pieces.js'
 import { framed } from './view.js'
@@ -19,7 +19,8 @@ const q = new URLSearchParams(location.search), still = q.has('still'), clock = 
 // the big lists of numbers travel squeezed. Some servers open them on the way
 const BIN = async (f) => { const b = await (await RAW(f + '.gz')).arrayBuffer(), [x, y] = new Uint8Array(b, 0, 2); return x === 0x1f && y === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b }
 // Which season's picture it is follows from the date. If that one cannot be had it is a day in June, and says so: then `back` is how many hours the light and the people are behind the date
-const wish = wanted((!still && take()) || q, clock.all), asked = still ? (SEASONS[q.get('season')] ? q.get('season') : 'summer') : seasonOn(wish.all ?? clock.all)
+const wish = wanted((!still && (take() ?? saved(location.hash))) || q, clock.all), asked = still ? (SEASONS[q.get('season')] ? q.get('season') : 'summer') : seasonOn(wish.all ?? clock.all)
+if (!still) addEventListener('hashchange', () => { if (saved(location.hash)) location.reload() })
 let time = asked, sky = wish.sky; const own = (f) => SEASONS[time].own.includes(f) ? `${time}/${f}` : f
 try {
   const canvas = $('canvas'), gl = new T.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: still, powerPreference: 'high-performance' }); gl.outputColorSpace = T.LinearSRGBColorSpace; gl.toneMapping = T.NoToneMapping; gl.setPixelRatio(1)

@@ -87,3 +87,9 @@ Known and left as it is:
 - The fallback to June loads about 4.6 MB of winter's shadows for nothing
 - `dateLabel` builds its formatter on every frame (.05 ms)
 - `parts.redo` uses one patch.exr for all seasons, so two varied renders must not run at the same time in one folder
+
+## The swap (30 December 2026)
+
+- The swap comes before the other painting styles and before music and sound, which the design had first. The owner asked for it.
+- The first version is kept twice: the tag `first-version` on the last commit it was published from, and `first/`, still built, tested and published at `/library-street/first/`. The design had the tag alone.
+- A link saved in the first version opens the new painting at its date and hour, with its snow or clear sky, and paused if it was saved paused. Seed, tour, rain and style are ignored.

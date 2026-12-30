@@ -1,0 +1,16 @@
+{
+  "name": "library-street-first",
+  "private": true,
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "sync:engine": "node tools/engine.mjs --sync",
+    "build": "node tools/engine.mjs && node build.mjs",
+    "test": "node --test *.cjs",
+    "check": "npm test && npm run build"
+  },
+  "dependencies": {
+    "ordinary-hours": "1.0.0-rc.1"
+  }
+}

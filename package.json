@@ -1,16 +1,14 @@
 {
   "name": "library-street",
   "private": true,
+  "type": "module",
   "engines": {
     "node": ">=22.12"
   },
   "scripts": {
-    "sync:engine": "node tools/engine.mjs --sync",
-    "build": "node tools/engine.mjs && node build.mjs",
-    "test": "node --test test.cjs *.test.cjs live/tests/*.test.mjs",
-    "check": "npm test && npm run build"
-  },
-  "dependencies": {
-    "ordinary-hours": "1.0.0-rc.1"
+    "test": "node --test live/tests/*.test.mjs && npm --prefix first test",
+    "build": "npm --prefix first run build",
+    "site": "node site.mjs",
+    "check": "npm test && npm run build && npm run site"
   }
 }

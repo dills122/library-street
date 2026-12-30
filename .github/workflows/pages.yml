@@ -17,7 +17,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,12 +28,14 @@ jobs:
         with:
           node-version: 22
       - name: Install locked dependencies
-        run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Test the street and build the self-contained painting
+        run: npm ci --prefix first --ignore-scripts --no-audit --no-fund
+      - name: Test both versions and put the site together
+        run: npm run check
+      - name: Walk everybody through a day of each season
+        working-directory: live
         run: |
-          npm run check
-          mkdir -p dist
-          cp Library-Street.html dist/index.html
+          for season in winter spring summer autumn; do SEASON=$season node check.mjs walk & all="$all $!"; done
+          for one in $all; do wait $one; done
       - name: Upload the painting
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

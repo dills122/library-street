@@ -10,8 +10,8 @@ const PLAY = 'M5 2l13 8-13 8z', HOLD = 'M4 3h4v14H4zm8 0h4v14h-4z'
 /** wish: what somebody asked for. asked: the season that belongs to it; season: the one that is shown, which is summer if the other cannot be had. seen: the hour that light and people go by */
 export function open({ clock, canvas, stage, resize, draw, STEPS, wish, asked, season, seen, setSky }) {
   const view = new View(), book = $('#daybook'), slider = $('#time'), calm = matchMedia('(prefers-reduced-motion: reduce)'), whole = season === asked; let stale = 0, turning = 0, sky = whole ? wish.sky : 'clear', leaving = false
-  if (wish.all !== null || wish.sky !== 'any') clock.visit(wish.all ?? clock.all, true)
-  if (calm.matches) clock.pause()
+  if (wish.all !== null || wish.sky !== 'any') clock.visit(wish.all ?? clock.all, !wish.paused)
+  if (calm.matches && clock.running) clock.pause()
 
   // --- going to another moment. A small step just happens; a jump fades out and in; another season is another picture, so the page opens again in it. Only once: if it stays, this picture comes back
   const fade = (go) => { document.body.classList.add('away'); clearTimeout(turning); turning = setTimeout(() => { go(); stale = 1e9; turning = setTimeout(() => document.body.classList.remove('away'), 260) }, 620) }
