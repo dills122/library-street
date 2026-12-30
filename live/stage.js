@@ -35,6 +35,7 @@ export class Stage {
       fragmentShader: `precision highp float;in vec2 v;uniform sampler2D tk,ts,tl,tw,td,tn,uB,uOn,uRoad,uClear;uniform vec4 uGround;uniform float uPlow;uniform vec4 uRect,uFog;uniform vec3 uC[4],uO[4],uLamp,uShop,uEye,uInside;uniform vec2 uTan;uniform mat3 uTurn;uniform float uTime,uWind,uIn,uMeterOn;layout(location=0) out vec4 o;layout(location=1) out vec4 oz;layout(location=2) out vec4 fell;${HASH}${SUN}${SKY}
 vec4 D(vec2 p){return floor(texture(td,p)*255.+.5);}float Z(vec4 d){float k=d.r*32.+floor(d.g/8.);return 16.*exp2(k/8191.*8.);}vec3 un(vec3 x,float c,float t){return (exp2(x*log2(1.+c*t))-1.)/c;}
 vec3 ray(vec2 f){return vec3((f.x*2.-1.)*uTan.x,(f.y*2.-1.)*9./16.*uTan.x+2.*uTan.y*uTan.x,-1.);}
+float low(vec2 p){return step(uEye.z+(uTurn*ray(uRect.xy+p*uRect.zw)).z*Z(D(p)),.7);}
 void main(){if(uIn<1.&&h1(floor(gl_FragCoord.xy))>=uIn)discard;vec4 d=D(v);vec2 full=(uRect.xy+v*uRect.zw)*vec2(16./9.,1.);float z=Z(d),m=floor(d.b/64.),room=0.,per=(16./9.)/(2.*uTan.x*z);
  vec2 w=full/per;float t=uTime,gust=.35+.65*ns(vec2(t*.11,w.x*.02-t*.05));
  vec2 big=vec2(sin(t*.9+w.x*.7+w.y*.23)+.5*sin(t*1.7+w.x*1.3),.35*sin(t*1.1+w.x*.9)),small=vec2(ns(w*2.3+vec2(t*.9,0.))-.5,ns(w*2.3+vec2(7.,t*.8))-.5);
@@ -47,7 +48,10 @@ void main(){if(uIn<1.&&h1(floor(gl_FragCoord.xy))>=uIn)discard;vec4 d=D(v);vec2 
   // the depth picture is coarser than the color: slide along the surface to the very spot this pixel shows
   vec2 half_=vec2(textureSize(td,0));vec3 r0=uTurn*ray(uRect.xy+(floor(p*half_)+.5)/half_*uRect.zw);float den=dot(N,dir),zz=abs(den)>.02?z*dot(N,r0)/den:z;if(leaf>0.||abs(zz/z-1.)>.01)zz=z;P=uEye+dir*zz;}
   // Blender's winter lies white on every street. The plow, the salt and the wheels take it off again: down to wet asphalt, with slush where the two meet
-  if(uPlow>0.&&P.z<.7&&N.z>.75){vec2 q=(P.xy-uGround.xy)/uGround.zw;vec2 e=abs(q-.5);if(max(e.x,e.y)<.5){float white=smoothstep(.1,.34,dot(K,vec3(.3,.55,.15))),n=.6*ns(P.xy*1.1)+.4*ns(P.xy*4.7+9.);
+  bool street=uPlow>0.&&P.z<.7&&N.z>.75;
+  // a twig or a wire is thinner than the pixels: some of the white street behind it is in its color. It has street on both sides
+  if(uPlow>0.&&P.z>=.7&&P.z<16.&&dir.z<-.05&&dot(K,vec3(.3,.55,.15))>.08){vec2 u=2./vec2(textureSize(td,0));if(low(p+u*vec2(1,0))*low(p-u*vec2(1,0))+low(p+u*vec2(0,1))*low(p-u*vec2(0,1))+low(p+u*vec2(.7,.7))*low(p-u*vec2(.7,.7))+low(p+u*vec2(.7,-.7))*low(p-u*vec2(.7,-.7))>.5){street=true;P=uEye-dir*uEye.z/dir.z;}}
+  if(street){vec2 q=(P.xy-uGround.xy)/uGround.zw;vec2 e=abs(q-.5);if(max(e.x,e.y)<.5){float white=smoothstep(.1,.34,dot(K,vec3(.3,.55,.15))),n=.6*ns(P.xy*1.1)+.4*ns(P.xy*4.7+9.);
    float gone=texture(uClear,q).r-(1.-uPlow)+.24*(n-.5),bare=smoothstep(-.03,.12,gone),slush=smoothstep(-.2,-.02,gone)*(1.-bare);vec3 road=texture(uRoad,q).rgb;road*=road;
    bare*=mix(.72,1.,smoothstep(.2,.52,uPlow+.3*(n-.5)));slush=max(slush,(1.-bare)*smoothstep(-.02,.1,gone));      // while it falls, fresh snow keeps dusting the tracks
    vec3 was=K;K=mix(K,mix(K*vec3(.5,.475,.45),road*mix(.85,1.25,ns(P.xy*.55+3.))+vec3(.011,.012,.014),bare),white*max(bare,slush*.6));W*=K/max(was,1e-3);}}      // what the windows threw on the snow is in the picture already: the asphalt gives back less of it
