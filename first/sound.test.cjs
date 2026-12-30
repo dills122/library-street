@@ -7,7 +7,8 @@ const digest = (data) => require('node:crypto').createHash('sha256').update(data
 const make = require('./world.js')
 const engine = require('ordinary-hours')
 const { state, arrival } = vm.runInNewContext(
-  ['brush.js', 'road.js', 'sound.js'].map(read).join('\n') + '\n;({state:streetSoundState,arrival})'
+  ['brush.js', 'road.js', 'architecture.js', 'patio.js', 'sound.js'].map(read).join('\n') +
+    '\n;({state:streetSoundState,arrival})'
 )
 const zero = { zoom: 0, turn: 0 }
 
@@ -97,4 +98,36 @@ test('a year across four seeds, repeatable, silent on pause, no mutation or inva
     }
   }
   assert(wheels && steps && doors)
+})
+
+test('three walkers, a red light and a closed terrace cannot make a busy block', () => {
+  const f = make(engine, '1274').at(270 * 86400 + 12 * 3600)
+  const walk = (x, pair) => ({
+    kind: 'side',
+    id: 'w' + x,
+    a: x - 100,
+    b: x + 100,
+    side: 1,
+    u: 0.5,
+    age: 10,
+    length: 20,
+    pair,
+  })
+  f.active = [
+    walk(400, true),
+    walk(910, false),
+    walk(-200, true),
+    { kind: 'car', id: 'red', x: 691, stopped: true },
+    { kind: 'meal', id: 'closed', table: 1, pair: true, outside: 0, age: 12, length: 300 },
+  ]
+  const block = state(f, true, zero)
+  assert.equal(block.activity.walkers, 3)
+  assert.equal(block.activity.diners, 0)
+  assert.equal(block.cars.length, 0)
+  assert.equal(block.events.filter((e) => e.key === 'heel').length, 1)
+  const crop = state(f, true, { viewport: { x: 0.45, y: 0.1, w: 0.52, h: 0.9 }, zoom: 1 })
+  assert.equal(crop.activity.walkers, 1)
+  assert.equal(crop.events.filter((e) => e.key === 'heel').length, 0)
+  f.active.at(-1).outside = 1
+  assert.equal(state(f, true, zero).activity.diners, 2)
 })

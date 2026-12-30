@@ -7,6 +7,42 @@ export async function decodeLayers(ctx, data, decode, windowTunes) {
   audio.load = async (key) => (await decode(ctx, { [key]: data[key] }))[key]
   return audio
 }
+// Count people separately from loudness. A close walker can sound nearer
+// than a distant one, but can never stand in for an entire conversation.
+// Opt in with activity:{walkers,diners}. Both counts can be fractional
+// while someone enters the view or takes a seat.
+export function activityMix({ activity, cars = [], moving = true }) {
+  if (!activity) return null
+  const clamp = (x) => Math.max(0, Math.min(1, x))
+  const rise = (x) => {
+    const a = clamp(x)
+    return a * a * (3 - 2 * a)
+  }
+  const walkers = Math.max(0, activity.walkers || 0)
+  const diners = Math.max(0, activity.diners || 0)
+  let movingCars = 0,
+    load = 0
+  if (moving)
+    for (const car of cars) {
+      if (car.stopped) continue
+      const weight = clamp(car.presence ?? 1)
+      if (weight > 0) movingCars++
+      load += weight
+    }
+  return {
+    walkers,
+    diners,
+    movingCars,
+    // With three passersby the individual footsteps carry the scene.
+    murmur: rise((walkers - 3) / 6),
+    crowd: rise((walkers - 5) / 9),
+    dining: rise((diners - 1) / 4),
+    // The number of passes follows the trip schedule. A lone car should
+    // still be distinct. Four or more keep the authored rush-hour level.
+    traffic: load > 0 ? 0.66 + 0.34 * rise((load - 1) / 3) : 0,
+  }
+}
+
 export function createSound(
   ctx,
   bank,
@@ -327,7 +363,8 @@ export function createSound(
       cancel(t)
       if (jump) fired.clear()
     }
-    scene = s
+    const activity = activityMix(s)
+    scene = { ...s, activity }
     previous = s
     priorTime = t
     for (const [k, at] of fired) if (t - at > 160) fired.delete(k)
@@ -337,8 +374,7 @@ export function createSound(
       pavement = unit(s.wet ?? r)
     const wind = 0.6 + 0.72 * gust,
       air = 1 - 0.18 * z
-    const social =
-      unit(s.feet / (distant ? 15 : 18)) * (night ? 0.31 : 1) * (0.98 - 0.59 * wet - 0.25 * storm)
+    const social = unit(s.feet / (distant ? 15 : 18)) * (night ? 0.31 : 1) * (0.98 - 0.59 * wet - 0.25 * storm)
     const focus = (x) => 1 + z * (0.37 - 0.82 * Math.abs(x - 0.54 * turn))
     function layer(k, v, x, tau) {
       const b = beds[k]
@@ -347,9 +383,23 @@ export function createSound(
       glide(b.p.pan, limit(x), t, 0.66)
     }
     const x = s.crowdPan
-    layer('plaza', social * (distant ? 0.76 : 0.34) * focus(x), x - 0.22 * turn * z, 1.9)
-    layer('hushed', (0.013 + 0.31 * social + 0.085 * s.tables) * air, x * 0.3 + 0.16, 2.8)
-    layer('tables', unit(s.tables / 2.45) * 0.72 * focus(0.29), 0.29 - 0.22 * turn * z, 1.6)
+    const { murmur = 1, crowd = 1, dining = 1 } = activity || {}
+    // A sparse new scene should not inherit the last scene's busy crowd.
+    // Let the room tail decay naturally, including after a hard seek.
+    const fade = (weight, normal) => (activity && (jump || weight < 0.2) ? 0.3 : normal)
+    layer('plaza', social * crowd * (distant ? 0.76 : 0.34) * focus(x), x - 0.22 * turn * z, fade(crowd, 1.9))
+    layer(
+      'hushed',
+      ((0.013 + 0.31 * social) * murmur + 0.085 * s.tables * dining) * air,
+      x * 0.3 + 0.16,
+      fade(Math.max(murmur, dining), 2.8)
+    )
+    layer(
+      'tables',
+      unit(s.tables / 2.45) * dining * 0.72 * focus(0.29),
+      0.29 - 0.22 * turn * z,
+      fade(dining, 1.6)
+    )
     const dawn = unit(1 - Math.abs(h - s.sunrise - 0.43) / 2.3)
     layer(
       'birds',
@@ -375,31 +425,48 @@ export function createSound(
     glide(road.gain, 3.9 * pavement - 3.4 * blanket, t, 0.85)
     glide(sky.frequency, 5400 - 1750 * blanket, t, 1.35)
     if (Object.keys(windowTunes).length) directScore(s, t)
+    const fast = speed > 1
     for (const a of actors) {
       if (t > a.at + a.duration) {
         actors.delete(a)
         continue
+      }
+      if (activity && !fast && a.key.startsWith('car')) {
+        const car = s.cars.find((m) => m.id === a.id)
+        if (!car || car.stopped || car.presence === 0) {
+          // A red light can stop one driver while the adjacent lane moves.
+          a.g.gain.setTargetAtTime(0, t, 0.11)
+          a.src.stop(t + 0.65)
+          actors.delete(a)
+          continue
+        }
       }
       position(a, t)
     }
     if (!s.moving) return
     // In a time-lapse, pick representative moving cars from the scene.
     // Keep their sound in real time and omit tiny, rapidly skipped gestures.
-    const fast = speed > 1
     if (carKeys.length)
       for (const m of s.cars) {
         if (
           (night && distant && hash(m.id + 'far') < 0.52) ||
           m.eta > (fast ? 4 : 2.35 / passRate) ||
           m.eta < (fast ? -1.8 : -0.22) ||
-          m.stopped
+          m.stopped ||
+          (activity && m.presence <= 0)
         )
           continue
         once(
           'car:' + m.id,
           'car',
           t,
-          fast ? (night ? 14 : s.cars.length >= 3 ? 4.15 : 7.6) : passGap ?? (distant ? 1.95 : 1.41),
+          fast
+            ? night
+              ? 14
+              : (activity?.movingCars ?? s.cars.length) >= 3
+              ? 4.15
+              : 7.6
+            : passGap ?? (distant ? 1.95 : 1.41),
           () => {
             let index = Math.floor(hash(m.id) * carKeys.length)
             if (index === lastCar) index = (index + Math.ceil(carKeys.length * 0.42)) % carKeys.length
@@ -418,7 +485,7 @@ export function createSound(
               t,
               m.x,
               m.to,
-              passGain * level * (m.gain ?? 1),
+              passGain * level * (m.gain ?? 1) * (activity?.traffic ?? 1),
               rate,
               fast ? 0 : Math.max(0, 2.4 - m.eta * rate)
             )
@@ -432,7 +499,17 @@ export function createSound(
         sound(e.id, e.key, t, e.x, e.to ?? e.x, e.volume, rate, e.offset || 0)
         if (e.key === 'wing')
           for (let i = 1; i < 3; i++)
-            sound(e.id + i, e.key, t, e.x, e.to ?? e.x, e.volume * (1 - 0.19 * i), rate - 0.07 * i, 0, 0.125 * i * i)
+            sound(
+              e.id + i,
+              e.key,
+              t,
+              e.x,
+              e.to ?? e.x,
+              e.volume * (1 - 0.19 * i),
+              rate - 0.07 * i,
+              0,
+              0.125 * i * i
+            )
       })
     }
   }
@@ -467,6 +544,7 @@ export function createSound(
       feet: scene.feet,
       tables: scene.tables,
       cars: scene.cars?.length,
+      activity: scene.activity,
       moving: scene.moving,
       active: actors.size,
       count,

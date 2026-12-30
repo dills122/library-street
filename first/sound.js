@@ -19,7 +19,15 @@ function arrival(e) {
   return e.stop < target ? e.halt - e.age - dt : e.move - e.age + dt
 }
 
-function streetSoundState(f, moving, view) {
+function streetSoundState(f, moving, view = {}) {
+  const crop = view.viewport || { x: 0, y: 0, w: 1, h: 1 }
+  const visible = (x, y) => {
+    const u = (x / W - crop.x) / crop.w,
+      v = (y / H - crop.y) / crop.h
+    return clamp(Math.min(u, v, 1 - u, 1 - v) * 16)
+  }
+  let walkers = 0,
+    diners = 0
   const cars = [],
     events = [],
     { hour, cal } = f
@@ -40,6 +48,10 @@ function streetSoundState(f, moving, view) {
     if (e.kind === 'car') {
       const eta = arrival(e)
       if (eta === null) continue
+      const px = e.x ?? libraryRoad.screenX(e.travel)
+      const inView = visible(px, libraryRoad.ground(px) - (e.lane ? 20 : 81))
+      // Far-lane cars brake and start over two seconds in world.js.
+      const pace = e.stop ? clamp(Math.max(e.halt - age, age - e.move) / 2) : 1
       const large = e.style === 'bus' || e.style === 'van'
       const slowing = e.stop && e.stop < 834 && e.stop > 600
       // A returning cue must never sail across the picture past a red light.
@@ -50,21 +62,41 @@ function streetSoundState(f, moving, view) {
         heavy: e.style !== 'sedan',
         x: e.lane ? -0.47 : 0.36,
         to: e.lane ? 0.42 : slowing ? place(e.stop) : -0.34,
-        gain: large ? 1.08 : slowing ? 0.66 : 1,
+        presence: inView * pace,
+        gain: (large ? 1.08 : slowing ? 0.66 : 1) * (0.57 + 0.43 * inView) * (0.68 + 0.32 * pace),
       })
     } else if (e.kind === 'curb') {
       const x = place(e.slotX)
-      cue('stop', e.halt - 4.85, 0.79, 0.65, { to: x, rate: 1, offset: Math.max(0, 4.85 - e.halt) })
-      cue('door', e.halt + 1.3, x, 0.39)
-      cue('door', e.move - 3.1, x, 0.51)
-      cue('start', e.move - 1.8, x, 0.83, { to: -0.72, rate: 1 })
+      const proximity = 0.16 + 0.84 * visible(e.slotX, libraryRoad.ground(e.slotX) - 100)
+      cue('stop', e.halt - 4.85, 0.79, 0.65 * proximity, { to: x, rate: 1, offset: Math.max(0, 4.85 - e.halt) })
+      cue('door', e.halt + 1.3, x, 0.39 * proximity)
+      cue('door', e.move - 3.1, x, 0.51 * proximity)
+      cue('start', e.move - 1.8, x, 0.83 * proximity, { to: -0.72, rate: 1 })
     } else if (e.kind === 'side' || e.kind === 'run') {
       const run = e.kind === 'run',
         x = run ? mix(-60, 1740, e.reverse ? 1 - e.u : e.u) : mix(e.a, e.b, e.u)
-      const people = (e.pair ? 2 : 1) * clamp(Math.min(age, e.length - age) / 2.5)
-      sides += place(x) * people
-      feet += people
-      if ((run || e.side) && x > 242 && x < 421)
+      // At a shop entrance the painted pair goes through in single file.
+      // Use both actual poses, so the second person counts only when out.
+      let visiblePeople = 0
+      for (let i = 0; i < (e.pair ? 2 : 1); i++) {
+        const px = x - i * 17 * Math.sign(e.b - e.a || 1)
+        const p = e.toDoor
+          ? visitPose(e, cal.furniture, !!i)
+          : {
+              x: px,
+              y:
+                run || e.side
+                  ? 872 - 0.104 * px + (e.offset || 0)
+                  : sidewalkY(px, e.offset || 0, cal.furniture),
+            }
+        const seen = visible(p.x, p.y - 30) * (e.toDoor ? smooth(0.04, 0.98, p.seconds) : 1)
+        visiblePeople += seen
+        const energy = seen * (run ? 0.23 : e.pair ? 1 : 0.78)
+        sides += place(p.x) * energy
+        feet += energy
+      }
+      walkers += visiblePeople
+      if (visiblePeople > 0.1 && (run || e.side) && x > 242 && x < 421)
         events.push({
           id,
           key: steps,
@@ -75,11 +107,22 @@ function streetSoundState(f, moving, view) {
           group: 'walk',
           gap: 9,
         })
-      if (e.toDoor) cue('door', e.fromDoor ? 0.6 : e.length - 0.85, place(x), 0.16, { gap: 6, rate: 1.15 })
+      if (e.toDoor)
+        cue(
+          'door',
+          e.fromDoor ? 0.6 : e.length - 0.85,
+          place(visitPose(e, cal.furniture).x),
+          0.16 * (0.18 + 0.82 * clamp(visiblePeople)),
+          { gap: 6, rate: 1.15 }
+        )
     } else if (e.kind === 'meal') {
-      tables += e.outside * (e.pair ? 1 : 0.65)
-      if (e.outside > 0.57) {
-        const x = 0.19 + 0.066 * e.table
+      const [tx, ty] = bistroTables[e.table]
+      const outside = smooth(0.55, 0.94, e.outside) * clamp(Math.min(age, (e.length ?? Infinity) - age) / 3)
+      const guests = outside * (visible(tx - 17, ty) + (e.pair ? visible(tx + 17, ty) : 0))
+      diners += guests
+      tables += guests * 0.5
+      if (guests > 0.3) {
+        const x = place(tx)
         const t = age - (e.table * 11 + 2),
           cycle = Math.floor(t / 53)
         if (t >= 0 && t % 53 < 1.5)
@@ -135,6 +178,7 @@ function streetSoundState(f, moving, view) {
     storm: 0,
     wind: Math.sin(now * 0.12),
     gust: 0.5 + 0.24 * Math.sin(now * 0.114) + 0.165 * Math.sin(now * 0.38),
+    activity: { walkers, diners },
     feet,
     tables,
     crowdPan: feet > 0.1 ? (sides / feet) * 0.7 : 0,

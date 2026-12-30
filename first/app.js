@@ -148,11 +148,12 @@ function cropSize(){
   return {w,h,dx:sheet.width*scale-w,dy:sheet.height*scale-h}
 }
 function listenView(follow){
-  if(!follow||lensScale===1)return {turn:0,zoom:0}
+  if(!follow)return {turn:0,zoom:0}
   const {w,h,dx,dy}=cropSize()
   const zoom=(lensScale-1)/.65
   return {turn:clamp((across-.5)*4*dx/(w+dx),-1,1),zoom,
-    level:((down-.5)*dy/(h+dy))}
+    level:((down-.5)*dy/(h+dy)),
+    viewport:{x:across*dx/(w+dx),y:down*dy/(h+dy),w:w/(w+dx),h:h/(h+dy)}}
 }
 function crop(){
   stage.style.setProperty('--across',across*100+'%')

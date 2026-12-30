@@ -23,6 +23,12 @@ export function terraceState({ t, view, all, run, sky, season, plate, list, walk
     const edge = Math.max(Math.abs(u - cx) / w, Math.abs(v - cy) / h)
     return 1 - clamp(zoom * 2.4) * clamp((edge - 0.36) / 0.54)
   }
+  const inView = (u, v) => {
+    if (!follow) return 1
+    return clamp(12 * Math.min((u - x) / w, (x + w - u) / w, (v - y) / h, (y + h - v) / h))
+  }
+  let people = 0,
+    diners = 0
   const screen = ([u, v]) => u >= -0.05 && u <= ASPECT + 0.05 && v > -0.06 && v < 1.02
   const cars = [],
     events = []
@@ -52,7 +58,7 @@ export function terraceState({ t, view, all, run, sky, season, plate, list, walk
       }
       continue
     }
-    if (c.kind === 'train1' || c.v < 2.2 || c.brake > 0.62) continue
+    if (!moving || c.kind === 'train1' || c.v < 2.2 || c.brake > 0.62) continue
     const [u, v] = projected(c)
     if (!screen([u, v])) continue
     // Closest approach to the visible portion of each route. Cross streets
@@ -76,13 +82,22 @@ export function terraceState({ t, view, all, run, sky, season, plate, list, walk
       to: pan(end),
       near: range < 92,
       heavy: ['suv', 'van', 'truck'].includes(c.kind),
-      gain: clamp(76 / range, 0.37, 0.97) * (0.89 - 0.23 * c.brake) * attention(u, v),
+      presence: inView(u, v) * clamp(c.v / 6) * clamp(95 / range),
+      gain:
+        clamp(76 / range, 0.37, 0.97) *
+        (0.89 - 0.23 * c.brake) *
+        attention(u, v) *
+        (0.65 + 0.35 * clamp(c.v / 6)),
     })
   }
   for (const p of walkers) {
     const [u, v] = projected(p)
     if (!screen([u, v])) continue
-    const value = p.k * attention(u, v) * (p.fixed ? 1.4 : 1) * (0.53 + 0.47 * detail(u, v))
+    // Groups talking at a corner stay audible. An individual waiting
+    // to cross adds much less sound than a walker in motion.
+    const weight = p.k * (p.fixed ? 1 : 0.25 + 0.75 * clamp((p.v ?? 1) / 1.1))
+    people += weight * inView(u, v)
+    const value = weight * attention(u, v) * (p.fixed ? 1.15 : 1) * (0.53 + 0.47 * detail(u, v))
     feet += value
     bearing += value * pan(u)
     // Heel detail only becomes distinct when looking at a moving walker.
@@ -96,10 +111,14 @@ export function terraceState({ t, view, all, run, sky, season, plate, list, walk
         gap: 12,
       })
   }
-  for (const [id, { s, fed }] of tables) {
+  for (const [id, { s, fed, who }] of tables) {
     if (fed < 0.1) continue
     const [u, v] = projected(s)
     if (!screen([u, v])) continue
+    for (const [seat, opacity] of who ?? [[s, fed]]) {
+      const [a, b] = projected(seat)
+      if (screen([a, b])) diners += clamp(opacity) * inView(a, b)
+    }
     const weight = fed * attention(u, v) * (0.18 + 0.82 * detail(u, v))
     lunches += weight
     const k = t + s.i * 29
@@ -131,6 +150,7 @@ export function terraceState({ t, view, all, run, sky, season, plate, list, walk
     weekend: [0, 6].includes(new Date(all * 36e5).getUTCDay()),
     gust: 0.46 + 0.21 * Math.sin(t * 0.16) + 0.15 * Math.cos(t * 0.43),
     wind: Math.sin(t * 0.08),
+    activity: { walkers: people, diners },
     feet: Math.min(21, feet * 0.39),
     crowdPan: feet > 0.05 ? bearing / feet : 0,
     tables: Math.min(3, lunches * 0.33),

@@ -23,6 +23,8 @@ The rooftop view has seasonal daylight and winter snow. It has no rain cycle yet
 
 ## Listening design
 
+With three passersby or fewer, the sidewalk crowd fades away. Listen for a single set of steps. A murmur builds before the fuller crowd comes in. The patio has its own count of seated guests, so an occupied café can still sound lively beside a quiet street. Moving vehicles set the level of each new pass. If a car stops, its sound falls away while the next lane carries on. **Follow zoom** counts activity inside the frame, easing people in at the edges. **Fixed window** listens to the whole painting.
+
 Short stereo reflections from the shopfronts return only the exterior sound. A gentle focus change favors what the viewer leans toward. Music keeps its original stereo image and tempo. A sustained change of mood can fade to a different instrumental. Short showers can pass without interrupting a piece. Between tracks the street plays alone. The mix uses recordings made elsewhere to interpret Detroit.
 
 ## Sources and maintenance

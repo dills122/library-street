@@ -53,3 +53,34 @@ test('the track view favors the bend and leaves offscreen glasses on the patio',
   assert(focus.tables < fixed.tables / 2)
   assert(focus.tables > 0)
 })
+
+test('only people and moving traffic in the crop count, including seated guests', () => {
+  const guest = { i: 2, x: 45.5, y: 46.5 }
+  const walker = { x: 0, y: 60, k: 1, v: 1.4 }
+  const other = { x: 50, y: 45, k: 1, v: 1.4 }
+  const tables = new Map([
+    [
+      'meal',
+      {
+        s: guest,
+        fed: 1,
+        who: [
+          [guest, 1],
+          [guest, 1],
+        ],
+      },
+    ],
+  ])
+  const near = { kind: 'van', way: 'farmer', id: 1, x: -16, y: 36, v: 6.5, d: 0, brake: 0 }
+  const shot = { ...scene, walkers: [walker, other, other], tables, list: [near, { ...near, v: 0, id: 2 }] }
+  const wide = terraceState(shot, true, true)
+  assert.equal(wide.activity.walkers, 3)
+  assert.equal(wide.activity.diners, 2)
+  assert.equal(wide.cars.length, 1)
+  assert.equal(terraceState(shot, false, true).cars.length, 0)
+  const lean = terraceState({ ...shot, view: { x: 0.6, y: 0, w: 0.31, h: 0.55 } }, true, true)
+  assert.equal(lean.activity.walkers, 1)
+  assert.equal(lean.activity.diners, 0)
+  assert.equal(lean.cars[0].presence, 0)
+  assert(terraceState({ ...shot, walkers: [{ ...walker, v: 0 }] }, true, true).activity.walkers < 1)
+})
