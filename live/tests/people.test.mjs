@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { CROSS, SIZE, walk } from '../streets.js'
 import { Traffic } from '../traffic.js'
 import '../three.mjs'
-const { Cast, crowns } = await import('../cast.js')
+const { Cast, crowns } = await import('../cast.js'), { OPEN, open } = await import('../hours.js')
 const D = new URL('../data/', import.meta.url), J = (f) => JSON.parse(readFileSync(new URL(f, D))), H = J('ground.json'), G = readFileSync(new URL('ground.bin', D)), routes = J('routes.json'), ways = J('ways.json'), waits = J('waits.json'), place = J('place.json'), lh = J('light.json')
 const what = (x, y) => { const i = Math.floor((x - H.x0) / H.step), j = Math.floor((y - H.y0) / H.step); return i < 0 || j < 0 || i >= H.nx || j >= H.ny ? null : G[j * H.nx + i] }
 const none = { cap(a, b, ra, rb, c) { for (const v of [...a, ...b, ra, rb, ...c]) if (!Number.isFinite(v)) throw new Error('a limb is nowhere') } }, marks = { shadow() {}, beam() {}, eye: { x: 2, y: -28, z: 52 } }
@@ -36,3 +36,8 @@ test('leaves fall in autumn and petals in spring, near the trees, and none of th
   for (const [season, some] of [['autumn', true], ['spring', true], ['summer', false], ['winter', false]]) { const c = dressed(season, 13), B = { ...none, n: [], cap(a, b) { this.n.push(a) } }; c.falling(500, B); assert.equal(B.n.length > 10, some, season)
     for (const p of B.n) { assert.ok(p[2] > 0 && p[2] < 9); assert.ok(Math.min(Math.hypot(p[0] + 7, p[1] - 47), Math.hypot(p[0] - 10, p[1] - 63)) < 6.5) } if (some) { const C = { ...none, n: [], cap(a) { this.n.push(a) } }; c.falling(500.03, C); const near = B.n.filter((p) => C.n.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < .12)).length; assert.ok(near / B.n.length > .93, `${near} of ${B.n.length}`) } } })
 test('only young trees blossom, and only trees near the street drop anything', () => { const { put } = J('shade.json'), petals = crowns(put, 'petals'), leaves = crowns(put, 'leaves'); assert.deepEqual(crowns(put, null), []); assert.ok(petals.length >= 5 && petals.every((t) => t[2] < 6)); assert.ok(leaves.length > petals.length && leaves.some((t) => t[2] > 8)); for (const [x, y] of leaves) assert.ok(Math.hypot(x - 15, y - 40) < 75) })
+test('people go through shop doors on a real date too, while the shops are open', () => {
+  const doors = (h) => { const c = cast(h); let n = 0; for (let slot = 40; slot < 240; slot++) if (c.party(slot, 30, h).R.ends.some((k) => k in OPEN)) n++; return n }, day = Date.UTC(2027, 0, 20) / 36e5
+  assert.ok(doors(13) > 90, `${doors(13)}`); assert.equal(doors(day + 13), doors(13)); assert.ok(doors(day + 4.2) < 12, `${doors(day + 4.2)}`)
+  for (const h of [0, .5, 1.5, 7.2, 13, 23.8]) for (const k in OPEN) assert.equal(open(k, day + h), open(k, h), `${k} at ${h}`)
+})

@@ -15,10 +15,10 @@ export function open({ clock, canvas, stage, resize, draw, STEPS, wish, asked, s
 
   // --- going to another moment. A small step just happens; a jump fades out and in; another season is another picture, so the page opens again in it. Only once: if it stays, this picture comes back
   const fade = (go) => { document.body.classList.add('away'); clearTimeout(turning); turning = setTimeout(() => { go(); stale = 1e9; turning = setTimeout(() => document.body.classList.remove('away'), 260) }, 620) }
-  const go = (all, play = clock.running || !calm.matches) => fade(() => { clock.visit(all, play); told() })
-  const reopen = (ask) => { if (leaving) return; leaving = true; document.body.classList.add('away'); setTimeout(() => { leave(ask); location.reload(); setTimeout(() => document.body.classList.remove('away'), 9000) }, 620) }
-  const live = () => { if (seasonOn(new Clock().all) !== asked) return reopen({ live: 1 }); if (clock.mode !== 'live' || sky !== 'any' && whole) fade(() => { if (whole) setSky(sky = 'any'); clock.live(); told() }) }
-  const turn = (name) => { book.close(); if (name === asked) return live(); reopen({ season: name, at: hourOf(clock.all).toFixed(4) }) }, air = (v) => { if (v === sky) return; fade(() => { setSky(sky = v); clock.visit(clock.all, clock.running); told() }) }
+  const there = (all) => ({ date: keyOf(all), at: hourOf(all).toFixed(4), sky: whole ? sky : 'any' }), go = (all, play = clock.running || !calm.matches) => seasonOn(all) !== asked ? reopen(() => there(all)) : fade(() => { clock.visit(all, play); told() })
+  const reopen = (ask) => { if (leaving) return; leaving = true; document.body.classList.add('away'); setTimeout(() => { leave(ask()); location.reload(); setTimeout(() => document.body.classList.remove('away'), 9000) }, 620) }
+  const now = () => seasonOn(new Clock().all), live = () => { if (now() !== asked) return reopen(() => ({ live: 1 })); if (clock.mode !== 'live' || sky !== 'any' && whole) fade(() => { if (whole) setSky(sky = 'any'); clock.live(); told() }) }
+  const turn = (name) => { book.close(); if (name === now()) return live(); if (name !== asked) reopen(() => ({ season: name, at: hourOf(clock.all).toFixed(4) })) }, air = (v) => { if (v === sky) return; fade(() => { setSky(sky = v); clock.visit(clock.all, clock.running); told() }) }
   const watch = () => { if (clock.mode === 'day') { clock.visit(clock.all, true); return told() } const was = { mode: clock.mode, all: clock.all, running: clock.running }; fade(() => { clock.watch(() => { told(); setTimeout(() => { if (clock.mode !== 'visit' || Math.abs(clock.all - clock.end) > .02) return; was.mode === 'live' ? live() : go(was.all, was.running) }, 2600) }); told() }) }
   const pause = () => { clock.pause(); told() }
 
@@ -54,13 +54,13 @@ export function open({ clock, canvas, stage, resize, draw, STEPS, wish, asked, s
   let idle = 0; const reveal = () => { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => { if (book.open || document.querySelector('button:active,input:active') || document.activeElement?.matches('header :focus-visible,footer :focus-visible')) return reveal(); document.body.classList.add('idle') }, 3400) }
   for (const k of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'focusin']) addEventListener(k, reveal, { passive: true }); document.addEventListener('fullscreenchange', reveal)
   // a phone may take the graphics chip away from a page in the background: start afresh once somebody looks again
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); document.body.classList.add('away'); const again = () => { if (!document.hidden) { if (clock.mode !== 'live' || sky !== 'any') leave({ date: keyOf(clock.all), at: hourOf(clock.all).toFixed(4), sky }); location.reload() } }; if (document.hidden) document.addEventListener('visibilitychange', again); else setTimeout(again, 1500) })
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); document.body.classList.add('away'); const again = () => { if (!document.hidden) { leave(clock.mode === 'live' && (sky === 'any' || !whole) ? { live: 1 } : there(clock.all)); location.reload() } }; if (document.hidden) document.addEventListener('visibilitychange', again); else setTimeout(again, 1500) })
 
   // --- every picture. Quality eases off, one step at a time, if this computer cannot keep up
   const pace = new Pace(STEPS.length, matchMedia('(pointer:coarse)').matches ? 1 : 0); let last = 0, n = 0, spent = 0; const size = () => { const b = view.place(); Object.assign(canvas.style, { width: b.w + 'px', height: b.h + 'px', left: b.x + 'px', top: b.y + 'px' }); resize(b.w, b.h, pace.step); lens() }
   addEventListener('resize', size); size(); view.jump(); told(); reveal()
   window.pace = () => ({ frames: n, ms: spent / n, step: pace.step, size: [canvas.width, canvas.height] }); window.tuned = { clock, view, live, go, turn, air, lean, PLACES, asked, season }
   const loop = (ms) => { requestAnimationFrame(loop); if (document.hidden) return; const gone = ms - last; if (gone < 1000 / 30 - 3 || !clock.running && view.settled && --stale < 0 && gone < 240) return; last = ms; n++; spent += Math.min(gone, 500); if (pace.beat(gone, clock.running)) { n = 1; spent = gone; size() }
-    clock.step(); if (clock.mode === 'live' && seasonOn(clock.all) !== asked) reopen({ live: 1 }); draw(clock.t, view.step(gone, place ? 520 : 160), clock.all, clock.rate); show(); if (!window.ready) { window.ready = true; document.body.classList.add('ready') } }
+    clock.step(); if (clock.mode !== 'day' && seasonOn(clock.all) !== asked && !(Math.abs(clock.all - clock.end) < .02)) reopen(() => clock.mode === 'live' ? { live: 1 } : there(clock.all)); draw(clock.t, view.step(gone, place ? 520 : 160), clock.all, clock.rate); show(); if (!window.ready) { window.ready = true; document.body.classList.add('ready') } }
   requestAnimationFrame(loop); return { wake: () => { stale = Math.max(stale, 90) } }
 }

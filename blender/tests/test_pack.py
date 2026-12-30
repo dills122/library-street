@@ -92,6 +92,12 @@ class Pack(unittest.TestCase):
                 pathlib.Path(t, f + '.webp').write_bytes(b'')
             self.assertEqual(pack.plate(t, camera()), [[1, 0, 0]])
 
+    def test_a_season_is_not_there_until_its_whole_view_is(self):
+        with tempfile.TemporaryDirectory() as t:
+            for k in 'kslwdn':
+                pathlib.Path(t, f'8-3-5{k}.webp').write_bytes(b'')
+            self.assertEqual(pack.plate(t, camera()), [[8, 3, 5]]); self.assertFalse(pathlib.Path(t, 'plate.json').exists())
+
     def test_an_unchanged_piece_is_borrowed_and_not_written_twice(self):
         whole = {(2, 0, 0), (2, 1, 0)} | {(4, i, j) for i in range(4) for j in (2, 3)}; own, same = {(4, 0, 2)}, (whole - {(4, 0, 2)}) | {(8, 3, 5), (8, 7, 7)}
         out = pack.borrowed(own, same, {(1, 0, 0), (2, 0, 0), (2, 1, 0), (2, 0, 1), (2, 1, 1), (8, 3, 5)} | whole)

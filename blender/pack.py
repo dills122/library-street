@@ -160,8 +160,11 @@ def borrowed(own, same, theirs):
 
 
 def plate(dst, cam, same=(), base=''):
-    """Where we stand, and which pieces are there with all their pictures, or are borrowed from another season."""
-    files = set(os.listdir(dst)); own = [[int(v) for v in f[:-6].split('-')] for f in files if f.endswith('k.webp') and all(f[:-6] + k + '.webp' in files for k in 'kslwdn')]; lent = [list(p) for p in same if list(p) not in own]; made = sorted(own + lent); Path(dst, 'plate.json').write_text(json.dumps(dict(eye=list(TERRACE), turn=cam['turn'], tan=cam['tan'], shift=cam['shift'], tiles=made, **(dict(same={'-'.join(map(str, p)): base for p in sorted(lent)}) if lent else {})))); return made
+    """Where we stand, and which pieces are there with all their pictures, or are borrowed from another season. Without the whole view, 1-0-0, it is not written: the page takes a season that has it for finished."""
+    files = set(os.listdir(dst)); own = [[int(v) for v in f[:-6].split('-')] for f in files if f.endswith('k.webp') and all(f[:-6] + k + '.webp' in files for k in 'kslwdn')]; lent = [list(p) for p in same if list(p) not in own]; made = sorted(own + lent)
+    if [1, 0, 0] in made:
+        Path(dst, 'plate.json').write_text(json.dumps(dict(eye=list(TERRACE), turn=cam['turn'], tan=cam['tan'], shift=cam['shift'], tiles=made, **(dict(same={'-'.join(map(str, p)): base for p in sorted(lent)}) if lent else {}))))
+    return made
 
 
 def parts(name, sizes='8,4,2,1', base=''):

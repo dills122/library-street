@@ -10,7 +10,7 @@ export const walkers = (h) => read(WALK, h) * crowd(h), diners = (h) => read(TAB
 /** when the lights of each shop are on, from and to. Made up, but about right for each kind of place */
 export const OPEN = { 1274: [9, 23.5], 1260: [8, 19.5], vicente: [11, 25], lelabo: [9.5, 21.9], mootz: [10.5, 26], patio: [11, 24.6], yoga: [6, 21.6], greens: [10, 21.8], corner: [7, 23], ymca: [5, 22.5], queens: [11, 26], train: [6.8, 24.3] }
 /** 1 while a place is open, 0 while it is shut */
-export const open = (where, h) => { const o = OPEN[where]; return !o ? null : h >= o[0] && h < o[1] || h + 24 < o[1] ? 1 : 0 }
+export const open = (where, h) => { const o = OPEN[where]; h = ((h % 24) + 24) % 24; return !o ? null : h >= o[0] && h < o[1] || h + 24 < o[1] ? 1 : 0 }
 const LONG = { table: 1.1 }, on = (T, id, n, long) => roll(id, n, 'in') < T((n + .5 - roll(id, 'phase')) * long)
 /** would the guests of a table like to be out there? */
 export const wants = (id, h) => on(diners, id, Math.floor(h / LONG.table + roll(id, 'phase')), LONG.table)
