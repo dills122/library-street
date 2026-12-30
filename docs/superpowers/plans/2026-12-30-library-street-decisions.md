@@ -118,3 +118,11 @@ Known and left as it is:
 - People use the door in the mural. Cars follow the painted arrows and go down the ramp at the back, where the picture hides them. Whether the real ramp is there is not known; it is where the scene has it.
 - The light on the roof is measured in Blender like the street's, and kept in the cells of the light map that lie inside the building, which nobody on the street uses. So there is no extra file to load but `roof.json` (2 KB).
 - Cars that come and go carry no snow in winter, as they come from the covered floors. The cars that always stand there do.
+
+## A calmer sky when the view moves (30 December 2026)
+
+- The owner saw the sky's paint flicker in falling snow when moving a lot, and asked to tone it down a little. Two causes, both measured with the new `check.mjs slide`:
+  - Broad strokes read which way to lie at a single dot. Those directions go round in a circle, so where the sky drifts from just above level to just below it, blending gave "upright", and strokes along the pale skyline swung round with every small shift. They now average the direction over the ground they cover. Jumps while dragging: 6.5% to 2.6%.
+  - Zooming in, the whole sky was repainted with the next smaller strokes within three or four pictures, once per doubling. In the sky the smaller strokes now come in over the whole way. Jumps while zooming: 15.5% to 4.1%.
+- It holds in every season. Walls, streets and the other three styles are painted as before, and a frame costs the same.
+- An even slower hand-over would calm it further (2.5%), but the sky lost some of its brushwork. The middle setting was kept.

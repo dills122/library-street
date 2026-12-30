@@ -31,7 +31,7 @@ void main(){
 }`, u);
     // People are often smaller than a dab of paint, and the bright ground beside them would cover them. So they are laid in once more at the end,
     // in fine dabs colored only from themselves: firmly when they are small against the brush, not at all once the brush can draw them by itself.
-    u.uFolk = { value: null }; u.uDab = { value: 1 }; u.uVeil = { value: 0 };
+    u.uFolk = { value: null }; u.uDab = { value: 1 }; u.uVeil = { value: 0 }; u.uZ = { value: null };
     this.pFolk = pass(TONE + /* glsl */`
 uniform sampler2D uScene, uFolk;
 uniform float uDab;
@@ -140,7 +140,7 @@ vec2 q=gl_FragCoord.xy;float wv=sin(q.x*1.57)*sin(q.y*1.57);c*=1.+wv*.012;vec2 k
     const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.layers = [];
     for (let i = 0; i < 5; i++) { const q = g.clone(), un = { ...u, uFade: { value: 1 }, uPaint: { value: 0 }, uCell: { value: 1 }, uGrid: { value: new T.Vector4() }, uLevel: { value: 0 }, uK: { value: 0 } }; const m = new T.Mesh(q, new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: un, depthTest: false, depthWrite: false, transparent: true, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor,
       blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor, vertexShader: /* glsl */`precision highp float;precision highp int;${TONE}
-uniform sampler2D uScene,uTen;uniform vec4 uView,uGrid;uniform float uCell,uLevel,uK,uFade,uPaint;uniform vec2 uPx;out vec2 vB;out vec3 vC;out float vA;
+uniform sampler2D uScene,uTen,uZ;uniform vec4 uView,uGrid;uniform float uCell,uLevel,uK,uFade,uPaint;uniform vec2 uPx;out vec2 vB;out vec3 vC;out float vA;
 uniform float uNight, uVeil;
 uniform bool uLayered;
 #ifdef OVER
@@ -168,20 +168,32 @@ void main(){int cx=int(uGrid.z)/4,cy=int(uGrid.w)/4,per=cx*cy,ph=gl_InstanceID/p
  // Rain hangs a veil in front of everything: the same windows, only paler, so look harder.
  t.a = max(t.a,(1.-smoothstep(mix(.6,.95,close),1.,uNight))*(1.+.8*close)*min(.16,(1.+uVeil)*.95*t.a/(around+.03)));
  float rnd = h(id,3.+uK);
+ float fl=(sin(c.x*5.1+sin(c.y*7.3)*1.7)+sin(c.y*6.2-c.x*3.1))*.35,flow=1.2+fl*2.4,air=0.;vec2 lie=vec2(0.);
+#ifndef OVER
+ // What a thing is made of says which way its strokes lie: 0 to 1 is half a turn, so .01 and .99 are nearly the same, but blended they stand upright.
+ // A broad stroke therefore asks all over the ground it will cover, not at one dot. In a snowy sky that dot changes with every step to the side, and the stroke would swing round.
+ if(uLevel<2.6){ivec2 top=textureSize(uScene,0)-1,deep=textureSize(uZ,0)-1;for(int i=0;i<16;i++){float r=sqrt((float(i)+.5)/16.)*1.8*uCell,q=float(i)*2.39996;
+   vec2 at=clamp(uv+vec2(cos(q),sin(q))*r/uView.zw,0.,1.);float g=texelFetch(uScene,ivec2(at*vec2(top)+.5),0).a,e=2.*(g<.002?flow:g*3.14159);lie+=vec2(cos(e),sin(e))/16.;air+=texelFetch(uZ,ivec2(at*vec2(deep)+.5),0).r>3000.?.0625:0.;}
+  lie+=max(0.,1.-length(lie))*vec2(cos(2.*flow),sin(2.*flow));}
+#endif
  // Small changes in contrast should change pressure gradually.
  float need = uLevel<1.6 ? mix(.012,.06,clamp((uLevel-.55)/1.05,0.,1.))
    : uLevel<2.6 ? mix(.06,.13,uLevel-1.6) : mix(.13,.24,uLevel-2.6);
  need *= (.7+.6*rnd)*mix(1.,.55,smoothstep(1.4,2.6,uLevel));
  vec2 band = mix(vec2(.43,1.57),vec2(.84,1.16),uPaint)*need;
- float pressure = mix(1.,smoothstep(band.x,band.y,t.a),smoothstep(.42,.68,uLevel));
+ // Zooming in, every layer of strokes gives way to a finer one. A wall can take that in one go; a whole sky doing it at once flickers, so there it takes its time.
+ vec2 turn = mix(vec2(.42,.68),vec2(.05,.98),air);
+ float pressure = mix(1.,smoothstep(band.x,band.y,t.a),smoothstep(turn.x,turn.y,uLevel));
  if (pressure <= 0.) return;
  float wpx = uCell/uView.w*uPx.y;
  float lod = max(.55,log2(wpx*float(textureSize(uScene,0).y)/uPx.y*.42));
  vec4 s0 = textureLod(uScene,cu,lod);
  float hint = textureLod(uScene,cu,min(lod,mix(.85,.15,uPaint))).a;
  float J=t.x+t.y,D=t.x-t.y;
- float fl=(sin(c.x*5.1+sin(c.y*7.3)*1.7)+sin(c.y*6.2-c.x*3.1))*.35;
- float base=mix(1.2+fl*2.4,hint*3.14159,smoothstep(0.,.004,hint));
+ float base=mix(flow,hint*3.14159,smoothstep(0.,.004,hint));
+#ifndef OVER
+ if(uLevel<2.6){vec2 one=mix(normalize(lie+1e-4),vec2(cos(2.*base),sin(2.*base)),smoothstep(2.,2.6,uLevel));base=.5*atan(one.y,one.x+1e-5);}
+#endif
  base+=fl*.22+(h(id,4.+uK)-.5)*.34;
  // Double angles identify opposite directions. Shorten the brush when
  // the grain and the edge disagree about the axis of the stroke.

@@ -153,6 +153,6 @@ void main(){vec4 s=texture(uScene,v);vec3 c=s.rgb+texture(uGlow,v).rgb;c=mix(loo
     G.uFell.value = this.A.textures[2]; street()
     for (const m of live) gl.render(m, nobody)
     G.uScene.value = this.S.texture; go(this.toHot, this.hot); G.uHot.value = this.hot.texture; go(this.toGlow, this.glow); go(this.develop, this.paint.scene); if (movers) { G.uScene.value = this.S0.texture; go(this.develop, this.paint.bare()) } G.uScene.value = null
-    this.paint.u.uNight.value = G.uNight.value; this.paint.u.uVeil.value = .8 * this.D.grey * (1 - this.D.snow); this.paint.folk = things.length > 0; if (painted && this.style !== 'oil') (this.press ??= new Press(gl, this.paint, G, this.S.textures[1])).draw(this.style, this.paint, view, this.P.name === 'winter-view'); else if (painted) this.paint.draw(view, null, time, undefined, undefined, movers); else go(this.plain, null); if (this.D.snow > .001) (this.snow ??= new Snow(gl, G, this.P.tan)).draw(this.D.snow, this.D.dark, this.h)
+    this.paint.u.uNight.value = G.uNight.value; this.paint.u.uZ.value = G.uZ.value; this.paint.u.uVeil.value = .8 * this.D.grey * (1 - this.D.snow); this.paint.folk = things.length > 0; if (painted && this.style !== 'oil') (this.press ??= new Press(gl, this.paint, G, this.S.textures[1])).draw(this.style, this.paint, view, this.P.name === 'winter-view'); else if (painted) this.paint.draw(view, null, time, undefined, undefined, movers); else go(this.plain, null); if (this.D.snow > .001) (this.snow ??= new Snow(gl, G, this.P.tan)).draw(this.D.snow, this.D.dark, this.h)
   }
 }

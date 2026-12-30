@@ -4,7 +4,7 @@ The painted view from the Hudson's terrace, moving, at any hour of any day of th
 
     node serve.mjs 4330                                          # then open http://127.0.0.1:4330
     node --test tests/*.test.mjs                                 # the clockwork: lights, lanes, train, people, guests, pieces
-    node check.mjs [walk|day|detail|calm|halo|speed|load|seasons] # a day of people, a day of light, windows surviving the brush, paint flicker, paint disturbed by passing cars, time per frame, first load, going from season to season
+    node check.mjs [walk|day|detail|calm|halo|slide|speed|load|seasons] # a day of people, a day of light, windows surviving the brush, paint flicker, paint disturbed by passing cars, paint that jumps when the view moves (hardest with SEASON=winter SKY=snow), time per frame, first load, going from season to season
     node look.mjs outdir 1600x900 name:5000:.79,.315,.14::21.45  # one picture: moment, center x, center y, height seen, then the hour
     SEASON=winter SKY=clear node look.mjs …                      # the same in another season, on the day season.js has for the tools; SEASON works for check.mjs too
     STYLE=ink,print node look.mjs …                              # in another style than oil, or in several; one style works for check.mjs too
