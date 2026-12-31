@@ -34,3 +34,7 @@ test('signs keep shop hours, windows keep their own', () => {
 })
 test('signs are not rooms: no daylight glows behind their letters', () => { place.rooms.forEach((r, i) => assert.equal(day.room[i + 1], r.kind === 'sign' ? 0 : 1)); assert.equal(day.room[0], 0) })
 test('colored light on the walls goes with the lamps', () => { assert.ok(at(13).on[0] < .35); assert.ok(at(22).on[0] > .8); assert.ok(at(4).on[0] < at(22).on[0]) })
+test('a gray day without snowfall has a heavy sky and a clear view', () => {
+  for (const h of [9, 12.5, 16, 17.33, 21]) { const all = fromKey('2026-12-28') + h, dry = at(all, { grey: .82, snow: 0 }), snow = at(all, { grey: .82, snow: .6 }); assert.ok(dry.fog[3] > 1700 && snow.fog[3] < 1100, `${h}: ${dry.fog[3]} ${snow.fog[3]}`); assert.ok(dry.mood < snow.mood - .08, 'not a white-out'); assert.ok(dry.skyDim < snow.skyDim) }
+  const noon = fromKey('2026-12-28') + 12.5; let last = at(noon, { grey: 1, snow: 0 }); for (let k = 0; k <= 1; k += .02) { const d = at(noon, { grey: 1, snow: k }); assert.ok(Math.abs(d.mood - last.mood) < .04 && Math.abs(d.fog[3] / last.fog[3] - 1) < .1 && Math.abs(d.skyDim / last.skyDim - 1) < .035 && Math.abs(d.heavy - last.heavy) < .07, `${k}`); last = d } assert.equal(at(noon, { grey: 1, snow: 0 }).heavy, 1); assert.equal(at(noon, { grey: 1, snow: 1 }).heavy, 0); assert.equal(at(noon).heavy, 0); assert.equal(at(noon, { grey: 1, snow: 0 }).cloudy, at(noon, { grey: 1, snow: 1 }).cloudy, 'no holes in it')
+})
