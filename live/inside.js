@@ -7,10 +7,10 @@ const Q = Math.PI / 2, WHEELS = 1.35, SLOW = 1.7, PACE = 3.6, AFTER = 4.6, clamp
 /** somebody comes in every other round of the lights */
 export const SLOT = 2 * CYCLE
 const HOLD = .62          // how much of its turn a car stands in its space
-/** the spaces that take turns, empty in the picture and in full view. wing: the front one, with the shops, or the red one behind it. k: the floor */
-export const BAYS = [{ wing: 'front', k: 4, u: 22.65 }, { wing: 'back', k: 6, u: 14.4 }, { wing: 'front', k: 2, u: 25.4 }, { wing: 'front', k: 6, u: 25.4 }, { wing: 'back', k: 7, u: 14.4 }, { wing: 'front', k: 0, u: 14.4 }, { wing: 'front', k: 3, u: 22.65 }, { wing: 'back', k: 6, u: 28.15 }, { wing: 'back', k: 7, u: 39.15 }, { wing: 'back', k: 5, u: 14.4 }]
+/** the spaces that take turns: empty in the picture, and to be seen from the terrace. wing: the front one, with the shops, or the red one behind it. k: the floor */
+export const BAYS = [{ wing: 'front', k: 4, u: 22.65 }, { wing: 'back', k: 6, u: 14.4 }, { wing: 'front', k: 2, u: 25.4 }, { wing: 'front', k: 6, u: 25.4 }, { wing: 'back', k: 7, u: 14.4 }, { wing: 'front', k: 0, u: 14.4 }, { wing: 'front', k: 3, u: 22.65 }, { wing: 'back', k: 6, u: 28.15 }, { wing: 'back', k: 7, u: 39.15 }, { wing: 'front', k: 5, u: 3.4 }]
 /** and those taken as well while the roof is shut */
-export const MORE = [{ wing: 'back', k: 6, u: 19.9 }, { wing: 'front', k: 7, u: 22.65 }, { wing: 'front', k: 5, u: 25.4 }, { wing: 'front', k: 4, u: 14.4 }, { wing: 'front', k: 7, u: 14.4 }, { wing: 'front', k: 6, u: 14.4 }]
+export const MORE = [{ wing: 'back', k: 6, u: 19.9 }, { wing: 'front', k: 5, u: 19.9 }, { wing: 'front', k: 4, u: 3.4 }, { wing: 'front', k: 7, u: 11.65 }, { wing: 'front', k: 3, u: 11.65 }]
 // The front wing's floors: along the windows toward the mural's far end, in behind the cars there and up the ramp. The back wing's: along its open side, round the end of the wall, and up behind it
 const LANE = { front: { w: -3.5, back: -14.2, u0: 32.75, u1: 56.6, r: 4, from: 45 }, back: { w: -7.7, u0: 6.5, r: 3.35, from: 66, to: 20 } }
 
@@ -18,14 +18,17 @@ const LANE = { front: { w: -3.5, back: -14.2, u0: 32.75, u1: 56.6, r: 4, from: 4
 export function pass(wing) { const L = LANE[wing]
   if (wing === 'front') { const y = new Way(L.from, L.back, 0); upto(y, 0, L.u1 - L.r).turn(Q, L.r, 2.9); upto(y, 1, L.w - L.r).turn(Q, L.r, 2.9); upto(y, 0, L.u0 + L.r).turn(Q, L.r, 2.9); upto(y, 1, L.back + L.r).turn(Q, L.r, 2.9); return upto(y, 0, L.u0 + L.r + 4).timed() }
   const y = new Way(L.from, L.w, 2 * Q); upto(y, 0, L.u0).turn(2 * Q, L.r, 2.7); return upto(y, 0, L.to).timed() }
-const LEAN = .42, WIDE = 6, TIGHT = 3.5
+const LEAN = .42, WIDE = 6, TIGHT = 3.5, EASY = 7.5
+// a space at the front with a column at its right shoulder: past that a little to the left, then over. From where the back wheels are level with it, and how far
+const beside = (u) => { const over = Math.max(0, u + 1.25 - (4.6 + 8 * Math.ceil((u - 4.6) / 8))), lean = Math.acos(1 - over / 2 / EASY), start = -9.6; return { over, lean, start, end: start + 2 * EASY * Math.sin(lean) } }
+const DEEP = -15.8, CLEAR = -12.9          // at the front: turning in from as far back as the wall allows, and backing out to where the nose is past the columns, so that it never swings into one. Neither shows from the terrace
 /** into a space, and out of it again the same way */
 export function park({ wing, u }) { const L = LANE[wing], stop = -3.9 - WHEELS
-  if (wing === 'front') { const r = 4, y = new Way(u - r - 8, L.back, 0); upto(y, 0, u - r).turn(Q, r); return upto(y, 1, stop, SLOW).timed() }
+  if (wing === 'front') { const r = 2.6, { over, lean, start } = beside(u), y = new Way(u - over - r - 8, DEEP, 0); upto(y, 0, u - over - r).turn(Q, r); upto(y, 1, start, SLOW).turn(-lean, EASY, SLOW).turn(lean, EASY, SLOW); return upto(y, 1, stop, SLOW).timed() }
   // wide to the left first, or the nose would not clear the car next door
   const y = new Way(L.from, L.w, 2 * Q); upto(y, 0, u + TIGHT + 2 * WIDE * Math.sin(LEAN)); return upto(y.turn(LEAN, WIDE).turn(-LEAN, WIDE).turn(-Q, TIGHT), 1, stop, 1.4).timed() }
 export function unpark({ wing, u }) { const L = LANE[wing], stop = -3.9 - WHEELS, y = new Way(u, stop, Q); y.shift(-1)
-  if (wing === 'front') { upto(y, 1, L.back + 4, 1.1).turn(-Q, 4, 1.1); y.shift(1); y.legs.shift(); return upto(y, 0, u + 6).timed() }
+  if (wing === 'front') { const { lean, end } = beside(u); upto(y, 1, end, 1.1).turn(-lean, EASY, 1.1).turn(lean, EASY, 1.1); upto(y, 1, CLEAR, 1.1).turn(-Q, 3, 1.1); y.shift(1); y.legs.shift(); return upto(y, 0, u + 6).timed() }
   y.ahead(.1, 1.1).turn(Q, TIGHT, 1.1).shift(1); y.legs.shift(); y.turn(-LEAN, WIDE).turn(LEAN, WIDE); upto(y, 0, L.u0).turn(2 * Q, L.r, 2.7); return upto(y, 0, L.to).timed() }
 
 const PASS = { front: pass('front'), back: pass('back') }, RAMP = { front: 3.4, back: 9 }, UNDER = 19          // seconds up a ramp; and for a floor of the back wing nobody sees
