@@ -69,7 +69,7 @@ jobs:
       matrix:
         include:
           - view: Rooftop
-            profile: '{"day":"?review&season=summer&at=12.5&sky=clear","weather":"?review&season=winter&sky=snow&at=12.5","quiet":"after hours"}'
+            profile: '{"day":"?review&season=summer&at=12.5&sky=clear","weather":"?review&season=winter&sky=snow&at=12.5","quiet":"after hours","vehicle":"leaving the garage"}'
           - view: Original
             profile: '{"view":"first/","day":"?review&seed=Detroit","preset":"tables outside","weather":"rush in rain","quiet":"after hours"}'
     needs: deploy
