@@ -47,7 +47,7 @@ In oil, the street is painted from a picture without anybody on it, so its strok
 | `cast.js`, `diners.js` | who is out: walks, pauses, talk, dogs, crossing lights; guests who come out, sit down, eat and go back in |
 | `figures.js` | draws people, dogs, cars and the train, lit by light measured in Blender at the spot where they are |
 | `films/`, `card.jpg` | two films made with `film.mjs`, made smaller with ffmpeg; the picture shown when somebody shares a link |
-| `data/` | made by `../blender`. Do not edit by hand. `data/first/` is the blurred glimpse shown while the picture loads |
+| `data/` | made by `../blender`. Do not edit by hand. `data/stills/` are the finished paintings that hang there until the living one is ready (`start.js`, `glimpse.js`) |
 
 After changing the scene, from `../blender` (each line `blender -b … -P`, see the top of each file):
 
@@ -57,6 +57,6 @@ After changing the scene, from `../blender` (each line `blender -b … -P`, see 
 4. `live.py` with `light a`, `light b`, `light w`, `light s0` to `light s5`, `ground`, `shadows`, `track`, `cars`, `deck` and `floors`, and after the light `decklight a` to `decklight s5` for the garage's roof, `node squeeze.mjs` here, and `floorlight a` to `floorlight s5` for the floors inside it; `sky.py` only if the sky model changes
 5. copy `build/summer-place.json` to `../live/data/place.json`
 6. the other seasons, each from its own `.blend`: `scene.py -- build winter`, `parts.py -- view winter first,sharp,rest`, `pack.py -- parts winter-view 8` and so on, `live.py -- light a winter` to `light s5 winter`, `decklight` and `floorlight` the same way, with `node squeeze.mjs` after each, `live.py -- shadows winter`, then `python plow.py`. Winter without snow is a scene of its own, `scene.py -- build bare`, but only its colors are rendered: `parts.py -- look view summer`, `look view bare` and, in the winter scene, `look view winter`; `parts.py -- vary view bare first,sharp,rest summer 32 k`, `parts.py -- view bare 1-0-0`, then `pack.py -- colors`. Spring and autumn differ only where something grows or falls: `parts.py -- look view summer`, `look view autumn`, then `parts.py -- vary view autumn first,sharp,rest summer`, `pack.py -- parts autumn-view 8 summer-view` and so on, `live.py -- shadows autumn`
-7. here: `node first.mjs` for the blurred glimpses, `node routes.mjs`, `node squeeze.mjs`, then the tests and checks
+7. here: `node routes.mjs`, `node squeeze.mjs`, `node stills.mjs` for the paintings shown first, then the tests and checks
 
 The brush, three.js and the letters keep their own licences beside them: `LICENSE-open-all-night.txt`, `vendor/THREE-LICENSE.txt`, `fonts/`. Map data needs its OpenStreetMap credit on the page; it is at the end of the daybook.

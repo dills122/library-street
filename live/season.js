@@ -7,7 +7,7 @@ const roll = dice('weather at the corner'), clamp = (v) => Math.max(0, Math.min(
 const LIGHT = ['a', 'b', 'w', 's0', 's1', 's2', 's3', 's4', 's5'].map((k) => `light-${k}.bin`), TREES = ['shade.json', 'shade-trees.bin'], day = (m, d) => Date.UTC(2026, m - 1, d) / 36e5
 /** day: the date the tools draw it on. crowd: how many are out, beside a day in June. falls: what comes off the trees. own: files that differ from summer's, in data/<season>/ */
 export const SEASONS = {
-  winter: { name: 'Winter', day: day(12, 28), crowd: .62, clothes: 'warm', falls: null, own: [...LIGHT, ...TREES, 'shade-v.bin', 'shade-i.bin'] },
+  winter: { name: 'Winter', day: day(12, 28), crowd: .62, clothes: 'warm', falls: null, own: [...LIGHT, ...TREES, 'shapes.bin'] },
   spring: { name: 'Spring', day: day(5, 5), crowd: .86, clothes: 'mild', falls: 'petals', own: TREES },
   summer: { name: 'Summer', day: day(6, 20), crowd: 1, clothes: 'light', falls: null, own: [] },
   autumn: { name: 'Autumn', day: day(10, 18), crowd: .9, clothes: 'mild', falls: 'leaves', own: TREES } }

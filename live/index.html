@@ -50,7 +50,8 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
 main{height:100vh;height:100dvh;position:relative;isolation:isolate;
   --edge:clamp(18px,2.5vw,46px);--inset:clamp(12px,2.3vh,28px)}
 canvas{display:block;position:absolute;width:100%;height:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;opacity:0;transition:opacity 1.6s}
-.ready canvas{opacity:1}.ready.away canvas{opacity:0;transition-duration:.6s}.ready #first{animation:gone .1s 1.8s both}
+.ready canvas{opacity:1}.ready.away canvas{opacity:0;transition-duration:.6s}.ready :is(#first,#still.here){animation:gone .1s 1.8s both}
+#still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s;pointer-events:none;user-select:none;-webkit-user-select:none}#still.here{opacity:1}#still.here~#wait:not(.slow){display:none}
 #first{position:absolute;inset:0;background:center/cover;filter:blur(1.2vmax);scale:1.08;opacity:0;animation:come .5s forwards}@keyframes come{to{opacity:1}}@keyframes gone{from{opacity:1}to{opacity:0}}main{overflow:hidden;overflow:clip}
 #say{position:fixed;z-index:3;inset:0;display:none;place-content:center;gap:1em;padding:2em;text-align:center;background:#101416d0;font:20px/1.4 Gallery,Georgia,serif}.failed #say{display:grid}#say button{justify-self:center;padding:0 18px;border-radius:20px;border:1px solid #ffffff38;font-size:14px}
 @media(pointer:coarse){#moments button,#seasons button{min-height:44px}#air button{min-height:40px}}
@@ -61,6 +62,8 @@ canvas{display:block;position:absolute;width:100%;height:100%;user-select:none;-
 </style>
 <link rel="stylesheet" href="kit/page/overlay/controls.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<!-- every script the picture needs, asked for at once instead of one after the other (tests/first.test.mjs knows if one is missing) -->
+<link rel="modulepreload" href="start.js"><link rel="modulepreload" href="glimpse.js"><link rel="modulepreload" href="clock.js"><link rel="modulepreload" href="season.js"><link rel="modulepreload" href="winter.js"><link rel="modulepreload" href="people.js"><link rel="modulepreload" href="wish.js"><link rel="modulepreload" href="hours.js"><link rel="modulepreload" href="main.js"><link rel="modulepreload" href="vendor/three.module.js"><link rel="modulepreload" href="vendor/three.core.js"><link rel="modulepreload" href="stage.js"><link rel="modulepreload" href="paint.js"><link rel="modulepreload" href="kit.js"><link rel="modulepreload" href="shade.js"><link rel="modulepreload" href="snow.js"><link rel="modulepreload" href="styles.js"><link rel="modulepreload" href="pieces.js"><link rel="modulepreload" href="day.js"><link rel="modulepreload" href="shapes.js"><link rel="modulepreload" href="garlands.js"><link rel="modulepreload" href="figures.js"><link rel="modulepreload" href="view.js"><link rel="modulepreload" href="listen.js"><link rel="modulepreload" href="detroit.js"><link rel="modulepreload" href="kit/page/sound/adaptive.js"><link rel="modulepreload" href="terrace.js"><link rel="modulepreload" href="controls.js"><link rel="modulepreload" href="pace.js"><link rel="modulepreload" href="daybook.js"><link rel="modulepreload" href="traffic.js"><link rel="modulepreload" href="streets.js"><link rel="modulepreload" href="roof.js"><link rel="modulepreload" href="inside.js"><link rel="modulepreload" href="train.js"><link rel="modulepreload" href="cast.js"><link rel="modulepreload" href="spots.js"><link rel="modulepreload" href="diners.js">
 <body>
 <main>
 <template id="paintingMark">
@@ -70,7 +73,8 @@ canvas{display:block;position:absolute;width:100%;height:100%;user-select:none;-
 <select title="How it is painted (S)" id="style" aria-label="How it is painted"></select>
 </template>
 <div id="first"></div>
-<script>/* a blurred glimpse of the season and the hour while the picture loads */{const p={};for(const{type,value}of new Intl.DateTimeFormat("en-US",{timeZone:"America/Detroit",hourCycle:"h23",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric"}).formatToParts(new Date()))p[type]=+value;let w;try{w=sessionStorage.getItem("library-street")}catch{}const o=parseFloat(new URLSearchParams(location.hash.slice(1)).get("at")),was=Math.abs(o)<2e9&&new Date(Date.UTC(2026,10,6)+o*1e3);w=new URLSearchParams(w??(name.startsWith("library-street?")?name.slice(15):was?`date=${was.toISOString().slice(0,10)}&at=${was.getUTCHours()}`:location.search));const m=(w.get("date")??"").slice(5).split("-"),k=m.length>1?+m[0]*100+ +m[1]:p.month*100+p.day,now=k>=1201||k<316?"winter":k<601?"spring":k<922?"summer":"autumn",s=/^(winter|spring|summer|autumn)$/.test(w.get("season"))&&m.length<2?w.get("season"):now,h=w.has("at")?+w.get("at"):p.hour+p.minute/60,[a,b]={winter:[8,17.2],spring:[6.4,20.6],summer:[6,21.2],autumn:[7.7,18.8]}[s];document.querySelector("#first").style.backgroundImage=`url(data/first/${s}-${h>a+.3&&h<b-.2?"day":h>a-.8&&h<b+.7?"dusk":"night"}.webp)`}</script>
+<img id="still" alt="" fetchpriority="high">
+<script type="module" src="start.js"></script>
 <canvas tabindex="0" aria-label="Library Street, painted, from a roof terrace: the shops under the garage, the corner at Grand River and the People Mover" aria-description="Drag or use the arrow keys to look around. Scroll, pinch or press plus and minus to lean in."></canvas>
 <p id="wait" role="status">Opening the window…</p>
 <p id="weak" role="status" hidden>This device can only show a new picture every few seconds. <a href="films/four-seasons.mp4">Watch the film</a></p>
@@ -105,7 +109,7 @@ const overlay = LivingControls.mount({
 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, ODbL</div>
 </dialog>
 <div id="say"><span>This picture needs a browser with WebGL 2.</span></div>
-<script type="module">const slow = setTimeout(() => { document.querySelector("#wait").textContent = "Still on its way. The first visit takes a few seconds more." }, 12000)
+<script type="module">const slow = setTimeout(() => { Object.assign(document.querySelector("#wait"), { className: "slow", textContent: "Still on its way. The first visit takes a few seconds more." }) }, 12000)
 import("./main.js").catch((e) => { window.failed ??= String(e.stack ?? e); document.body.classList.add("failed"); if (document.createElement("canvas").getContext("webgl2")) { const say = document.querySelector("#say"), again = document.createElement("button"); say.firstChild.textContent = "The picture did not arrive in one piece."; again.textContent = "Try again"; again.onclick = () => location.reload(); say.append(again) } }).finally(() => clearTimeout(slow))</script>
 </body>
 </html>

@@ -28,8 +28,8 @@ const DIM = [.8, .87, .85, .55]
 export const CROWD = 99
 const free = (x) => { x.dispose(); x.image.close?.() }
 export class Stage {
-  constructor(gl, plate, base) {
-    this.gl = gl; this.P = plate; this.white = Object.assign(new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), { needsUpdate: true }); this.base = base; this.view = { x: 0, y: 0, w: ASPECT, h: 1 }; this.tiles = new Map(); this.sprites = []; this.knows = new WeakSet(); this.line = []
+  constructor(gl, plate, file) {
+    this.gl = gl; this.P = plate; this.white = Object.assign(new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), { needsUpdate: true }); this.file = file; this.view = { x: 0, y: 0, w: ASPECT, h: 1 }; this.tiles = new Map(); this.sprites = []; this.knows = new WeakSet(); this.line = []
     const t = plate.turn, e = new T.Vector3(...plate.eye); this.eye = e
     // world (x east, y north, z up) to the whole picture, u to the right and v up, both in picture heights
     const V = new T.Matrix4().set(t[0][0], t[1][0], t[2][0], 0, t[0][1], t[1][1], t[2][1], 0, t[0][2], t[1][2], t[2][2], 0, 0, 0, 0, 1).multiply(new T.Matrix4().makeTranslation(-e.x, -e.y, -e.z)); this.V = V
@@ -108,17 +108,23 @@ void main(){vec4 s=texture(uScene,v);vec3 c=s.rgb+texture(uGlow,v).rgb;c=mix(loo
   async rehearse(picture) { const { gl } = this, render = gl.render, met = new Set(); let some = 3, left, more = true
     gl.render = (m, c) => { const its = gl.properties.get(m.material).currentProgram; if (!met.has(its)) { if (left < 1) { more = true; return } left--; met.add(its) } render.call(gl, m, c) }
     try { while (more) { more = false; left = some; const ms = await picture(); some = ms < 60 ? some * 3 : ms > 250 ? 1 : some } } finally { gl.render = render; this.shader.key = null } }
+  /** what ready() is going to ask for, so that it can be on its way before there is a stage. name: of the view, such as winter-view */
+  static files = (name) => { const six = [0, 1, 2, 3, 4, 5].map((k) => `s${k}`), of = (v, more) => [...more, ...six, '1-0-0'].map((f) => `${v}/${f}.webp`); return ['color-dark.png', 'color-day.png', `${name}/plate.json`, ...of(name, []), ...name === 'winter-view' ? ['winter/road.webp', 'winter/clear.webp', ...of('bare-view', ['light'])] : []] }
+  /** The big drawing programs have nothing to do with what is still on its way. The graphics card can begin with them right now */
+  ahead() { if (!this.instant) for (const m of [this.example = this.piece([], [1, 0, 0]), this.toScene, this.toHot, this.toGlow, this.develop, this.markMesh, ...(this.painter(), this.strokes)]) this.ok(m, true) }
   async ready() {
-    const file = this.file = async (f) => { const r = await fetch(this.base + f); if (!r.ok) throw new Error(f + ' is missing'); return r.arrayBuffer() }
+    const { file } = this
     const make = this.make = async (blob, near, raw) => { const t = new T.Texture(await createImageBitmap(blob, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; t.needsUpdate = true; t.colorSpace = T.NoColorSpace; t.generateMipmaps = false; t.minFilter = t.magFilter = near ? T.NearestFilter : T.LinearFilter; if (raw) t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.onUpdate = () => t.image.close?.(); /* the graphics chip has it now */ return t }, tex = async (f, near, raw) => make(new Blob([await file(f)]), near, raw)
-    const [a, b, ...suns] = await Promise.all([tex('color-dark.png', 0, 1), tex('color-day.png', 0, 1), ...[0, 1, 2, 3, 4, 5].map((k) => tex(`${this.P.name}/s${k}.webp`))]), { G } = this; G.uDark.value = a; G.uDay.value = b
-    // for the plow: the ground without its snow, and which spot clears when. Without them the streets stay white
-    G.uRoad.value = G.uClear.value = this.white; if (this.P.name === 'winter-view') try { [G.uRoad.value, G.uClear.value] = await Promise.all(['road', 'clear'].map((f) => tex(`winter/${f}.webp`, 0, 1))) } catch (e) { console.warn(String(e)); G.uGround.value.set(0, 0, 1e-6, 1e-6) }
-    // sunlight that has bounced off something first, known for six places of the sun and mixed for where it stands now
+    const winter = this.P.name === 'winter-view', { G } = this, try_ = (all) => winter ? Promise.all(all()).catch((e) => { console.warn(String(e)) }) : undefined; this.melts = false
     // winter without snow: only its colors, a file for every piece, and how its light differs. Without them snow lies all winter
-    let less = []; this.melts = false; if (this.P.name === 'winter-view') try { less = await Promise.all(['light', 's0', 's1', 's2', 's3', 's4', 's5'].map((k) => tex(`bare-view/${k}.webp`))); this.melts = true } catch (e) { console.warn(String(e)) } const cols = G.uCols.value = this.melts ? 3 : 1
+    const bareWinter = try_(() => ['light', 's0', 's1', 's2', 's3', 's4', 's5'].map((k) => tex(`bare-view/${k}.webp`))), plowed = try_(() => ['road', 'clear'].map((f) => tex(`winter/${f}.webp`, 0, 1)))
+    const whole = Promise.resolve(bareWinter).then((less) => { this.melts = !!less; return this.want(1, 0, 0) }); whole.catch(() => {})
+    const [a, b, ...suns] = await Promise.all([tex('color-dark.png', 0, 1), tex('color-day.png', 0, 1), ...[0, 1, 2, 3, 4, 5].map((k) => tex(`${this.P.name}/s${k}.webp`))]), less = await bareWinter ?? [], cols = G.uCols.value = less.length ? 3 : 1; G.uDark.value = a; G.uDay.value = b
+    // for the plow: the ground without its snow, and which spot clears when. Without them the streets stay white
+    G.uRoad.value = G.uClear.value = this.white; const ground = await plowed; if (ground) [G.uRoad.value, G.uClear.value] = ground; else if (winter) G.uGround.value.set(0, 0, 1e-6, 1e-6)
+    // sunlight that has bounced off something first, known for six places of the sun and mixed for where it stands now
     this.bounced = new T.WebGLRenderTarget(suns[0].image.width * cols, suns[0].image.height, { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter }); G.uB.value = this.bounced.texture
-    const [light, ...bare] = less, sum = (n) => suns.map((_, k) => `q=texture(${n}${k},p).rgb;c+=2.*q*q*uBounce[${k}];`).join(''); this.mixBounce = pass(`uniform sampler2D ${suns.map((_, k) => 's' + k)}${cols > 1 ? ',light,' + bare.map((_, k) => 'b' + k) : ''};uniform float uBounce[6];out vec4 o;void main(){float n=floor(v.x*${cols}.);vec2 p=vec2(v.x*${cols}.-n,v.y);vec3 c=vec3(0.),q;${cols > 1 ? `if(n>1.5)c=texture(light,p).rgb;else if(n>.5){${sum('b')}}else{${sum('s')}}` : sum('s')}o=vec4(c,1.);}`, { uBounce: G.uBounce, ...Object.fromEntries([...suns.map((t, k) => ['s' + k, { value: t }]), ...bare.map((t, k) => ['b' + k, { value: t }]), ...(light ? [['light', { value: light }]] : [])]) }); await this.want(1, 0, 0)
+    const [light, ...bare] = less, sum = (n) => suns.map((_, k) => `q=texture(${n}${k},p).rgb;c+=2.*q*q*uBounce[${k}];`).join(''); this.mixBounce = pass(`uniform sampler2D ${suns.map((_, k) => 's' + k)}${cols > 1 ? ',light,' + bare.map((_, k) => 'b' + k) : ''};uniform float uBounce[6];out vec4 o;void main(){float n=floor(v.x*${cols}.);vec2 p=vec2(v.x*${cols}.-n,v.y);vec3 c=vec3(0.),q;${cols > 1 ? `if(n>1.5)c=texture(light,p).rgb;else if(n>.5){${sum('b')}}else{${sum('s')}}` : sum('s')}o=vec4(c,1.);}`, { uBounce: G.uBounce, ...Object.fromEntries([...suns.map((t, k) => ['s' + k, { value: t }]), ...bare.map((t, k) => ['b' + k, { value: t }]), ...(light ? [['light', { value: light }]] : [])]) }); await whole
   }
   /** the six pictures of a piece: surface, sky, lamps, windows, and the two that hold numbers. They come one after another in one file, and each begins with RIFF and its own length */
   async whole(f) { const b = await this.file(f), v = new DataView(b), six = []; for (let at = 0; at < b.byteLength;) { const n = at + 12 <= b.byteLength && v.getUint32(at) === 0x52494646 ? 8 + v.getUint32(at + 4, true) : 1 / 0; if (at + n > b.byteLength) break; six.push(new Blob([new Uint8Array(b, at, n)], { type: 'image/webp' })); at += n } if (six.length !== 6) throw new Error(f + ' is damaged')
@@ -153,10 +159,10 @@ void main(){vec4 s=texture(uScene,v);vec3 c=s.rgb+texture(uGlow,v).rgb;c=mix(loo
   /** fine: how many times the brush is halved; sun: how sharp the shadows are, which goes with how much the graphics card can hold. Nothing is built anew for a change of either */
   size(w, h, { fine = 4, sun } = {}) {
     if (sun) { this.shader.size(sun); this.roomy = sun > 2048; this.spare = Math.min(this.most ?? 9, sun > 2048 ? 9 : sun > 1024 ? 5 : 3) }
-    if (!this.paint) { this.paint = new Painter(this.gl, { msaa: 0 }); const P = this.paint; P.finish = 'layered'; P.u.uFolk.value = P.u.uWho.value = this.S.textures[1]; P.u.uShop.value.set(9, 9, 9.1, 9.1) }
-    this.paint.finest = fine
+    this.painter().finest = fine
     this.w = w; this.h = h; this.A.setSize(w, h); this.S.setSize(w, h); this.shade.setSize(w >> 1, h >> 1); this.hot.setSize(w >> 2, h >> 2); this.glow.setSize(w >> 1, h >> 1); this.paint.size(w, h, 1); this.plain.material.uniforms.uScene.value = this.paint.scene.texture
   }
+  painter() { if (!this.paint) { this.paint = new Painter(this.gl, { msaa: 0 }); const P = this.paint; P.finish = 'layered'; P.u.uFolk.value = P.u.uWho.value = this.S.textures[1]; P.u.uShop.value.set(9, 9, 9.1, 9.1) } return this.paint }
   whereabouts(p) { return whereabouts(this.P, p) }
   look(view) { this.view = view; const { V, near: n, farther: f, P } = this, sx = ASPECT / view.w, sy = 1 / view.h, k = 1 / P.tan
     // sideways: (x/-z/tan*.5+.5)*16/9 is the place in the whole picture; upward the same with the lens shift

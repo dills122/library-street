@@ -130,7 +130,7 @@ class Measured(unittest.TestCase):
                 live.OUT = OUT
             self.assertEqual(open(f'{d}/light-a.bin').read(), 'june'); self.assertEqual(open(f'{d}/winter/light-a.bin').read(), 'snow'); self.assertTrue(os.path.exists(f'{d}/spring/shade.json'))
         own = {k: v for k, v in re.findall(r"(winter|spring|summer|autumn): \{ name.*?own: (.*?) \}", src)}
-        self.assertEqual({k: (live.OWN[k]['light'], live.OWN[k]['walls'], live.OWN[k]['trees']) for k in live.OWN}, {k: ('LIGHT' in own[k], 'shade-v' in own[k], 'TREES' in own[k]) for k in ('winter', 'spring', 'autumn')})
+        self.assertEqual({k: (live.OWN[k]['light'], live.OWN[k]['walls'], live.OWN[k]['trees']) for k in live.OWN}, {k: ('LIGHT' in own[k], 'shapes' in own[k], 'TREES' in own[k]) for k in ('winter', 'spring', 'autumn')})
 
     def test_grid_covers_every_street_we_can_see(self):
         import ground, live
