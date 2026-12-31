@@ -13,7 +13,7 @@ import { open } from './controls.js'
 import { styleNamed } from './styles.js'
 import { Bodies, Cars, signals } from './figures.js'
 import { Traffic } from './traffic.js'
-import { Roof } from './roof.js'
+import { garageVisit, Roof } from './roof.js'
 import { Inside } from './inside.js'
 import { Train } from './train.js'
 import { Cast, crowns } from './cast.js'
@@ -65,5 +65,7 @@ try {
   const middle = { cx: ASPECT / 2, cy: .5, h: 1 }; if (still) resize(+(q.get('w') ?? 2560), +(q.get('h') ?? 1440))
   api.draw = (t, v = {}, p, c, hour, run) => draw(t, framed({ ...middle, ...v }, canvas.width / canvas.height), p, c, hour, run)
   // people get a moment to be in time for the first picture
-  const all = come(); if (still) { await all; window.ready = true } else { await Promise.race([all, new Promise((r) => setTimeout(r, 2500))]); page = open({ audio, clock, canvas, stage, resize, STEPS, wish, asked, season: time, seen, setSky: (v) => { sky = v; shown = null }, draw: (t, view, all, run) => draw(t, view, true, true, all, run) }) }
+  // when somebody next comes for a car: on the roof, or inside while snow keeps the roof empty. Whoever is where depends on the hour, and that on when we ask
+  const fetched = (all, now) => { const { traffic, roof, inside } = api, up = { t: garageVisit(now) }; if (!roof) return up; const at = (t) => { traffic.hourAt = roof.hourAt = (u) => seen(all) + (u - t) / 3600 }; at(up.t); if (roof.at(up.t + 5).cars.some((c) => !c.stands)) return up; let v = { t: now }; for (let i = 0; i < 4; i++) { at(v.t); const next = inside.leaving(v.t); if (!next) return up; const same = next.t === v.t; v = next; if (same) break } return v }
+  const all = come(); if (still) { await all; window.ready = true } else { await Promise.race([all, new Promise((r) => setTimeout(r, 2500))]); page = open({ audio, clock, canvas, stage, resize, STEPS, wish, asked, season: time, seen, setSky: (v) => { sky = v; shown = null }, fetched, draw: (t, view, all, run) => draw(t, view, true, true, all, run) }) }
 } catch (e) { window.failed = e.stack ?? String(e); document.body.classList.add('failed'); throw e }

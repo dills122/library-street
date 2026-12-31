@@ -6,11 +6,10 @@ import { STYLES, chosen, after, withStyle } from './styles.js'
 import { View, closeUp } from './view.js'
 import { Pace } from './pace.js'
 import { phase, moments, PLACES } from './daybook.js'
-import { garageVisit } from './roof.js'
 const $ = (s) => document.querySelector(s), el = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text, ...more })
 const PLAY = 'M5 2l13 8-13 8z', HOLD = 'M4 3h4v14H4zm8 0h4v14h-4z'
-/** wish: what somebody asked for. asked: the season that belongs to it; season: the one that is shown, which is summer if the other cannot be had. seen: the hour that light and people go by */
-export function open({ audio, clock, canvas, stage, resize, draw, STEPS, wish, asked, season, seen, setSky }) {
+/** wish: what somebody asked for. asked: the season that belongs to it; season: the one that is shown, which is summer if the other cannot be had. seen: the hour that light and people go by. fetched: when and where the next car leaves the garage */
+export function open({ audio, clock, canvas, stage, resize, draw, STEPS, wish, asked, season, seen, setSky, fetched }) {
   const view = new View(), book = $('#daybook'), slider = $('#time'), calm = matchMedia('(prefers-reduced-motion: reduce)'), whole = season === asked; let stale = 0, turning = 0, sky = whole ? wish.sky : 'clear', leaving = false
   if (wish.all !== null || wish.sky !== 'any') clock.visit(wish.all ?? clock.all, !wish.paused)
   if (calm.matches && clock.running) clock.pause()
@@ -35,9 +34,12 @@ export function open({ audio, clock, canvas, stage, resize, draw, STEPS, wish, a
     fade(() => {
       clock.visit(dayOf(clock.all) + hour, true)
       if (key === 'rail') clock.t = Math.floor(clock.t / 180) * 180 - 3
-      if (key === 'garage') clock.t = garageVisit(clock.t)
+      // On the roof, or from a floor below while snow keeps the roof empty.
+      const leaving = key === 'garage' && fetched(clock.all, clock.t)
+      if (leaving) clock.t = leaving.t
       const place = { rail: 'The People Mover', lunch: 'The patios', garage: 'The garage roof' }[key]
-      if (place) lean(PLACES.find(p => p.name === place))
+      if (leaving?.at) lean({ name: 'Inside the garage', at: leaving.at, h: .13 })
+      else if (place) lean(PLACES.find(p => p.name === place))
       else home()
       told()
     })

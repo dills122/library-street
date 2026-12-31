@@ -48,6 +48,9 @@ export class Inside {
   // who comes in with the n-th round of the lights, where to, and when: at the lowest floor anybody can see, and in front of their space
   #stay(n) { const e = this.traffic.turns(n); if (!e) return null; const list = this.bays[n & 1], m = n >> 1, bay = list[((m % list.length) + list.length) % list.length], front = bay.wing === 'front', floor = front ? 0 : 5, at = this.#calm(e.at + AFTER) + (front ? 0 : 5 * UNDER), top = at + (bay.k - floor) * FLOOR[bay.wing] + (front ? FLOOR.front : 0)
     return { bay, who: { id: 'in-' + e.id, kind: e.kind, color: e.color }, floor, at, top, leaves: top + HOLD * list.length * SLOT } }
+  /** the next one to back out of a space behind the front windows: a moment before that, and where to look */
+  leaving(t) { const now = Math.floor(t / CYCLE), next = Array.from({ length: 2 * BAYS.length + 1 }, (_, i) => this.#stay(now - i)).filter((s) => s?.bay.wing === 'front' && s.leaves >= t + 4).sort((a, b) => a.leaves - b.leaves)[0]; if (!next) return null
+    const { bay: { k, u }, leaves } = next, { o, t: a, n } = this.plan.front, w = -4.5; return { t: leaves - 5, at: [o[0] + u * a[0] + w * n[0], o[1] + u * a[1] + w * n[1], this.plan.base + k * this.plan.floor + .8] } }
   /** every car that is inside and could be seen at second t, moving or in one of the spaces above */
   at(t) { const out = [], now = Math.floor(t / CYCLE)
     for (const c of this.#ups(t)) this.#climb(out, t, c, 'front', 0, 7, c.at)
