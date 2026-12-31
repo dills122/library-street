@@ -8,7 +8,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 import bpy
 import numpy as np
 
-SEASONS = ('winter', 'spring', 'summer', 'autumn')
+SEASONS = ('winter', 'spring', 'summer', 'autumn', 'bare')          # bare: winter without its snow
+COLD = ('winter', 'bare')
 
 
 def srgb(c):
@@ -35,7 +36,7 @@ class Growing(unittest.TestCase):
         import plants
         for s in SEASONS:
             for M in (plants.locust(21, 6., 3., s, 'a'), plants.tree(61, 4., 1., s, 'b')):
-                self.assertEqual(bool(len(colors(M))), s != 'winter', s)
+                self.assertEqual(bool(len(colors(M))), s not in COLD, s)
             self.assertTrue(len(colors(plants.shrub(51, s, 'c'))))
 
     def test_young_trees_blossom_in_spring(self):
@@ -58,14 +59,27 @@ class Street(unittest.TestCase):
             for k, v in self.made[s][1].items():
                 self.assertEqual(v, self.made['summer'][1][k], (s, k))
 
+    def test_winter_without_snow_has_winter_s_very_shapes(self):
+        a, b = (self.made[s][0].g for s in COLD); self.assertEqual(a.keys(), b.keys())          # the page mixes the two pictures spot by spot
+        for k in a:
+            self.assertEqual((a[k]['v'], a[k]['i']), (b[k]['v'], b[k]['i']), k)
+        import garage, plants
+        for make in (lambda s: plants.locust(21, 6., 3., s, 'a'), lambda s: plants.tree(61, 4., 1., s, 'b'), lambda s: plants.shrub(51, s, 'c')):
+            a, b = make('winter'), make('bare'); self.assertEqual([d['v'] for d in a.g.values()], [d['v'] for d in b.g.values()])
+
+    def test_no_snow_lies_on_the_plants_of_a_bare_winter(self):
+        import plants
+        white = lambda s: (colors(plants.shrub(51, s, 'c')).min(1) > .6).mean(); self.assertGreater(white('winter'), .1); self.assertEqual(white('bare'), 0)
+        import scene; g = np.array(scene.LAWN['bare']); self.assertGreater(g[0], 1.3 * g[1])          # the grass has lost its green
+
     def test_only_winter_shuts_the_umbrellas(self):
         wide = {s: max(math.dist(p[:2], (x, y)) for (o, m), d in self.made[s][0].g.items() if o == 'street/patio Vicente' and m == 'cloth' for p in d['v'] for x, y, _ in [min(__import__('corner').UMBRELLAS, key=lambda u: math.dist(u[:2], p[:2]))]) for s in SEASONS}
-        self.assertLess(wide['winter'], .5); self.assertTrue(all(wide[s] > 1. for s in SEASONS[1:]), wide)
+        self.assertLess(max(wide[s] for s in COLD), .5); self.assertTrue(all(wide[s] > 1. for s in SEASONS if s not in COLD), wide)
 
     def test_flower_boxes_follow_the_season(self):
         c = {s: np.concatenate([srgb(np.array([q[:3] for q in d['c']])) for (o, m), d in self.made[s][0].g.items() if o == 'shops/patio' and m == 'leaf']) for s in SEASONS}
         bright = {s: ((v.max(1) - v[:, 1]) > .1).mean() for s, v in c.items()}                      # anything that is not green
-        self.assertEqual(bright['winter'], 0); self.assertGreater(bright['spring'], bright['summer'])
+        self.assertEqual(bright['winter'], 0); self.assertEqual(bright['bare'], 0); self.assertGreater(bright['spring'], bright['summer'])
 
     def test_leaves_and_petals_lie_under_the_trees_they_fell_from(self):
         import library, street

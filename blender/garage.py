@@ -4,7 +4,7 @@ import math
 from fronts import SMALL, SPILL, blank, claim, edges, inset, pierced, room, store, window, write
 from kit import Frame, inside, pick, rnd, shade
 from place import LIBRARY_ST, front, outline
-from plants import BOX
+from plants import BOX, COLD
 
 CONCRETE, SALMON = '#b8b1a6', '#b26a58'
 BASE, FLOOR, DECK, TOP = 5., 3.525, 33.2, 34.25          # top of the shops, floor to floor, roof deck, top of its wall
@@ -141,7 +141,7 @@ def roof(M, F, l, season='summer'):
                     L(G, u - .055, u + .055, w0, w1, white)
                     x, y = G.at(u + 1.37, 0, m)[:2]
                     if ok(G, u + 2.4, w0) and ok(G, u + 2.4, w1) and not taken(x, y) and rnd('top', G.o, i, j) < (.46 if G is F else .3):
-                        park(G, u + 1.37, m, DECK, rnd(i, j, 'b') < .5, season == 'winter' and min(math.dist((x, y), F.at(a, 0, b)[:2]) for a, b in SNOWED_IN) > .5)
+                        park(G, u + 1.37, m, DECK, rnd(i, j, 'b') < .5, season in COLD and min(math.dist((x, y), F.at(a, 0, b)[:2]) for a, b in SNOWED_IN) > .5)
         for i in range(3):                              # arrows
             u, w0 = 8 + i * 17, -9.8
             if ok(G, u + 2, w0):

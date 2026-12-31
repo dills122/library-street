@@ -123,7 +123,7 @@ def on_line(line, s, off):
 
 def cars(season='summer'):
     """Where each car is: (x, y, heading, kind, color, lights on). The garage's own are in garage.CARS."""
-    out = [(*lib(s, 4.55 + .0085 * (s + 10)), WEST + (rnd('pk', s) - .5) * .035, k, c, False) for s, k, c in PARKED if season != 'winter' or s not in (15.9, 62.1)]
+    out = [(*lib(s, 4.55 + .0085 * (s + 10)), WEST + (rnd('pk', s) - .5) * .035, k, c, False) for s, k, c in PARKED if season not in plants.COLD or s not in (15.9, 62.1)]
     out += [(*lib(s, w), d, k, c, True) for s, w, d, k, c in MOVING]
     for line, s, off, back, k, c, on in ((GRAND_N, 22., 1.6, 0, 'suv', '#e8e6e1', 1), (GRAND_N, 34., -1.6, 0, 'sedan', '#7a1d1a', 1), (FARMER, 34., -2.1, 0, 'hatch', '#b8b4a8', 1), (FARMER, 72., 2.1, 1, 'suv', '#4b5054', 1), (FARMER, 48., -3.2, 0, 'suv', '#26282b', 0)):
         x, y, d = on_line(line, s, off); out.append((x, y, d + math.pi * back, k, c, bool(on)))
@@ -275,7 +275,7 @@ def make(M, season):
     global COLD
     for q in (LAMPS, SEATS, PEOPLE, POSTS, SHUT, SIGNALS):
         q.clear()
-    COLD = season == 'winter'; Q = Mesh(); Q.obj = 'people'
+    COLD = season in plants.COLD; Q = Mesh(); Q.obj = 'people'
     lamps(M); small_things(M); ramps(M); patios(M, Q); POSTS.extend((x, y, .25) for x, y in PITS); POSTS.extend((x, y, .45) for x, y, h in library.TREES); walkers(M, Q, season)
     if season in plants.FALLEN:                              # they lie on the lawn and the sidewalks, and in the gutter
         plants.fallen(M, season, [t[:2] for t in library.TREES], PITS, lambda x, y: road_sdf(x[None], y[None])[0] > -.5)

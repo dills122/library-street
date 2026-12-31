@@ -7,9 +7,11 @@ SEASON = {
     'summer': dict(leaf=['#51752b', '#668a33', '#406228', '#86a342', '#5b7f2f'], grass=['#a9b27c', '#8b9a5e', '#c2bd8c', '#7a8d50', '#cdbf94'], shrub=['#3f5f30', '#567a3a', '#6b8f45'], flower=['#e8e2d2', '#c65a78', '#d8a13a', '#a83e52', '#e3c6cf'], dense=24),
     'autumn': dict(leaf=['#c98a1e', '#d9a634', '#b56a1c', '#9a8f34', '#a9481c'], grass=['#c2a566', '#a98c50', '#d6bf86', '#8f8a50', '#cdb27a'], shrub=['#5d6d34', '#7a6a34', '#8a5a2c'], flower=['#c8621e', '#8d2a4a', '#e0b13a'], dense=18),
     'spring': dict(leaf=['#f7d8e0', '#f0b9c9', '#fae6eb', '#e9a8bd', '#fbeff2', '#f3c8d5', '#f7dce3', '#a9bf62'], grass=['#a5b86a', '#8fae55', '#bcc98a', '#7fa04c', '#c9cf9a'], shrub=['#5c8038', '#76994a', '#8fae58'], flower=['#d8344a', '#f0b62c', '#f3efe6', '#e58aa0', '#8a4aa0'], dense=22),
-    'winter': dict(leaf=[], grass=['#85796a', '#c9d0d8', '#9a907c', '#dde2e9'], shrub=['#4d5348', '#c3cad1', '#5a564a'], flower=[], dense=0)}
+    'winter': dict(leaf=[], grass=['#85796a', '#c9d0d8', '#9a907c', '#dde2e9'], shrub=['#4d5348', '#c3cad1', '#5a564a'], flower=[], dense=0),
+    'bare': dict(leaf=[], grass=['#85796a', '#a8987a', '#9a907c', '#b5a684'], shrub=['#4d5348', '#5c5a46', '#5a564a'], flower=[], dense=0)}          # winter without snow
+COLD = ('winter', 'bare')          # the page mixes these two spot by spot as the snow comes and goes: the same shapes in both, only other colors
 # what stands in the flower boxes: green first, then what blooms
-BOX = {'summer': ['#4f7a35', '#3d6b2f', '#7a9a45', '#d8b23a', '#c65a7a'], 'autumn': ['#5d6d34', '#4a5a2c', '#c8621e', '#d9a634', '#8d2a4a'], 'winter': ['#2f4a2c', '#3a5a34', '#47683c', '#26402a', '#34523a'], 'spring': ['#5c8038', '#76994a', '#d8344a', '#f0b62c', '#e58aa0']}
+BOX = {'summer': ['#4f7a35', '#3d6b2f', '#7a9a45', '#d8b23a', '#c65a7a'], 'autumn': ['#5d6d34', '#4a5a2c', '#c8621e', '#d9a634', '#8d2a4a'], 'winter': ['#2f4a2c', '#3a5a34', '#47683c', '#26402a', '#34523a'], 'bare': ['#2f4a2c', '#3a5a34', '#47683c', '#26402a', '#34523a'], 'spring': ['#5c8038', '#76994a', '#d8344a', '#f0b62c', '#e58aa0']}
 FALLEN = {'autumn': (['#e0b52e', '#d4a020', '#c98a1c', '#b56a1c', '#a9812c'], ['#c98a1e', '#b56a1c', '#a9481c', '#9a8f34']), 'spring': ([], ['#f7d8e0', '#f0b9c9', '#fae6eb', '#e9a8bd'])}          # under the old trees, under the young ones
 
 
@@ -82,7 +84,7 @@ def shrub(seed, season, name, R=.5, flowers=False):
     return M
 
 
-GOLD = {'summer': ['#7d9a40', '#93ad50', '#6a8a36', '#a6b95e', '#5c7c30'], 'autumn': ['#e0b52e', '#d4a020', '#ecc94a', '#b9a035', '#c98a1c'], 'winter': [], 'spring': ['#b9c566', '#a8bb55', '#c9cf7c', '#9db04c', '#d3d48e']}
+GOLD = {'summer': ['#7d9a40', '#93ad50', '#6a8a36', '#a6b95e', '#5c7c30'], 'autumn': ['#e0b52e', '#d4a020', '#ecc94a', '#b9a035', '#c98a1c'], 'winter': [], 'bare': [], 'spring': ['#b9c566', '#a8bb55', '#c9cf7c', '#9db04c', '#d3d48e']}
 
 
 def locust(seed, H, R, season, name):

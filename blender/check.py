@@ -99,7 +99,7 @@ def signs(path):
     import OpenImageIO as oi
     from finish import layers
     depth = layers(path + '.exr')['z']; info = json.load(open(path + '.json')); im = oi.ImageBuf(path + '.jpg').get_pixels(oi.FLOAT)[..., :3]; found = []
-    season = {'autumn': 'autumn', 'snow': 'winter'}.get(info['look'], 'summer')
+    season = {'autumn': 'autumn', 'snow': 'winter', 'bare': 'bare'}.get(info['look'], 'summer')
     for s in json.load(open(f'{HERE}/build/{season}-place.json'))['signs']:
         verdict, why = judge(s, info, im, depth)
         if verdict != 'out':

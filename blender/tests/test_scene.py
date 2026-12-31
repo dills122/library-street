@@ -89,7 +89,7 @@ class Scene(unittest.TestCase):
 
     def test_a_sign_does_not_keep_its_daytime_glow_after_dark(self):
         import scene
-        self.assertEqual({k: scene.knobs(k)['dayglow'] for k in scene.LOOKS}, dict(noon=1., dusk=0., autumn=1., snow=0., spring=1.))
+        self.assertEqual({k: scene.knobs(k)['dayglow'] for k in scene.LOOKS}, dict(noon=1., dusk=0., autumn=1., snow=0., bare=1., spring=1.))
 
     def test_build_says_when_the_ground_was_never_drawn(self):
         import tempfile
