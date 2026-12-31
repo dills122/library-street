@@ -155,3 +155,26 @@ Known and left as it is:
 - Two things came to light when sixty moments with cars inside were compared with the same moments without them. The cars' shadows and headlight beams also fell on the outside of the wall, at the height of their floor; they now end at the front edge of the floors. And a car on the top floor could be seen as a row of dark dots through the finger-wide gap below the roof's wall, which the picture has painted over; cars inside are now left out wherever there is wall both just above and just below. After that, nothing changed outside the openings.
 - The film showed a car climb six floors and then park behind brick. Of the spaces kept for snowy days five were out of sight, or all but: they had been picked because the picture shows nobody there, not because one can look in. All spaces at the front were then measured against the windows, the red wing's in pictures, and the hidden ones replaced; a test now asks that more than a third of a car shows. Three of the new ones have a column at their right shoulder, so a car keeps left of that and then moves over. Cars at the front also turn deeper inside than before, where nobody can see it, so that no nose swings into a column.
 - "Leaving the garage" in the sound menu goes to the roof as before. While snow keeps the roof empty it goes to the next car that backs out of a space behind the front windows instead. There is no sound for that yet; the door and engine sounds belong to the roof.
+
+## A winter like Detroit's (31 December 2026)
+
+- The owner asked how often it snows, because it should not snow, or lie white, every day of the winter: that is not how it is any more. Until then the painting had snowfall on 68 % of its winter days and white ground on all of them.
+- The yardstick is NOAA's daily record of the city's airport (USW00094847), 1 December to 15 March, the ten winters from 2016 to 2026. The made-up weather was tuned until twenty of its winters came out the same; `tests/season.test.mjs` holds it there:
+
+| | airport | painting |
+|---|---|---|
+| days on which snow falls | 27 % | 27 % |
+| days with an inch or more of new snow | 9.5 % | 9.3 % |
+| no snow on the ground | 52 % | 49 % |
+| less than an inch | 11 % | 14 % |
+| an inch or more | 38 % | 37 % |
+| new snow in a winter | 33 in | 33 in |
+| longest usual stretch of cover (median) | 4 days | 6 days |
+
+- It is not the real weather: the same date always looks the same, but what falls on it is made up. A real forecast would need a service to ask on every visit.
+- Winter got a second picture, without snow: tan grass, brown shrubs, bare trees, the same shapes to the pixel. Only its colors were rendered and packed (about ten megabytes), because its light can be had from the snowy picture: a small map says how much of it is left when no snow throws it back.
+- The page mixes the two for every pixel, by how deep the snow was, how much has gone, and how long snow holds at that spot. So there are as many states as one likes: a dusting that catches on grass and roofs only, the morning after, streets opening up, a bank along the curb that is the last to go.
+- The daybook has a button for each kind of day, whatever the date: as it comes, bare and sunny, bare and gray, a dusting, snowing, the day after, melting. "Clear" in old links still works and is now bare; before, it was a sunny day with white ground, which is "the day after" now.
+- The garage's roof follows: full on bare days, empty from a good hour before the first flakes until it has been cleared.
+- Steps in the sound crunch only while snow lies on the walks.
+- Not done: rain in winter (one day in eight in Detroit), ice, dirty old snow.

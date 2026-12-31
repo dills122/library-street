@@ -85,7 +85,7 @@ export function open({ audio, clock, canvas, stage, resize, draw, STEPS, wish, a
   // --- every picture. Quality eases off, one step at a time, if this computer cannot keep up
   const pace = new Pace(STEPS.length, matchMedia('(pointer:coarse)').matches ? 1 : 0); let last = 0, n = 0, spent = 0; const size = () => { const b = view.place(); Object.assign(canvas.style, { width: b.w + 'px', height: b.h + 'px', left: b.x + 'px', top: b.y + 'px' }); resize(b.w, b.h, pace.step); lens() }
   addEventListener('resize', size); size(); view.jump(); told(); reveal()
-  window.pace = () => ({ frames: n, ms: spent / n, step: pace.step, size: [canvas.width, canvas.height] }); window.tuned = { clock, view, live, go, turn, air, lean, PLACES, asked, season }
+  window.pace = () => ({ frames: n, ms: spent / n, step: pace.step, size: [canvas.width, canvas.height] }); window.tuned = { clock, view, stage, live, go, turn, air, lean, PLACES, asked, season }
   const loop = (ms) => { requestAnimationFrame(loop); if (document.hidden) return; const gone = ms - last; if (gone < 1000 / 30 - 3 || !clock.running && view.settled && --stale < 0 && gone < 240) return; last = ms; n++; spent += Math.min(gone, 500); if (pace.beat(gone, clock.running)) { n = 1; spent = gone; size() }
     clock.step(); if (clock.mode !== 'day' && seasonOn(clock.all) !== asked && !(Math.abs(clock.all - clock.end) < .02)) reopen(() => clock.mode === 'live' ? { live: 1 } : there(clock.all)); draw(clock.t, view.step(gone, place ? 520 : 160), clock.all, clock.rate); show(); if (!window.ready) { window.ready = true; document.body.classList.add('ready') } }
   requestAnimationFrame(loop); return { wake: () => { stale = Math.max(stale, 90) } }
