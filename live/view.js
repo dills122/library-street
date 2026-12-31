@@ -21,6 +21,8 @@ export class View {
   jump() { this.now = { ...this.goal } }
   /** glide there; soft: how lazily, in ms */
   step(gone, soft) { const k = 1 - Math.exp(-Math.min(gone, 100) / soft), { goal, now } = this; now.h *= (goal.h / now.h) ** k; now.cx += (goal.cx - now.cx) * k; now.cy += (goal.cy - now.cy) * k; return framed(now, this.a) }
+  /** the part of the picture on the page just now */
+  get seen() { return framed(this.now, this.a) }
   get settled() { const { goal, now } = this; return Math.hypot(goal.cx - now.cx, goal.cy - now.cy, goal.h - now.h) < 2e-4 * now.h }
   get percent() { return Math.round(100 * most(this.a) / this.goal.h) }
   get out() { return this.goal.h > most(this.a) * .999 }

@@ -29,7 +29,7 @@ export const CROWD = 99
 const free = (x) => { x.dispose(); x.image.close?.() }
 export class Stage {
   constructor(gl, plate, base) {
-    this.gl = gl; this.P = plate; this.white = Object.assign(new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), { needsUpdate: true }); this.base = base; this.view = { x: 0, y: 0, w: ASPECT, h: 1 }; this.tiles = new Map(); this.sprites = []
+    this.gl = gl; this.P = plate; this.white = Object.assign(new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), { needsUpdate: true }); this.base = base; this.view = { x: 0, y: 0, w: ASPECT, h: 1 }; this.tiles = new Map(); this.sprites = []; this.knows = new WeakSet(); this.line = []
     const t = plate.turn, e = new T.Vector3(...plate.eye); this.eye = e
     // world (x east, y north, z up) to the whole picture, u to the right and v up, both in picture heights
     const V = new T.Matrix4().set(t[0][0], t[1][0], t[2][0], 0, t[0][1], t[1][1], t[2][1], 0, t[0][2], t[1][2], t[2][2], 0, 0, 0, 0, 1).multiply(new T.Matrix4().makeTranslation(-e.x, -e.y, -e.z)); this.V = V
@@ -93,6 +93,21 @@ void main(){vec4 s=texture(uScene,v);vec3 c=s.rgb+texture(uGlow,v).rgb;c=mix(loo
  vec2 d=b.xy-a.xy;float l2=dot(d,d),t=l2>1e-5?clamp(dot(p.xy-a.xy,d)/l2,0.,1.):0.,w=mix(a.z,b.z,t),q=length(p.xy-a.xy-d*t)/w;float k=exp(-q*q*1.4);
  if(b.w>0.){k*=b.w>1.5?1.:1.-smoothstep(.0,1.,t)*.75;o=vec4(1.-c.rgb*k,1.);}else{k*=smoothstep(0.,.12,t)*(1.-smoothstep(.25,1.,t));o=vec4(1.+c.rgb*k,1.);}}` })); this.markMesh.frustumCulled = false
   }
+  // a sharper piece is 66 MB, in winter 81. It goes to the graphics card a little with every picture, or everything would stop for a moment as it arrives. The tools do not wait, and the very first piece goes one sheet after the other, before there are any pictures
+  async carry(own, now) { if (this.instant) return own; if (now) { for (const t of own) { this.gl.initTexture(t); await new Promise((r) => setTimeout(r)) } return own } return new Promise((ok) => { own.forEach((t, i) => this.line.push([t, i === own.length - 1 ? () => ok(own) : null])) }) }
+  #unload() { for (let room = this.roomy ? 3e7 : 1.5e7; room > 0 && this.line.length;) { const [t, done] = this.line.shift(); room -= t.image.width * t.image.height * 4; this.gl.initTexture(t); done?.() } }
+  /** can the graphics card draw this already? If not it is asked to get ready, which it does on the side, and the picture goes on without this for a moment. Building a drawing program can take a graphics card, above all on Windows, half a second in which the whole browser would stand still. The tools wait */
+  ok(m, only = false) { if (!m || this.instant || this.knows.has(m.material)) return true; const its = this.gl.properties.get(m.material); if (!its.currentProgram) this.gl.compile(m, nobody); if (!its.currentProgram.isReady()) return false; if (only) return true; its.currentProgram.getUniforms(); its.currentProgram.getAttributes(); /* asked now, while nothing is waiting to be drawn, the answer comes at once */ this.knows.add(m.material); return true }
+  /** gets these things ready */
+  async warm(things) { const nap = (ms) => new Promise((r) => setTimeout(r, ms)), all = new Set(things.filter((m) => m?.isMesh)); while ([...all].map((m) => this.ok(m, true)).includes(false)) await nap(15) /* any question about one of them would have to wait until the card is through with all */; for (const m of all) if (!this.knows.has(m.material)) { this.ok(m); await nap(0) } }
+  /** everything a picture is drawn with. picture: goes through the motions of one; nothing is drawn */
+  needs(picture) { const { gl } = this, { render, clear } = gl, all = new Set(); this.instant = true; gl.render = (m) => { all.add(m) }; gl.clear = () => {}; try { picture() } finally { gl.render = render; gl.clear = clear; this.instant = false; this.shader.key = null } return [...all] }
+  /** whatever else may come by later: every part of the painter, strokes that travel, falling snow */
+  extras() { if (this.P.name === 'winter-view') this.snow ??= new Snow(this.gl, this.G, this.P.tan); return [...Object.values(this), ...this.shader.things, this.snow?.mesh, ...this.shown === 'oil' ? this.strokes : []] }
+  /** A drawing program is only finished when it is first used, and all of them in one picture can hold up the whole browser for seconds. So a few small pictures nobody sees come first, each with some programs that are new. picture: draws one and says how long it took */
+  async rehearse(picture) { const { gl } = this, render = gl.render, met = new Set(); let some = 3, left, more = true
+    gl.render = (m, c) => { const its = gl.properties.get(m.material).currentProgram; if (!met.has(its)) { if (left < 1) { more = true; return } left--; met.add(its) } render.call(gl, m, c) }
+    try { while (more) { more = false; left = some; const ms = await picture(); some = ms < 60 ? some * 3 : ms > 250 ? 1 : some } } finally { gl.render = render; this.shader.key = null } }
   async ready() {
     const file = this.file = async (f) => { const r = await fetch(this.base + f); if (!r.ok) throw new Error(f + ' is missing'); return r.arrayBuffer() }
     const make = this.make = async (blob, near, raw) => { const t = new T.Texture(await createImageBitmap(blob, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; t.needsUpdate = true; t.colorSpace = T.NoColorSpace; t.generateMipmaps = false; t.minFilter = t.magFilter = near ? T.NearestFilter : T.LinearFilter; if (raw) t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.onUpdate = () => t.image.close?.(); /* the graphics chip has it now */ return t }, tex = async (f, near, raw) => make(new Blob([await file(f)]), near, raw)
@@ -112,12 +127,15 @@ void main(){vec4 s=texture(uScene,v);vec3 c=s.rgb+texture(uGlow,v).rgb;c=mix(loo
   async both(f, bare) { const get = [this.whole(f)]; if (bare) get.push(this.file(bare).then((b) => this.make(new Blob([b], { type: 'image/webp' }), false)).then((t) => [t])); const got = await Promise.allSettled(get), lost = got.find((r) => r.reason); if (!lost) return got.flatMap((r) => r.value); for (const { value } of got) for (const x of value ?? []) free(x); throw lost.reason }
   /** a piece that is not here yet. One that did not arrive is asked for again after five seconds, then ten, then twenty, up to two minutes */
   ask(k, now = performance.now()) { this.late ??= new Map(); if (this.tiles.has(k) || now < this.late.get(k)?.at) return; this.want(...k.split('-').map(Number), now) }
-  async want(q, i, j, now = 0) { const k = [q, i, j].join('-'); if (this.tiles.has(k)) return; this.tiles.set(k, null); let own; try { own = await this.both(`${this.P.same?.[k] ?? this.P.name}/${k}.webp`, this.melts && `bare-view/${k}.webp`) }
+  async want(q, i, j, now = 0) { const k = [q, i, j].join('-'); if (this.tiles.has(k)) return; this.tiles.set(k, null); let own; try { own = await this.carry(await this.both(`${this.P.same?.[k] ?? this.P.name}/${k}.webp`, this.melts && `bare-view/${k}.webp`), q === 1) }
     catch (e) { this.tiles.delete(k); if (q === 1) throw e; const wait = Math.min(12e4, 2 * (this.late.get(k)?.wait ?? 2500)); this.late.set(k, { wait, at: now + wait }); return console.warn(String(e)) }
     this.late?.delete(k); this.tiles.set(k, { mesh: this.piece(own, [q, i, j]), q, i, j, used: 0, born: q === 1 || this.instant ? -1e9 : performance.now(), own }) }
   #lay(t, clear = 1) { t.mesh.material.uniforms.uIn.value = clear; this.gl.render(t.mesh, nobody) }
-  /** which way it is painted: a name from styles.js */
+  /** which way it is painted: a name from styles.js. Another one shows as soon as the graphics card is ready for it */
   style = 'oil'
+  get #way() { if (this.shown !== this.style) { const { paint, style } = this; if (style !== 'oil') this.press ??= new Press(this.gl, paint, this.G, this.S.textures[1]); if ((style === 'oil' ? this.strokes : [...Object.values(this.press), this.press.last[style], paint.pTen, paint.pBlur]).filter((m) => m.isMesh).map((m) => this.ok(m)).every(Boolean)) this.shown = style } return this.shown }
+  /** what oil is painted with, also the strokes that travel */
+  get strokes() { const { paint } = this; return [...Object.values(paint).filter((m) => m?.isMesh), ...paint.layers.flatMap((L) => [L.m, paint.apart(L).m])] }
   // let go of sharp pieces nobody has looked at for a while. spare: how many to keep all the same
   spare = 9
   tidy(most = this.spare) { const t = [...this.tiles].filter(([, t]) => t && t.q > 1).sort((a, b) => a[1].used - b[1].used); for (const [k, v] of t.slice(0, Math.max(0, t.length - most))) if (this.frame - v.used > 90) { for (const x of v.own) free(x); v.mesh.material.dispose(); this.tiles.delete(k) } }
@@ -132,9 +150,11 @@ void main(){vec4 s=texture(uScene,v);vec3 c=s.rgb+texture(uGlow,v).rgb;c=mix(loo
   moment(D, drift) { const { G } = this; D.sky.forEach((c, i) => { G.uC.value[i].set(...c); G.uO.value[i].set(...D.open[i]) }); const k = D.lamps; G.uLamp.value.set(k, .76 * k, .48 * k); G.uShop.value.set(D.shops, .75 * D.shops, .48 * D.shops); G.uBounce.value = D.bounce; G.uInside.value.set(...D.inside); G.uSunlight.value.set(...D.sunlight); G.uFog.value.set(...D.fog); G.uCloud.value.set(...D.cloudlight); G.uAir.value.set(D.skyDim, D.skyRich, drift, D.cloudy); G.uHeavy.value = D.heavy; G.uNight.value = D.dark; G.uMood.value = D.mood; G.uLevel.value = k; G.uOwn.value = D.on[0]; this.D = D
     if (!this.skyTex) { this.skyTex = new T.DataTexture(new Uint16Array(D.row.length / 3 * 4).fill(15360), 24, 24, T.RGBAFormat, T.HalfFloatType); this.skyTex.minFilter = this.skyTex.magFilter = T.LinearFilter; this.onTex = new T.DataTexture(Float32Array.from({ length: D.on.length * 2 }, (_, i) => D.room[i >> 1]), D.on.length, 1, T.RGFormat, T.FloatType); G.uSky.value = this.skyTex; G.uOn.value = this.onTex }
     const a = this.skyTex.image.data; for (let i = 0; i < D.row.length / 3; i++) for (let c = 0; c < 3; c++) a[i * 4 + c] = T.DataUtils.toHalfFloat(D.row[i * 3 + c]); this.skyTex.needsUpdate = true; const o = this.onTex.image.data; for (let i = 0; i < D.on.length; i++) o[i * 2] = D.on[i]; this.onTex.needsUpdate = true }
-  size(w, h, { fine = 4 } = {}) {
-    if (!this.paint || this.fine !== fine) { this.fine = fine; const old = this.paint; if (old) { for (const t of [old.scene, ...old.ten, old.out, ...(old.still ? [old.still] : [])]) t.dispose(); for (const L of old.layers) for (const q of [L, ...(L.over ? [L.over] : [])]) { q.g.dispose(); q.m.material.dispose() } } this.paint = new Painter(this.gl, { finest: fine, msaa: 0 }); const P = this.paint; P.finish = 'layered'; P.u.uFolk.value = P.u.uWho.value = this.S.textures[1]; P.u.uShop.value.set(9, 9, 9.1, 9.1)
-      while (P.layers.length < fine + 1) { const L = P.layers.at(-1), un = { ...L.un, uFade: { value: 1 }, uPaint: { value: 0 }, uCell: { value: 1 }, uGrid: { value: new T.Vector4() }, uLevel: { value: 0 }, uK: { value: 0 } }, old = L.m.material, kept = old.uniforms; old.uniforms = {}; const mat = old.clone(); old.uniforms = kept; mat.uniforms = un; const m = new T.Mesh(L.g.clone(), mat); m.frustumCulled = false; P.layers.push({ m, un, g: m.geometry }) } }
+  /** fine: how many times the brush is halved; sun: how sharp the shadows are, which goes with how much the graphics card can hold. Nothing is built anew for a change of either */
+  size(w, h, { fine = 4, sun } = {}) {
+    if (sun) { this.shader.size(sun); this.roomy = sun > 2048; this.spare = Math.min(this.most ?? 9, sun > 2048 ? 9 : sun > 1024 ? 5 : 3) }
+    if (!this.paint) { this.paint = new Painter(this.gl, { msaa: 0 }); const P = this.paint; P.finish = 'layered'; P.u.uFolk.value = P.u.uWho.value = this.S.textures[1]; P.u.uShop.value.set(9, 9, 9.1, 9.1) }
+    this.paint.finest = fine
     this.w = w; this.h = h; this.A.setSize(w, h); this.S.setSize(w, h); this.shade.setSize(w >> 1, h >> 1); this.hot.setSize(w >> 2, h >> 2); this.glow.setSize(w >> 1, h >> 1); this.paint.size(w, h, 1); this.plain.material.uniforms.uScene.value = this.paint.scene.texture
   }
   whereabouts(p) { return whereabouts(this.P, p) }
@@ -158,22 +178,23 @@ void main(){vec4 s=texture(uScene,v);vec3 c=s.rgb+texture(uGlow,v).rgb;c=mix(loo
     return out
   }
   draw(time, things, painted = true) {
-    const { gl, G, view } = this, go = (m, t) => { gl.setRenderTarget(t); gl.render(m, nobody) }; gl.autoClear = false; G.uTime.value = time
+    const lit = this.grid && this.ok(this.mixGrid), way = this.#way; if (!this.instant) things = things.filter((m) => [m, m.twin].map((q) => this.ok(q)).every(Boolean) && (lit || m.hangs)) // whoever is not ready to be drawn comes in a moment
+    const { gl, G, view } = this, go = (m, t) => { gl.setRenderTarget(t); gl.render(m, nobody) }; gl.autoClear = false; G.uTime.value = time; this.#unload()
     // sharper pieces as you come closer
     const has = this.has ??= new Set(this.P.tiles.map((t) => t.join('-'))), beat = performance.now(), show = [], done = new Set(); this.frame = (this.frame ?? 0) + 1; this.missing = false
     for (const k of pieces(view, this.h / view.h / 1440, has)) { const t = this.tiles.get(k); if (t) { t.used = this.frame; t.clear = Math.min(1, (beat - t.born) / 700); show.push([k, t]); if (t.clear === 1) done.add(k) } else { this.missing = true; if (t === undefined) this.ask(k, beat) } }
     if (this.frame % 60 === 0) this.tidy()
-    this.shader.update(this.sunDir, G); G.uSun.value.set(...this.sunDir); this.shader.movers(things.map((m) => m.twin), G.uSunlight.value.x > 1e-4 && this.sunDir[2] > 0); if (this.grid) go(this.mixGrid, this.grid); go(this.mixBounce, this.bounced)
+    this.shader.update(this.sunDir, G); G.uSun.value.set(...this.sunDir); this.shader.movers(things.map((m) => m.twin), G.uSunlight.value.x > 1e-4 && this.sunDir[2] > 0); if (lit) go(this.mixGrid, this.grid); go(this.mixBounce, this.bounced)
     const V0 = G.uView.value.clone(); G.uView.value.set(0, 0, ASPECT, 1); G.uTime.value = 0; G.uMeterOn.value = 1; const whole = this.tiles.get('1-0-0'); gl.setRenderTarget(this.meter); this.#lay(whole); G.uView.value.copy(V0); gl.setRenderTarget(this.meterIn); this.#lay(whole); G.uMeterOn.value = 0; G.uTime.value = time
     gl.setRenderTarget(this.A); for (const [k, t] of show) if (!hidden(k, view, done)) this.#lay(t, t.clear)
     G.uColor.value = this.A.textures[0]; G.uZ.value = this.A.textures[1]
     const M = this.marks; for (const k of 'abc') { const a = this.markMesh.geometry.getAttribute('m' + k); a.clearUpdateRanges(); a.addUpdateRange(0, M.n * 4); a.needsUpdate = true } this.markMesh.geometry.instanceCount = M.n; const cc = gl.getClearColor(new T.Color()), ca = gl.getClearAlpha(); gl.setRenderTarget(this.shade); gl.setClearColor(0xffffff, 1); gl.clear(true, false, false); if (M.n) gl.render(this.markMesh, nobody); gl.setClearColor(cc, ca); G.uShade.value = this.shade.texture
-    const live = things.filter((m) => !m.hangs), movers = painted && this.style === 'oil' && things.length ? this.#movers(live) : null, street = () => { gl.setRenderTarget(this.S); gl.clear(true, true, false); gl.render(this.toScene, nobody); for (const m of things) if (m.hangs) gl.render(m, nobody) }
+    const live = things.filter((m) => !m.hangs), movers = painted && way === 'oil' && things.length ? this.#movers(live) : null, street = () => { gl.setRenderTarget(this.S); gl.clear(true, true, false); gl.render(this.toScene, nobody); for (const m of things) if (m.hangs) gl.render(m, nobody) }
     // oil: the street without anybody, and without their shadows, is kept aside and painted first
     if (movers) { this.S0 ??= new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, depthBuffer: false }); if (this.S0.width !== this.w || this.S0.height !== this.h) this.S0.setSize(this.w, this.h); G.uFell.value = G.uShade.value = this.white; street(); G.uScene.value = this.S.texture; go(this.copy, this.S0); G.uScene.value = null; G.uShade.value = this.shade.texture }
     G.uFell.value = this.A.textures[2]; street()
     for (const m of live) gl.render(m, nobody)
     G.uScene.value = this.S.texture; go(this.toHot, this.hot); G.uHot.value = this.hot.texture; go(this.toGlow, this.glow); go(this.develop, this.paint.scene); if (movers) { G.uScene.value = this.S0.texture; go(this.develop, this.paint.bare()) } G.uScene.value = null
-    this.paint.u.uNight.value = G.uNight.value; this.paint.u.uZ.value = G.uZ.value; this.paint.u.uVeil.value = .8 * this.D.grey * (1 - this.D.snow); this.paint.folk = things.length > 0; if (painted && this.style !== 'oil') (this.press ??= new Press(gl, this.paint, G, this.S.textures[1])).draw(this.style, this.paint, view, this.lies > .45); else if (painted) this.paint.draw(view, null, time, undefined, undefined, movers); else go(this.plain, null); if (this.D.snow > .001) (this.snow ??= new Snow(gl, G, this.P.tan)).draw(this.D.snow, this.D.dark, this.h)
+    this.paint.u.uNight.value = G.uNight.value; this.paint.u.uZ.value = G.uZ.value; this.paint.u.uVeil.value = .8 * this.D.grey * (1 - this.D.snow); this.paint.folk = things.length > 0; if (painted && way !== 'oil') this.press.draw(way, this.paint, view, this.lies > .45); else if (painted) this.paint.draw(view, null, time, undefined, undefined, movers); else go(this.plain, null); if (this.D.snow > .001 && this.ok((this.snow ??= new Snow(gl, G, this.P.tan)).mesh)) this.snow.draw(this.D.snow, this.D.dark, this.h)
   }
 }

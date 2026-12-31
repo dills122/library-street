@@ -36,7 +36,7 @@ In oil, the street is painted from a picture without anybody on it, so its strok
 | `shade.js` | the sun's shadows: city and trees (redrawn as the sun moves), people and cars (every frame) |
 | `stage.js`, `paint.js` | mix the light, put city, figures, glow and color together, and paint them |
 | `styles.js` | three other ways of painting the same light: ink and watercolor, screenprint, gouache |
-| `pieces.js`, `pace.js` | which pieces of the picture to load for a view, soft to sharp; a lighter brush on a slow computer |
+| `pieces.js`, `pace.js` | which pieces of the picture to load for a view, soft to sharp; how fine and how large to paint so that this computer keeps up: light to begin with, finer once it has shown that it can |
 | `streets.js` | lanes, signals (once round in 90 s) and crossings |
 | `traffic.js`, `train.js` | cars that keep behind each other and stop at red; the People Mover, every three minutes from seven to midnight |
 | `roof.js` | the garage's roof: every 75 seconds somebody fetches a car and drives down the ramp, or comes up and parks; five spaces take turns. In winter everybody drives off before it snows, and comes back when the roof has been cleared |
