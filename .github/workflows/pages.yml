@@ -35,7 +35,9 @@ jobs:
         working-directory: live
         run: |
           for season in winter spring summer autumn; do SEASON=$season node check.mjs walk & all="$all $!"; done
-          for one in $all; do wait $one; done
+          for one in $all; do wait "$one"; done
+      - name: Mark the staged HTML with this revision
+        run: node .github/actions/live-audio/stamp.mjs dist/index.html dist/first/index.html
       - name: Upload the painting
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -43,6 +45,8 @@ jobs:
           path: dist
 
   deploy:
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-24.04
@@ -57,3 +61,29 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  live-audio:
+    name: Live audio (${{ matrix.view }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - view: Rooftop
+            profile: '{"day":"?review&season=summer&at=12.5&sky=clear","weather":"?review&season=winter&sky=snow&at=12.5","quiet":"after hours","vehicle":"leaving the garage"}'
+          - view: Original
+            profile: '{"view":"first/","day":"?review&seed=Detroit","preset":"tables outside","weather":"rush in rain","quiet":"after hours"}'
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions/live-audio
+          sparse-checkout-cone-mode: false
+      - uses: ./.github/actions/live-audio
+        with:
+          page-url: ${{ needs.deploy.outputs.page_url }}
+          profile: ${{ matrix.profile }}
