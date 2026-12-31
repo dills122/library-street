@@ -40,5 +40,24 @@ class Plow(unittest.TestCase):
             assert np.mean([at(x, y) > .55 for x, y in inside]) > .97
 
 
+class Hold(unittest.TestCase):
+    """How long snow lies at each spot of the ground, for the days on which it melts."""
+    H = P.holds(V, np.zeros(V.shape, bool))
+
+    def test_lanes_go_first_then_the_walks_and_the_bank_along_the_curb_last(self):
+        X, Y = np.meshgrid(G.X0 + (np.arange(V.shape[1]) + .5) * P.STEP, G.Y0 + (np.arange(V.shape[0]) + .5) * P.STEP); curb = -G.road_sdf(X, Y); H = self.H
+        assert H[V > .9].max() < .16; assert .4 < np.median(H[curb < -1.5]) < .6; assert H[(np.abs(curb + .15) < .5) & (V < .3)].min() > .85, 'but for the crossings'; assert (H[np.abs(curb + .15) < .5] > .85).mean() > .94; assert np.median(H[(curb < -.8) & (V > .6)]) < .4, 'a shovelled walk is clear early'
+
+    def test_grass_keeps_it_longer_than_stone(self):
+        lawn = np.zeros(V.shape, bool); lawn[495:510, 480:495] = True; assert P.holds(V, lawn)[lawn].min() > .7
+
+    def test_both_come_out_of_the_file_as_they_went_in(self):
+        import tempfile
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as t:
+            P.save(V, self.H, t + '/a.webp'); a = np.flipud(np.asarray(Image.open(t + '/a.webp').convert('RGB'), np.float32) / 255); assert os.path.getsize(t + '/a.webp') < 260e3, os.path.getsize(t + '/a.webp')
+        for k, v in enumerate((V, self.H)):
+            assert np.abs(a[..., k] - v).mean() < .012 and np.percentile(np.abs(a[..., k] - v), 99.5) < .09, (k, np.abs(a[..., k] - v).mean())
+
 if __name__ == '__main__':
     unittest.main()

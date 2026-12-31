@@ -2,6 +2,7 @@
 
   python3 with bpy: pack.py parts summer-view 8       (then 4, 2, 1; the sizes can run side by side, 2 and 1 need the sharper pieces rendered)
   python3 with bpy: pack.py parts autumn-view 8 summer-view       (a season made out of another by parts.py vary: what is the same is not written twice)
+  python3 with bpy: pack.py colors                    (winter without its snow: colors, and how the light changes)
   python3 with bpy: pack.py looks                     (the color recipe)
 
 Each piece becomes six pictures, one after another in one file (each begins with RIFF and its own length; whatever opens the file shows the first):
@@ -149,6 +150,38 @@ def bounce(src, dst):
         picture(f'{dst}/{s}.webp', ((x / 2).clip(0, 1) ** .5 * 255 + .5).astype(np.uint8), q=92)
 
 
+def dimmer(bare, snow):
+    """How much of the light is left where no snow throws it back: from the sky overhead, from its sides, and from lamps and shops. Two looks from parts.py, smoothed without crossing edges."""
+    of = lambda L: np.stack([L['light'][..., 0], L['light'][..., 1:4].mean(-1), L['light'][..., 4:6].mean(-1)], -1).astype(np.float32); a, b = of(bare), of(snow); h, w = b.shape[:2]; s = bare['z'].shape[1] // w; z = np.log2(np.maximum(bare['z'][s // 2::s, s // 2::s][:h, :w], 1))[..., None]
+    for step in (1, 2, 4, 2, 1):
+        A, B, W = np.zeros_like(a), np.zeros_like(b), 0
+        for dy in range(-2, 3):
+            for dx in range(-2, 3):
+                g = lambda v: np.roll(v, (dy * step, dx * step), (0, 1)); k = math.exp(-(dx * dx + dy * dy) / 4) * np.exp(-((g(z) - z) * 9) ** 2); A += g(a) * k; B += g(b) * k; W = W + k
+        a, b = A / W, B / W
+    e = .004; return ((a + e) / (b + e)).clip(0, 1)
+
+
+def colored(load, have, q, i, j):
+    """The colors and distances of a piece, put together from the sharpest there are, as the whole pieces are."""
+    r = recipe(have, q, i, j)
+    if len(r) == 1:
+        return load(*r[0])
+    a = [colored(load, have, *p) for p in r]; join = lambda k: np.concatenate([np.concatenate([a[0][k], a[1][k]], 1), np.concatenate([a[2][k], a[3][k]], 1)], 0); return dict(K=half(join('K')), z=join('z')[::2, ::2])
+
+
+def colors(name='bare-view', base='summer-view', under='winter-view'):
+    """Winter without its snow: only the colors, for every piece the snowy picture has, and how the light changes. The page mixes the two (live/stage.js)."""
+    src, dst = f'{HERE}/build/parts', f'{OUT}/{name}'; os.makedirs(dst, exist_ok=True); cam = json.load(open(f'{src}/{name}-1-0-0s0.json')); have = {tuple(map(int, m.groups())) for f in os.listdir(src) if (m := re.fullmatch(re.escape(name) + r'-(\d+)-(\d+)-(\d+)(?:k\.exr|\.same)', f))}
+
+    def load(q, i, j):
+        own = f'{src}/{name}-{q}-{i}-{j}k.exr'; f, c = channels(own if os.path.exists(own) else f'{src}/{base}-{q}-{i}-{j}a.exr'); return dict(K=f('Diffuse Color') + .5 * f('Glossy Color') + .02, z=next(c[k] for k in c if 'Depth.Z' in k))
+    for q, i, j in sorted(json.load(open(f'{OUT}/{under}/plate.json'))['tiles'], reverse=True):
+        L = colored(load, have, q, i, j); sky, _, _ = prepare(L, cam, q, i, j); L, _ = cutout({**L, 's': L['K'], 'l': L['K']}, sky); n = np.random.default_rng(1).random(L['K'].shape) - .5
+        picture(f'{dst}/{q}-{i}-{j}.webp', (L['K'].clip(0, 1) ** .5 * 255 + .5 + n).clip(0, 255).astype(np.uint8)); print('colors', q, i, j, os.path.getsize(f'{dst}/{q}-{i}-{j}.webp') >> 10, 'KB', flush=True)
+    bounce(f'{src}/{name}', dst); looks_ = [np.load(f'{src}/{s}-look.npz') for s in (name, under)]; picture(f'{dst}/light.webp', (dimmer(*looks_) * 255 + .5).astype(np.uint8), q=95)
+
+
 def recipe(have, q, i, j):
     """Which rendered or packed pieces a piece is made from: itself, or the four sharper ones it covers, or nothing."""
     ok = lambda q, i, j: bool(recipe(have, q, i, j)); four = [(2 * q, 2 * i + a, 2 * j + b) for b in (0, 1) for a in (0, 1)]
@@ -205,4 +238,4 @@ def looks():
 
 
 if __name__ == '__main__':
-    a = sys.argv[1:] if '--' not in sys.argv else sys.argv[sys.argv.index('--') + 1:]; looks() if a[0] == 'looks' else parts(*a[1:])
+    a = sys.argv[1:] if '--' not in sys.argv else sys.argv[sys.argv.index('--') + 1:]; looks() if a[0] == 'looks' else colors(*a[1:]) if a[0] == 'colors' else parts(*a[1:])

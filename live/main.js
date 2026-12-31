@@ -3,7 +3,7 @@ import { Stage } from './stage.js'
 import { Day, sun } from './day.js'
 import { Shade } from './shade.js'
 import { Clock, dayOf, hourOf, sunlit } from './clock.js'
-import { SEASONS, seasonOn, weather, festive, plowed, roofOpen } from './season.js'
+import { SEASONS, seasonOn, weather, festive, plowed, roofOpen, lying, left } from './season.js'
 import { wanted, take, saved } from './wish.js'
 import { Garlands } from './garlands.js'
 import { ASPECT } from './pieces.js'
@@ -43,7 +43,7 @@ try {
   // finest brush and full size to begin with
   const STEPS = [[5, 1440], [4, 1440], [4, 1080], [3, 900]], resize = (w, h, step) => { const [fine, tall] = still ? [+(q.get('fine') ?? 5), 1440] : STEPS[step], k = still ? 1 : Math.min(devicePixelRatio, tall / h); gl.setSize(Math.round(w * k) & ~1, Math.round(h * k) & ~1, false); stage.size(canvas.width, canvas.height, { fine }) }
   // the light for one moment. The sun is moved in steps of a few seconds, far too small to see
-  let shown = null; const moment = (all) => { if (shown != null && Math.abs(all - shown) < 1e-4) return; shown = all; const ms = sunlit(all), D = day.at(ms, hourOf(all), weather(all, sky)), s = sun(Math.floor(ms / 4000) * 4000), c = Math.cos(s.el * Math.PI / 180); stage.sunDir = [Math.sin(s.az * Math.PI / 180) * c, Math.cos(s.az * Math.PI / 180) * c, Math.sin(s.el * Math.PI / 180)]; stage.G.uPlow.value = plowed(all, sky); stage.moment(D, (all % 1536) * .5) }
+  let shown = null, lies = { thick: 0, worn: 0, wet: 0 }; const moment = (all) => { if (shown != null && Math.abs(all - shown) < 1e-4) return; shown = all; const ms = sunlit(all), D = day.at(ms, hourOf(all), weather(all, sky)), s = sun(Math.floor(ms / 4000) * 4000), c = Math.cos(s.el * Math.PI / 180); stage.sunDir = [Math.sin(s.az * Math.PI / 180) * c, Math.cos(s.az * Math.PI / 180) * c, Math.sin(s.el * Math.PI / 180)]; stage.G.uPlow.value = plowed(all, sky); stage.snows(lies = lying(all, sky)); stage.moment(D, (all % 1536) * .5) }
   /** t: the clock feet and wheels go by, in seconds. all: hours. crowd: whether anybody is out. run: how fast the day goes */
   function draw(t, view, painted = true, crowd = true, all = 21.4667, run = 1) {
     all = seen(all); moment(all); stage.look(view); stage.marks.n = 0; let list = [], { cast, traffic, roof, inside, train, cars, bodies } = api; crowd &&= !!cast
@@ -54,7 +54,7 @@ try {
       // and up on the garage's roof
       const top = roof.at(t)
       audio?.frame({ t, view, all, run, sky, season: time, plate: stage.P, list, walkers: stage.people,
-        tables: cast.laid, garage: top, road: stage.G.uPlow.value })
+        tables: cast.laid, garage: top, road: stage.melts ? Math.max(stage.G.uPlow.value, 1 - left(.1, lies)) : stage.G.uPlow.value, snowy: stage.lies > .45 })
       stage.people = [...stage.people, ...cast.upstairs(top.folk, top.deck, bodies, stage)]; stage.floor = top.deck
       for (const c of top.cars) { const x = Math.cos(c.d), y = Math.sin(c.d), at = (a) => [c.x + x * a, c.y + y * a]; if (c.z > -.3) stage.shadow(...at(-1.6), ...at(1.6), 1.05, 1.05, [.8, .78, .72], 2); if (c.on && c.z > -1) stage.beam(...at(1.6), ...at(13), .8, 2.5, BEAM.map((v) => v * stage.D.lamps)) }
       // and on the floors below it, where headlights are on by day too

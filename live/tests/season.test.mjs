@@ -1,5 +1,5 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict'
-import { SEASONS, seasonOn, weather, patio, festive, plowed, roofOpen } from '../season.js'
+import { SEASONS, SKIES, seasonOn, weather, patio, festive, plowed, roofOpen, lying, left } from '../season.js'
 import { fromKey, sunTimes } from '../clock.js'
 import { walkers, diners, wants } from '../hours.js'
 const JAN = Date.UTC(2026, 0, 1) / 36e5
@@ -9,11 +9,30 @@ test('a season begins at midnight, also in a leap year', () => {
   assert.equal(seasonOn(at('2028-02-29', 12)), 'winter'); assert.equal(seasonOn(at('2027-01-01')), 'winter'); assert.equal(seasonOn(13), 'summer', 'a bare hour is one in June')
   for (const [name, s] of Object.entries(SEASONS)) assert.equal(seasonOn(s.day + 12), name)
 })
-test('it snows on more than half of the winter days, never outside winter, and never from one moment to the next', () => {
-  let days = 0, n = 0; for (let d = at('2026-12-01'); d < at('2027-03-16'); d += 24) { n++; let most = 0; for (let h = 0; h < 24; h += .25) most = Math.max(most, weather(d + h).snow); if (most > .2) days++ } assert.ok(days / n >= .5 && days / n <= .75, `${days} of ${n}`)
+// Detroit's airport, 1 December to 15 March, the ten winters from 2016 to 2026 (NOAA, USW00094847): snow fell on 27 % of the days, on two thirds of those less than an inch; no snow lay on 52 %, a trace on 11 %, an inch or more on 38 %
+test('it snows as often as it does in Detroit, and as much of it lies', () => {
+  const by = {}; let n = 0, fell = 0, inch = 0, bare = 0, thin = 0, deep = 0, sum = 0
+  for (let y = 2026; y < 2046; y++) for (let d = at(`${y}-12-01`); d < at(`${y + 1}-03-16`); d += 24) { let most = 0, up = 0; for (let h = .5; h <= 24; h += .5) { most = Math.max(most, weather(d + h).snow); up += Math.max(0, lying(d + h).fallen - lying(d + h - .5).fallen) } const lies = lying(d + 7).inches, m = new Date(d * 36e5).getUTCMonth(); n++; if (up >= .1) { fell++; assert.ok(most > .1) } if (up >= 1) inch++; sum += up; if (lies < .05) bare++; else if (lies < 1) thin++; else deep++; const b = by[m] ??= [0, 0]; b[0]++; if (up >= .1) b[1]++ }
+  const pc = (k) => k / n * 100, near = (k, want, off, what) => assert.ok(Math.abs(k - want) <= off, `${what}: ${k.toFixed(1)}, in Detroit ${want}`)
+  near(pc(fell), 27, 4, 'days it snows'); near(pc(inch), 9.5, 2.5, 'days with an inch'); near(pc(bare), 52, 6, 'days without snow on the ground'); near(pc(thin), 11, 5, 'days with a dusting'); near(pc(deep), 38, 6, 'days with an inch lying'); near(sum / 20, 33, 7, 'inches a winter')
+  const m = (k) => by[k][1] / by[k][0]; assert.ok(m(0) > m(11) && m(1) > m(2), 'January and February have the most of it')
+})
+test('about half of the winter is gray, and the sun is out for days as well', () => { let grey = 0, clear = 0, n = 0; for (let y = 2026; y < 2036; y++) for (let d = at(`${y}-12-01`); d < at(`${y + 1}-03-16`); d += 24) for (const h of [9, 12, 15]) { const g = weather(d + h).grey; n++; if (g > .5) grey++; if (g < .1) clear++ } assert.ok(grey / n > .4 && grey / n < .6, `${grey / n}`); assert.ok(clear / n > .28, `${clear / n}`) })
+test('the winter begins and ends bare, so autumn and spring find the street as they know it', () => { for (let y = 2026; y < 2066; y++) for (const h of [at(`${y}-12-01`, .01), at(`${y + 1}-03-16`) - .01]) { const l = lying(h); assert.ok(l.thick * (1 - Math.min(1, l.worn)) < .01 && l.inches < .02, `${y}: ${l.inches}`); assert.ok(l.wet < .05) } for (const k of ['2027-05-05', '2027-07-04', '2027-10-18']) assert.deepEqual(lying(at(k, 12)), { thick: 0, worn: 0, wet: 0, inches: 0, fallen: 0 }); assert.equal(lying(13).thick, 0) })
+test('snow comes and goes slowly on every spot: streets and ledges go first, the banks along the curb last', () => {
+  let some = 0; for (const [from, to] of [['2026-12-01', '2027-03-16'], ['2030-12-01', '2031-03-16']]) { let last = null; for (let h = at(from); h < at(to); h += .05) { const l = lying(h), v = [.05, .3, .5, .65, .8, .95].map((s) => left(s, l)); for (let i = 0; i < v.length; i++) { assert.ok(v[i] >= 0 && v[i] <= 1); if (last) assert.ok(Math.abs(v[i] - last[i]) < .2, `${h}: ${last[i]} ${v[i]}`); if (i && l.worn > .05) assert.ok(v[i] >= v[i - 1] - 1e-9) } if (v[5] > .5 && v[1] < .1) some++; last = v } } assert.ok(some > 200, 'melting takes its time')
+  assert.deepEqual([.05, .5, .95].map((s) => left(s, { thick: 1, worn: 0 })), [1, 1, 1]); assert.deepEqual([.05, .5, .95].map((s) => left(s, { thick: 0, worn: .4 })), [0, 0, 0]); assert.deepEqual([.05, .5, .95].map((s) => left(s, { thick: 1, worn: 1.1 })), [0, 0, 0])
+})
+test('to order: every kind of winter day, whatever the date', () => {
+  assert.deepEqual(Object.keys(SKIES), ['any', 'clear', 'gray', 'dusting', 'snow', 'after', 'thaw']); const d = at('2027-02-03')
+  for (let h = 0; h < 24; h += 2) { const see = (sky) => { const l = lying(d + h, sky); return { ...weather(d + h, sky), road: left(.05, l), walk: left(.5, l), bank: left(.93, l), ...l } }, clear = see('clear'), gray = see('gray'), dusting = see('dusting'), snow = see('snow'), after = see('after'), thaw = see('thaw')
+    assert.ok(clear.bank === 0 && clear.grey === 0 && !clear.wet); assert.ok(gray.bank === 0 && gray.grey > .6); assert.ok(dusting.road < .3 && dusting.bank > .4 && dusting.bank < .95); assert.ok(snow.road === 1 && snow.snow > .4); assert.ok(after.walk > .9 && after.grey === 0 && after.snow === 0); assert.ok(thaw.walk < .1 && thaw.bank > .9 && thaw.wet > .5) }
+  for (const sky of Object.keys(SKIES)) { assert.equal(roofOpen(d + 12, sky) || sky === 'any', sky !== 'snow' ); assert.deepEqual(weather(at('2027-07-20', 5), sky), { grey: 0, snow: 0 }) }
+})
+test('never from one moment to the next', () => {
   let last = weather(at('2026-12-01')); for (let h = at('2026-12-01'); h < at('2027-01-10'); h += 1 / 60) { const w = weather(h); assert.ok(w.snow >= 0 && w.snow <= 1 && w.grey >= 0 && w.grey <= 1); assert.ok(Math.abs(w.snow - last.snow) < .03 && Math.abs(w.grey - last.grey) < .03, `${h}`); assert.ok(w.snow < .05 || w.grey > .5, 'snow falls out of a cloud'); last = w }
   for (const k of ['2027-03-16', '2027-05-05', '2027-07-04', '2027-10-18', '2027-11-30']) for (let h = 0; h < 24; h += .5) assert.equal(weather(at(k, h)).snow, 0)
-  assert.equal(weather(at('2026-12-28', 17.33)).snow > .3, true, 'the evening that was painted first'); assert.deepEqual(weather(at('2026-12-28', 17.33), 'clear'), { grey: 0, snow: 0 }); for (let h = 0; h < 24; h++) assert.ok(weather(at('2027-01-20', h), 'snow').snow > .4); assert.equal(weather(at('2027-07-20', 5), 'snow').snow, 0)
+  assert.deepEqual(weather(at('2026-12-28', 17.33), 'clear'), { grey: 0, snow: 0 }); for (let h = 0; h < 24; h++) assert.ok(weather(at('2027-01-20', h), 'snow').snow > .4); assert.equal(weather(at('2027-07-20', 5), 'snow').snow, 0)
 })
 test('garlands go up in the days after the fourth Thursday of November and come down in early January', () => {
   const up = (k, h = 12) => festive(at(k, h)).up

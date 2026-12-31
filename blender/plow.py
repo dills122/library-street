@@ -1,6 +1,6 @@
 """Which snow goes from the streets, and in what order, for the live painting: wheel tracks first, then the lanes, the gutters hardly ever, lawns and islands never.
 
-  python3 with bpy: plow.py        after ground.py. Writes ../live/data/winter/road.webp (the ground without snow) and clear.webp (how readily each spot clears)
+  python3 with bpy: plow.py        after ground.py. Writes ../live/data/winter/road.webp (the ground without snow) and clear.webp (red: how readily the plow clears each spot; green: how long snow holds there when it melts)
 """
 import json
 import math
@@ -56,12 +56,23 @@ def order(ways, step=STEP):
     return np.clip(v * smooth(.5, 3., edge), 0, 1).astype(np.float32)
 
 
+def holds(clear, grass):
+    """How long snow lies on each spot of the ground when it goes by itself, 0 to 1: driven lanes first, then the walks, then the grass, and the bank the plow has pushed up along the curb last."""
+    H, W = clear.shape; X, Y = np.meshgrid(G.X0 + (np.arange(W) + .5) * STEP, G.Y0 + (np.arange(H) + .5) * STEP); curb = -G.road_sdf(X, Y)
+    v = np.where(curb > 0, 1 - .95 * clear, np.where(grass, .8, .5 - .3 * clear)); return np.where((np.abs(curb + .15) < .75) & (clear < .3), .93, v).astype(np.float32)
+
+
+def save(clear, hold, path):
+    from PIL import Image
+    a = np.stack([clear, hold, hold * 0], -1); Image.fromarray((np.flipud(a) * 255 + .5).astype(np.uint8)).save(path, lossless=True, quality=100, method=6)
+
+
 if __name__ == '__main__':
     from PIL import Image
     out = f'{HERE}/../live/data/winter'
     v = order(lanes())
-    Image.fromarray((np.flipud(v) * 255 + .5).astype(np.uint8)).convert('RGB').save(f'{out}/clear.webp', quality=82, method=6)
     Image.MAX_IMAGE_PIXELS = None
-    im = Image.open(f'{HERE}/build/ground-color.png').convert('RGB')
+    im = Image.open(f'{HERE}/build/ground-color.png').convert('RGB'); c = np.flipud(np.asarray(im.resize(v.shape[::-1], Image.BOX), np.float32))
+    save(v, holds(v, c[..., 1] > 1.25 * c[..., 2]), f'{out}/clear.webp')
     im.resize((im.width * 2 // 5, im.height * 2 // 5), Image.LANCZOS).save(f'{out}/road.webp', quality=62, method=6)
     print({f: os.path.getsize(f'{out}/{f}') for f in ('clear.webp', 'road.webp')}, 'clear at once', float((v > .9).mean()), 'never', float((v < .05).mean()))

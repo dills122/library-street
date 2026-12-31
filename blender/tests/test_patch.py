@@ -48,6 +48,9 @@ class Vary(unittest.TestCase):
     def test_a_shadow_that_is_gone_counts_as_a_difference(self):
         a, b = self.looks(); b['light'][20:26, 30:40] = 1.4; m = parts.differs(a, b, 40); self.assertTrue(m[10:13, 15:20].all()); self.assertLess(m.mean(), .1)
 
+    def test_other_light_is_no_difference_where_only_colors_are_wanted(self):
+        a, b = self.looks(); b['light'][20:26, 30:40] = 1.4; self.assertFalse(parts.differs(a, b, 40, lit=False).any()); b['K'][40:60, 40:60] += .2; self.assertTrue(parts.differs(a, b, 40, lit=False).any())
+
     def test_boxes_close_together_become_one_and_far_ones_do_not(self):
         m = np.zeros((20, 40), bool); m[2:5, 2:5] = m[2:5, 7:10] = True; self.assertEqual(len(parts.boxes(m, 0)), 2); self.assertEqual(parts.boxes(m, 8), [(2 / 40, 2 / 20, 10 / 40, 5 / 20)]); m[15:18, 30:35] = True; self.assertEqual(len(parts.boxes(m, 8)), 2)
 

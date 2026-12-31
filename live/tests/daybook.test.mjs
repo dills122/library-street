@@ -8,11 +8,16 @@ test('every hour has a name, and the day has its moments in order', () => {
   const names = new Set(); for (let h = 0; h < 24; h += .1) { const s = phase(h); assert.ok(typeof s === 'string' && s.length > 4 && s.length < 30, `${h}`); names.add(s) } assert.ok(names.size >= 9)
   for (const all of [12, ...['2026-12-28', '2027-05-05', '2027-06-20', '2026-10-18'].map((k) => fromKey(k) + 9)]) { const M = moments(all, 'any'); assert.ok(M.length >= 6); const d = Math.floor(all / 24) * 24; M.reduce((a, m) => { assert.ok(m.all > a && m.all < d + 24 && m.title, `${m.title} ${m.all - d}`); return m.all }, d) }
 })
+test('a gray day without snow keeps its hours but has no sun in them, and the morning after a snowfall is named', () => {
+  const gray = fromKey('2026-12-04'); for (let h = 0; h < 24; h += .1) assert.doesNotMatch(phase(gray + h), /snow|sun|golden|first light/i, `${h}`); assert.equal(phase(gray + 12.5), 'Lunch hour'); for (const m of moments(gray + 9, 'any')) assert.doesNotMatch(m.title, /snow|sun|golden|first light/i)
+  assert.equal(phase(fromKey('2026-12-10') + 9.5), 'The morning after the snow'); assert.equal(phase(fromKey('2027-02-03') + 9.5, 'after'), 'The morning after the snow'); assert.equal(phase(fromKey('2027-02-03') + 13, 'thaw'), 'The snow is melting'); assert.equal(phase(fromKey('2027-02-03') + 13, 'clear'), 'Lunch hour')
+  const soon = fromKey('2026-12-09') + 24; let named = false; for (let h = soon - 24; h < soon; h += .1) if (phase(h) === 'Snow in the air') { named = true; assert.ok([0, 1, 2, 3].some((k) => weather(h + k).snow > .05 || weather(h - k).snow > .05)) } assert.ok(named)
+})
 test('in winter nobody lunches on the sidewalk, and the first snow of the day is a moment', () => {
-  const d = fromKey('2026-12-28'), names = moments(d + 9, 'any'); for (let h = 0; h < 24; h += .1) assert.ok(!/sidewalk|tables/.test(phase(d + h)), `${h}`); assert.ok(!names.some((m) => /sidewalk|tables/.test(m.title)))
+  const d = fromKey('2026-12-09'), names = moments(d + 9, 'any'); for (let h = 0; h < 24; h += .1) assert.ok(!/sidewalk|tables/.test(phase(d + h)), `${h}`); assert.ok(!names.some((m) => /sidewalk|tables/.test(m.title)))
   const snow = names.find((m) => /snow/i.test(m.title)); assert.ok(snow && weather(snow.all).snow > .3); assert.ok(names.some((m) => /garland/i.test(m.title))); assert.ok(!moments(d + 9, 'clear').some((m) => /snow/i.test(m.title))); assert.ok(moments(fromKey('2027-02-10') + 9, 'clear').every((m) => !/garland/i.test(m.title)))
-  assert.match(phase(d + 17.6, 'any'), /snow/i); assert.doesNotMatch(phase(d + 17.6, 'clear'), /snow/i); assert.equal(phase(fromKey('2026-12-29') + 7.9), 'First light')
-  for (const m of moments(d + 9, 'snow')) assert.ok(!/sun|golden|first light/i.test(m.title), `${m.title} under a gray sky`); for (let h = 0; h < 24; h += .1) if (weather(d + h).grey > .7) assert.match(phase(d + h), /snow/i)
+  assert.match(phase(d + 17.6, 'any'), /snow/i); assert.doesNotMatch(phase(d + 17.6, 'clear'), /snow/i); assert.equal(phase(fromKey('2026-12-20') + 7.9), 'First light')
+  for (const m of moments(d + 9, 'snow')) assert.ok(!/sun|golden|first light/i.test(m.title), `${m.title} under a gray sky`); for (let h = 0; h < 24; h += .1) if (weather(d + h).snow > .25) assert.match(phase(d + h), /snow/i)
 })
 test('on an upright phone a place still shows its whole front', () => {
   for (const p of PLACES) { const [x, y] = whereabouts(plate, p.at), far = Math.hypot(...p.at.map((v, i) => v - plate.eye[i])), wide = (a) => { const f = framed({ cx: x, cy: y, h: closeUp(p.h, a) }, a); return f.w / (16 / 9) * 2 * plate.tan * far }; assert.ok(wide(9 / 19.5) > 8.4, `${p.name} shows ${wide(9 / 19.5).toFixed(1)} m`); assert.equal(closeUp(p.h, 16 / 9), p.h) }

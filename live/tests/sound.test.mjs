@@ -7,7 +7,7 @@ import { terraceState } from '../terrace.js'
 import { mixLevels } from '../detroit.js'
 import { Roof, ROUND, SPOTS, garageVisit } from '../roof.js'
 import { activityMix, DEFAULT_STREET_VOLUME } from '../kit/page/sound/adaptive.js'
-import { whereabouts } from '../pieces.js'
+import { whereabouts, ASPECT } from '../pieces.js'
 import { SEASONS, plowed } from '../season.js'
 const data = (file) => JSON.parse(readFileSync(new URL('../data/' + file + '.json', import.meta.url)))
 const train = new Train(data('track'))
@@ -186,6 +186,11 @@ test('garage sound follows the roof at its actual height, respects pause and fix
   assert(!engine(at(start, away)))
   assert.equal(at(start, focus, false).events.length, 0)
   assert.equal(at(start + 3, view).events.length, 0)
+})
+
+test('steps crunch where snow lies, and click on a bare winter sidewalk', () => {
+  const all = SEASONS.winter.day + 17, p = { x: 20, y: 60, z: 0, k: 1, v: 1.2, f: { id: 4 } }, [u, v] = whereabouts(scene.plate, [p.x, p.y, 1]), h = .1, view = { x: u - ASPECT * h / 2, y: v - h / 2, w: ASPECT * h, h }, steps = (snowy) => terraceState({ ...scene, all, season: 'winter', walkers: [p], view, snowy }, true, true).events.filter((e) => e.group === 'steps').map((e) => e.key)
+  assert.deepEqual(steps(true), ['crunch']); assert.deepEqual(steps(false), ['heel']); assert.deepEqual(steps(undefined), ['crunch'])
 })
 
 test('a freshly covered lane softens the same pass after the flakes stop', () => {

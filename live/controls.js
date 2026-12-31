@@ -1,6 +1,6 @@
 // Everything around the picture: live and visits, the track of the day, the daybook, and leaning in. It opens live and comes back to it.
 import { Clock, dayOf, hourOf, keyOf, timeLabel, dateLabel, sunTimes } from './clock.js'
-import { SEASONS, seasonOn } from './season.js'
+import { SEASONS, SKIES, seasonOn } from './season.js'
 import { leave } from './wish.js'
 import { STYLES, chosen, after, withStyle } from './styles.js'
 import { View, closeUp } from './view.js'
@@ -56,7 +56,7 @@ export function open({ audio, clock, canvas, stage, resize, draw, STEPS, wish, a
   const lean = (p) => { place = p; const [x, y] = stage.whereabouts(p.at); view.goal = { cx: x, cy: y, h: closeUp(p.h, view.a) }; view.hold(); lens(); stale = 90 }
   $('#places').append(...PLACES.map((p) => { const b = row(p.name, '', p.note); b.addEventListener('click', () => { book.close(); lean(p) }); return b }))
   $('#seasons').append(...['winter', 'spring', 'summer', 'autumn'].map((k) => { const b = el('button', SEASONS[k].name); b.dataset.season = k; b.setAttribute('aria-pressed', k === season); b.addEventListener('click', () => turn(k)); return b })); $('#air').hidden = season !== 'winter'
-  $('#air').append(...[['any', 'As it comes'], ['clear', 'Clear'], ['snow', 'Snow']].map(([k, name]) => { const b = el('button', name); b.dataset.sky = k; b.addEventListener('click', () => { book.close(); air(k) }); return b }))
+  $('#air').append(...Object.entries(SKIES).map(([k, { name }]) => { const b = el('button', name); b.dataset.sky = k; b.addEventListener('click', () => { book.close(); air(k) }); return b }))
   const list = () => { for (const b of $('#air').children) b.setAttribute('aria-pressed', b.dataset.sky === sky); $('#moments').replaceChildren(...moments(seen(clock.all), sky).map((m) => { const b = row(m.title, timeLabel(m.all)); b.addEventListener('click', () => { book.close(); go(dayOf(clock.all) + hourOf(m.all)) }); return b })) }
   const read = () => { if (book.open) return; list(); book.showModal(); book.scrollTop = 0 }; for (const k of ['#book', '#cue']) $(k).addEventListener('click', read); $('#close').addEventListener('click', () => book.close()); book.addEventListener('click', (e) => { if (e.target === book) book.close() }); book.addEventListener('close', () => reveal())
 

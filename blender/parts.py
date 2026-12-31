@@ -91,7 +91,7 @@ def state(part, season='summer'):
         if not o:
             L = bpy.data.lights.new(n, 'SUN'); L.angle = math.radians(.6); o = bpy.data.objects.new(n, L); sc.collection.objects.link(o)
         o.data.energy = math.pi; o.rotation_euler = (math.radians(90 - el), 0, math.radians(180 - az)); o.hide_render = False
-    tag = part == 't'
+    tag = part == 't'; flat = part in 'tk'          # k: a's colors and distances alone, in the dark, which takes a fraction of the time
     for m in bpy.data.materials:
         if tag and m.node_tree and 'tag' not in m.node_tree.nodes:      # everything without a number is black there, or numbers would shine on it
             t = m.node_tree; e = t.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (0, 0, 0, 1); o = t.nodes.new('ShaderNodeOutputMaterial'); o.name = 'tag'; t.links.new(e.outputs[0], o.inputs['Surface'])
@@ -100,7 +100,7 @@ def state(part, season='summer'):
                 n.outputs[0].default_value = knobs[n.label[5:]]
             if n.type == 'OUTPUT_MATERIAL' and 'tag' in m.node_tree.nodes:
                 n.is_active_output = (n.name == 'tag') == tag
-    y = sc.cycles; y.pixel_filter_type = 'BOX' if tag else 'BLACKMAN_HARRIS'; y.filter_width = .01 if tag else 1.5; y.max_bounces = 0 if tag else 6; y.diffuse_bounces = y.glossy_bounces = y.transmission_bounces = 0 if tag else 3; y.use_adaptive_sampling = not tag and part[0] != 's'; y.use_denoising = not tag and part[0] != 's'
+    y = sc.cycles; y.pixel_filter_type = 'BOX' if tag else 'BLACKMAN_HARRIS'; y.filter_width = .01 if tag else 1.5; y.max_bounces = 0 if flat else 6; y.diffuse_bounces = y.glossy_bounces = y.transmission_bounces = 0 if flat else 3; y.use_adaptive_sampling = not flat and part[0] != 's'; y.use_denoising = not flat and part[0] != 's'
 
 
 def go(view, season, sets, samples, only='', folder=PARTS, width=W):
@@ -139,13 +139,15 @@ def redo(path, out, view, season, piece, at, samples, width=W):
         r.border_min_x, r.border_max_x = (i * width + x0 + e) / (width * q), (i * width + x1 + e) / (width * q); r.border_min_y, r.border_max_y = 1 - (j * h + y1 - e) / (h * q), 1 - (j * h + y0 - e) / (h * q)
         bpy.ops.render.render(write_still=True)
         with OpenEXR.File(bit + '.exr', separate_channels=True) as g:
-            new.append([{k: c.pixels.copy() for k, c in b.channels.items()} for b in g.parts])
+            new.append({k: c.pixels.copy() for b in g.parts for k, c in b.channels.items()})
     r.use_persistent_data = False
     with OpenEXR.File(path, separate_channels=True) as f:
         for (x0, y0, x1, y1), g in zip(at, new):
-            for a, b in zip(f.parts, g, strict=True):
+            for a in f.parts:
                 for k, c in a.channels.items():
-                    n = b[k]; assert n.shape == (y1 - y0, x1 - x0), (n.shape, at); c.pixels = paste(c.pixels, n, x0, y0, 12 if any(s in k for s in ('Combined', 'Diffuse', 'Glossy')) and part != 't' else 0)
+                    if part == 'k' and k not in g:          # what only the denoiser needed
+                        continue
+                    n = g[k]; assert n.shape == (y1 - y0, x1 - x0), (n.shape, at); c.pixels = paste(c.pixels, n, x0, y0, 12 if any(s in k for s in ('Combined', 'Diffuse', 'Glossy')) and part != 't' else 0)
         f.write(out + '.new')
     os.replace(out + '.new', out)
     for e in ('.exr', '.json'):
@@ -165,10 +167,13 @@ def tiled(a, across):
     s = a.shape[1] // across; a = np.pad(a, ((0, -a.shape[0] % s), (0, 0), (0, 0)), 'edge'); return a.reshape(a.shape[0] // s, s, across, s, -1).mean((1, 3))
 
 
-def differs(a, b, across=80):
-    """Which tiles of the picture show something else in another season, with the tiles next to them, or stand in other light."""
+def differs(a, b, across=80, lit=True):
+    """Which tiles of the picture show something else in another season, with the tiles next to them, or, if lit, stand in other light."""
     seen = (np.abs(a['K'] - b['K']).max(-1) > .012) | (np.abs(a['z'] - b['z']) > .004 * np.minimum(a['z'], b['z'])); m = np.pad(tiled(seen[..., None].astype(np.float32), across)[..., 0] > .002, 1)
-    m = np.max([np.roll(m, (y, x), (0, 1)) for y in (-1, 0, 1) for x in (-1, 0, 1)], 0)[1:-1, 1:-1]; p, q = tiled(a['light'], across), tiled(b['light'], across); return m | ((np.abs(p - q) / (.5 * (p + q) + .05)).max(-1) > .08)
+    m = np.max([np.roll(m, (y, x), (0, 1)) for y in (-1, 0, 1) for x in (-1, 0, 1)], 0)[1:-1, 1:-1]
+    if not lit:
+        return m
+    p, q = tiled(a['light'], across), tiled(b['light'], across); return m | ((np.abs(p - q) / (.5 * (p + q) + .05)).max(-1) > .08)
 
 
 def boxes(m, spare=0):
@@ -210,17 +215,18 @@ def look(view, season, folder=PARTS):
     np.savez_compressed(path + '.npz', light=np.concatenate(L, -1), **near); os.remove(path + '.exr'); os.remove(path + '.json')
 
 
-def vary(view, season, sets, base, samples=32, folder=PARTS):
-    """The pieces of a season made from another season's: a piece that looks the same is only marked as such, in the others the places that differ are rendered again."""
-    m = differs(*(np.load(f'{folder}/{s}-{view}-look.npz') for s in (base, season))); print('differs in', round(float(m.mean()) * 100), '% of the picture', flush=True)
+def vary(view, season, sets, base, samples=32, folder=PARTS, only='abwt'):
+    """The pieces of a season made from another season's: a piece that looks the same is only marked as such, in the others the places that differ are rendered again.
+    only: 'k' for the colors alone, for a season whose light the page takes from another."""
+    m = differs(*(np.load(f'{folder}/{s}-{view}-look.npz') for s in (base, season)), lit=only != 'k'); print('differs in', round(float(m.mean()) * 100), '% of the picture', flush=True)
     if 'first' in sets.split(','):
         go(view, season, '1-0-0', samples, folder=folder)
     for q, i, j in [p for s in sets.split(',') for p in SETS[s]]:
         name, B = f'{view}-{q}-{i}-{j}', boxes(within(m, q, i, j), 10)
         if not B:
             open(f'{folder}/{season}-{name}.same', 'w').close(); continue
-        for part in 'abwt':
-            old, out = (f'{folder}/{s}-{name}{part}' for s in (base, season)); at = [b for b in (inside(b, q, i, j, W, H) for b in B) if b]; t0 = time.time()
+        for part in only:
+            old, out = f'{folder}/{base}-{name}{"a" if part == "k" else part}', f'{folder}/{season}-{name}{part}'; at = [b for b in (inside(b, q, i, j, W, H) for b in B) if b]; t0 = time.time()
             if os.path.exists(out + '.exr'):
                 continue
             redo(old + '.exr', out + '.part.exr', view, season, (q, i, j, part), at, max(16, samples // 2) if part == 'w' else samples)
@@ -232,7 +238,7 @@ if __name__ == '__main__':
     if a[0] == 'look':
         look(a[1], a[2]); sys.exit()
     if a[0] == 'vary':
-        vary(a[1], a[2], a[3], a[4], int(a[5]) if len(a) > 5 else 32); sys.exit()
+        vary(a[1], a[2], a[3], a[4], int(a[5]) if len(a) > 5 else 32, only=a[6] if len(a) > 6 else 'abwt'); sys.exit()
     if a[0] == 'patch':
         patch(a[1], a[2], [tuple(map(float, b.split(','))) for b in a[3].split('/')], int(a[4]) if len(a) > 4 else 64); sys.exit()
     go(a[0], a[1], a[2], int(a[3]) if len(a) > 3 else 32, a[4] if len(a) > 4 else '', *([a[5], int(a[6])] if len(a) > 6 else []))

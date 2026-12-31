@@ -49,6 +49,12 @@ class Parts(unittest.TestCase):
             parts.state(part); self.assertEqual(on(), set(), part)
             self.assertEqual((knob('street'), knob('night'), knob('dayglow')), ({0.}, {0.}, {0.}), part)
 
+    def test_the_part_for_colors_alone_sees_what_part_a_sees_and_follows_no_light(self):
+        import parts
+        L = lit_scene(); parts.state('a', 'bare'); y = bpy.context.scene.cycles; a = (y.filter_width, y.pixel_filter_type); self.assertGreater(y.max_bounces, 0)
+        parts.state('k', 'bare'); self.assertEqual((y.filter_width, y.pixel_filter_type), a); self.assertEqual((y.max_bounces, y.diffuse_bounces, y.use_adaptive_sampling, y.use_denoising), (0, 0, False, False))
+        self.assertTrue(all(o.hide_render for o in L.values())); self.assertEqual(knob('snow'), {0.})
+
     def test_snow_lies_in_winter_and_only_then(self):
         import parts
         lit_scene()

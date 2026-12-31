@@ -116,6 +116,18 @@ class Pack(unittest.TestCase):
             made = pack.plate(t, camera(), {(8, 3, 5)}, 'summer-view'); p = json.loads(pathlib.Path(t, 'plate.json').read_text())
         self.assertEqual(made, [[1, 0, 0], [8, 3, 5]]); self.assertEqual(p['tiles'], made); self.assertEqual(p['same'], {'8-3-5': 'summer-view'})
 
+    def test_how_much_darker_it_is_without_snow_is_kept_smooth_and_never_guessed_in_the_dark(self):
+        z = np.full((360, 640), 90., np.float32); z[:, 320:] = 300.; snow = np.ones((90, 160, 9), np.float32); bare = snow.copy(); bare[:, :80, 0] = .5; bare[:, 80:, 1:4] = .8; bare[..., 4:6] = .25; snow[:44], bare[:44] = 1e-5, 0
+        r = pack.dimmer(dict(light=bare, z=z), dict(light=snow, z=z)); self.assertEqual(r.shape, (90, 160, 3)); at = lambda x: r[67, x]
+        self.assertAlmostEqual(float(at(20)[0]), .5, 2); self.assertAlmostEqual(float(at(140)[1]), .8, 2); self.assertAlmostEqual(float(at(20)[2]), .25, 2); self.assertAlmostEqual(float(at(77)[0]), .5, 1); self.assertAlmostEqual(float(at(83)[0]), 1., 1)
+        self.assertGreater(r[21:23].min(), .9); self.assertLessEqual(r.max(), 1.)
+
+    def test_colors_come_from_the_new_piece_or_from_the_season_it_is_like(self):
+        have = {(2, 0, 0), (2, 1, 0)} | {(4, i, j) for i in range(4) for j in (2, 3)}; got = {}
+        def load(q, i, j):
+            got[q, i, j] = 1; k = np.full((8, 8, 3), (q + i + j) / 20, np.float32); return dict(K=k, z=np.full((8, 8), 90., np.float32))
+        one = pack.colored(load, have, 1, 0, 0); self.assertEqual(one['K'].shape, (8, 8, 3)); self.assertEqual(set(got), have); self.assertAlmostEqual(float(one['K'][0, 0, 0]), 2 / 20, 5); self.assertAlmostEqual(float(one['K'][7, 7, 0]), (4 + 3 + 3) / 20, 5)
+
     def test_color_recipe_is_the_one_the_finished_pictures_use(self):
         import finish
         with tempfile.TemporaryDirectory() as t:

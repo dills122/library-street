@@ -5,7 +5,7 @@ import { dayOf, hourOf, sunTimes } from './clock.js'
 import { weather } from './season.js'
 import { clamp } from './kit.js'
 
-export function terraceState({ t, view, all, run, sky, season, plate, list, walkers, tables, garage, road = 1 }, moving, follow) {
+export function terraceState({ t, view, all, run, sky, season, plate, list, walkers, tables, garage, road = 1, snowy = season === 'winter' }, moving, follow) {
   const { rise, set } = sunTimes(all),
     hour = hourOf(all),
     { snow } = weather(all, sky)
@@ -106,7 +106,7 @@ export function terraceState({ t, view, all, run, sky, season, plate, list, walk
       if (moving && zoom > 0.38 && weight > 0.5)
         events.push({
           id: 'feet/' + p.id + '/' + Math.floor(t / 23),
-          key: season === 'winter' ? 'crunch' : 'heel',
+          key: snowy ? 'crunch' : 'heel',
           x: pan(u), volume: 0.19 * weight * zoom, group: 'steps', gap: 12,
         })
     }
@@ -145,7 +145,7 @@ export function terraceState({ t, view, all, run, sky, season, plate, list, walk
     if (zoom > 0.38 && p.v > 0.7 && Math.hypot(cx - u, cy - v) < 0.14 && p.f?.id != null)
       events.push({
         id: 'feet/' + p.f.id + '/' + Math.floor(t / 23),
-        key: season === 'winter' ? 'crunch' : 'heel',
+        key: snowy ? 'crunch' : 'heel',
         x: pan(u),
         volume: 0.25 * zoom,
         group: 'steps',
