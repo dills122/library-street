@@ -59,7 +59,7 @@ def order(ways, step=STEP):
 def holds(clear, grass):
     """How long snow lies on each spot of the ground when it goes by itself, 0 to 1: driven lanes first, then the walks, then the grass, and the bank the plow has pushed up along the curb last."""
     H, W = clear.shape; X, Y = np.meshgrid(G.X0 + (np.arange(W) + .5) * STEP, G.Y0 + (np.arange(H) + .5) * STEP); curb = -G.road_sdf(X, Y)
-    v = np.where(curb > 0, 1 - .95 * clear, np.where(grass, .8, .5 - .3 * clear)); return np.where((np.abs(curb + .15) < .75) & (clear < .3), .93, v).astype(np.float32)
+    v = np.where(curb > 0, 1 - .95 * clear, np.where(grass, .8, .5 - .3 * clear)); bank = smooth(1., .5, np.abs(curb + .15)) * smooth(.4, .2, clear); return (v * (1 - bank) + .93 * bank).astype(np.float32)          # with soft edges, or its outline would be a staircase
 
 
 def save(clear, hold, path):

@@ -170,15 +170,17 @@ def colored(load, have, q, i, j):
     a = [colored(load, have, *p) for p in r]; join = lambda k: np.concatenate([np.concatenate([a[0][k], a[1][k]], 1), np.concatenate([a[2][k], a[3][k]], 1)], 0); return dict(K=half(join('K')), z=join('z')[::2, ::2])
 
 
-def colors(name='bare-view', base='summer-view', under='winter-view'):
-    """Winter without its snow: only the colors, for every piece the snowy picture has, and how the light changes. The page mixes the two (live/stage.js)."""
+def colors(only='', name='bare-view', base='summer-view', under='winter-view'):
+    """Winter without its snow: only the colors, for every piece the snowy picture has, and how the light changes. The page mixes the two (live/stage.js). only: 'pieces' or 'light', to do one half."""
     src, dst = f'{HERE}/build/parts', f'{OUT}/{name}'; os.makedirs(dst, exist_ok=True); cam = json.load(open(f'{src}/{name}-1-0-0s0.json')); have = {tuple(map(int, m.groups())) for f in os.listdir(src) if (m := re.fullmatch(re.escape(name) + r'-(\d+)-(\d+)-(\d+)(?:k\.exr|\.same)', f))}
 
     def load(q, i, j):
         own = f'{src}/{name}-{q}-{i}-{j}k.exr'; f, c = channels(own if os.path.exists(own) else f'{src}/{base}-{q}-{i}-{j}a.exr'); return dict(K=f('Diffuse Color') + .5 * f('Glossy Color') + .02, z=next(c[k] for k in c if 'Depth.Z' in k))
-    for q, i, j in sorted(json.load(open(f'{OUT}/{under}/plate.json'))['tiles'], reverse=True):
+    for q, i, j in sorted(json.load(open(f'{OUT}/{under}/plate.json'))['tiles'] if only != 'light' else (), reverse=True):
         L = colored(load, have, q, i, j); sky, _, _ = prepare(L, cam, q, i, j); L, _ = cutout({**L, 's': L['K'], 'l': L['K']}, sky); n = np.random.default_rng(1).random(L['K'].shape) - .5
         picture(f'{dst}/{q}-{i}-{j}.webp', (L['K'].clip(0, 1) ** .5 * 255 + .5 + n).clip(0, 255).astype(np.uint8)); print('colors', q, i, j, os.path.getsize(f'{dst}/{q}-{i}-{j}.webp') >> 10, 'KB', flush=True)
+    if only == 'pieces':
+        return
     bounce(f'{src}/{name}', dst); looks_ = [np.load(f'{src}/{s}-look.npz') for s in (name, under)]; picture(f'{dst}/light.webp', (dimmer(*looks_) * 255 + .5).astype(np.uint8), q=95)
 
 

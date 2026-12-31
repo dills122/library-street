@@ -46,7 +46,7 @@ class Hold(unittest.TestCase):
 
     def test_lanes_go_first_then_the_walks_and_the_bank_along_the_curb_last(self):
         X, Y = np.meshgrid(G.X0 + (np.arange(V.shape[1]) + .5) * P.STEP, G.Y0 + (np.arange(V.shape[0]) + .5) * P.STEP); curb = -G.road_sdf(X, Y); H = self.H
-        assert H[V > .9].max() < .16; assert .4 < np.median(H[curb < -1.5]) < .6; assert H[(np.abs(curb + .15) < .5) & (V < .3)].min() > .85, 'but for the crossings'; assert (H[np.abs(curb + .15) < .5] > .85).mean() > .94; assert np.median(H[(curb < -.8) & (V > .6)]) < .4, 'a shovelled walk is clear early'
+        assert H[V > .9].max() < .16; assert .4 < np.median(H[curb < -1.5]) < .6; assert H[(np.abs(curb + .15) < .5) & (V < .2)].min() > .85, 'but for the crossings'; assert (H[np.abs(curb + .15) < .5] > .85).mean() > .92; assert np.abs(np.diff(H, axis=1))[(np.abs(curb + .15) < 1.4)[:, 1:] & (V < .05)[:, 1:]].max() < .3, 'no staircase along its edge'; assert np.median(H[(curb < -.8) & (V > .6)]) < .4, 'a shovelled walk is clear early'
 
     def test_grass_keeps_it_longer_than_stone(self):
         lawn = np.zeros(V.shape, bool); lawn[495:510, 480:495] = True; assert P.holds(V, lawn)[lawn].min() > .7
