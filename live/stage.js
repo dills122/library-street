@@ -25,7 +25,7 @@ float white(vec3 P,float up){vec2 q=(P.xy-uGround.xy)/uGround.zw,e=abs(q-.5),w=P
 /** the light on people and cars in a winter without snow, beside that over snow: from the sky overhead, from its sides, from lamps and shops, from the sun by way of what it shines on */
 const DIM = [.8, .87, .85, .55]
 /** What moves carries a number into the picture, so that the painter knows it from the street: cars and trains from 1, everybody on foot this one, 0 stands still */
-export const CROWD = 99
+export const CROWD = 99, PUSS = 98
 const free = (x) => { x.dispose(); x.image.close?.() }
 export class Stage {
   constructor(gl, plate, file) {
@@ -181,6 +181,8 @@ void main(){vec4 s=texture(uScene,v);vec3 c=s.rgb+texture(uGlow,v).rgb;c=mix(loo
     const out = [], put = (id, x, y, up, most, corners) => { const at = corners.map((p) => this.whereabouts(p)), X = at.map((p) => p[0]), Y = at.map((p) => p[1]), [ax, ay] = this.whereabouts([x, y, up + .6]); if (X.every((v) => v > -9 && v < 9)) out.push({ id, x: ax, y: ay, most, from: [Math.min(...X), Math.min(...Y)], to: [Math.max(...X), Math.max(...Y)] }) }
     for (const { mover: m } of live) if (m) { const c = Math.cos(m.d), s = Math.sin(m.d), { min: a, max: b } = m.box, q = []; for (const x of [a.x, b.x]) for (const y of [a.y, b.y]) for (const z of [a.z, b.z]) q.push([m.x + x * c - y * s, m.y + x * s + y * c, z + (m.z ?? 0)]); put(m.id, m.x, m.y, m.z ?? 0, .5, q) }
     for (const p of this.people ?? []) { const [, a] = this.whereabouts([p.x, p.y, p.z ?? 0]), [, b] = this.whereabouts([p.x, p.y, (p.z ?? 0) + 1.75]); if (Math.abs(b - a) / this.view.h * this.h > 45) put(CROWD, p.x, p.y, p.z ?? 0, .17, [[-1, -1, 0], [1, -1, 0], [-1, 1, 0], [1, 1, 0], [-1, -1, 2.2], [1, -1, 2.2], [-1, 1, 2.2], [1, 1, 2.2]].map(([x, y, z]) => [p.x + x * .9, p.y + y * .9, (p.z ?? 0) + z])) }
+    // the cat is a small thing, and wants a small brush
+    if (this.puss) { const { x, y, z } = this.puss, [, a] = this.whereabouts([x, y, z]), [, b] = this.whereabouts([x, y, z + .45]); if (Math.abs(b - a) / this.view.h * this.h > 11) put(PUSS, x, y, z - .4, .035, [-1, 1].flatMap((u) => [-1, 1].flatMap((v) => [0, 1].map((w) => [x + u * .7, y + v * .7, z + w * .7])))) }
     return out
   }
   draw(time, things, painted = true) {

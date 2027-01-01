@@ -6,10 +6,11 @@ import { STYLES, chosen, after, withStyle } from './styles.js'
 import { View, closeUp } from './view.js'
 import { ladder, Pace, SLIDES } from './pace.js'
 import { phase, moments, PLACES } from './daybook.js'
+import { find } from './puss.js'
 const $ = (s) => document.querySelector(s), el = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text, ...more })
 const PLAY = 'M5 2l13 8-13 8z', HOLD = 'M4 3h4v14H4zm8 0h4v14h-4z'
-/** wish: what somebody asked for. asked: the season that belongs to it; season: the one that is shown, which is summer if the other cannot be had. seen: the hour that light and people go by. fetched: when and where the next car leaves the garage. others: what else will have to be drawn */
-export function open({ audio, clock, canvas, stage, resize, draw, others, wish, asked, season, seen, setSky, fetched }) {
+/** wish: what somebody asked for. asked: the season that belongs to it; season: the one that is shown, which is summer if the other cannot be had. seen: the hour that light and people go by. fetched: when and where the next car leaves the garage. others: what else will have to be drawn. cat: gives the cat on the library's roof, once she is there */
+export function open({ audio, clock, canvas, stage, resize, draw, others, wish, asked, season, seen, setSky, fetched, cat }) {
   const view = new View(), book = $('#daybook'), slider = $('#time'), calm = matchMedia('(prefers-reduced-motion: reduce)'), whole = season === asked; let stale = 0, turning = 0, sky = whole ? wish.sky : 'clear', leaving = false
   if (wish.all !== null || wish.sky !== 'any') clock.visit(wish.all ?? clock.all, !wish.paused)
   if (calm.matches && clock.running) clock.pause()
@@ -55,9 +56,12 @@ export function open({ audio, clock, canvas, stage, resize, draw, others, wish, 
   const row = (title, right, small) => { const b = el('button', ''), l = el('span', title); if (small) l.append(el('small', small)); b.append(l); if (right) b.append(el('time', right)); return b }
   const lean = (p) => { place = p; const [x, y] = stage.whereabouts(p.at); view.goal = { cx: x, cy: y, h: closeUp(p.h, view.a) }; view.hold(); lens(); stale = 90 }
   $('#places').append(...PLACES.map((p) => { const b = row(p.name, '', p.note); b.addEventListener('click', () => { book.close(); lean(p) }); return b }))
+  // the cat goes where she likes, so the picture goes along with her
+  const puss = () => cat?.() && find(cat(), seen(clock.all)), cats = row('The library\u2019s cat', '', ' '); $('#places').append(cats); cats.addEventListener('click', () => { book.close(); const p = puss(); if (p) { lean(p); place.goes = true } })
+  const along = () => { if (!place?.goes) return; const p = puss(), [x, y] = stage.whereabouts(p.at); view.goal.cx = x; view.goal.cy = y; view.hold() }
   $('#seasons').append(...['winter', 'spring', 'summer', 'autumn'].map((k) => { const b = el('button', SEASONS[k].name); b.dataset.season = k; b.setAttribute('aria-pressed', k === season); b.addEventListener('click', () => turn(k)); return b })); $('#air').hidden = season !== 'winter'
   $('#air').append(...Object.entries(SKIES).map(([k, { name }]) => { const b = el('button', name); b.dataset.sky = k; b.addEventListener('click', () => { book.close(); air(k) }); return b }))
-  const list = () => { for (const b of $('#air').children) b.setAttribute('aria-pressed', b.dataset.sky === sky); $('#moments').replaceChildren(...moments(seen(clock.all), sky).map((m) => { const b = row(m.title, timeLabel(m.all)); b.addEventListener('click', () => { book.close(); go(dayOf(clock.all) + hourOf(m.all)) }); return b })) }
+  const list = () => { const c = puss(); cats.hidden = !c; if (c) cats.querySelector('small').textContent = c.note; for (const b of $('#air').children) b.setAttribute('aria-pressed', b.dataset.sky === sky); $('#moments').replaceChildren(...moments(seen(clock.all), sky).map((m) => { const b = row(m.title, timeLabel(m.all)); b.addEventListener('click', () => { book.close(); go(dayOf(clock.all) + hourOf(m.all)) }); return b })) }
   const read = () => { if (book.open) return; list(); book.showModal(); book.scrollTop = 0 }; for (const k of ['#book', '#cue']) $(k).addEventListener('click', read); $('#close').addEventListener('click', () => book.close()); book.addEventListener('click', (e) => { if (e.target === book) book.close() }); book.addEventListener('close', () => reveal())
 
   // --- buttons and keys
@@ -94,7 +98,7 @@ export function open({ audio, clock, canvas, stage, resize, draw, others, wish, 
   const insight = () => new Promise((ok) => { if (!document.hidden) return ok(); document.addEventListener('visibilitychange', function look() { if (!document.hidden) { document.removeEventListener('visibilitychange', look); ok() } }) })
   // the next picture is never begun before the graphics card is done with the last one, so that everything else on the computer gets its turn
   const picture = (ms, gone) => { if (anew) { anew = false; n = spent = 0; size(); $('#weak').hidden = pace.rungs[pace.at].fps !== SLIDES } last = ms; n++; spent += Math.min(gone, 500)
-    clock.step(); if (clock.mode !== 'day' && seasonOn(clock.all) !== asked && !(Math.abs(clock.all - clock.end) < .02)) reopen(() => clock.mode === 'live' ? { live: 1 } : there(clock.all)); draw(clock.t, view.step(gone, place ? 520 : 160), clock.all, clock.rate); show(); if (!window.ready) { window.ready = true; document.body.classList.add('ready') } }
+    clock.step(); along(); if (clock.mode !== 'day' && seasonOn(clock.all) !== asked && !(Math.abs(clock.all - clock.end) < .02)) reopen(() => clock.mode === 'live' ? { live: 1 } : there(clock.all)); draw(clock.t, view.step(gone, place ? 520 : 160), clock.all, clock.rate); show(); if (!window.ready) { window.ready = true; document.body.classList.add('ready') } }
   const loop = (ms) => { requestAnimationFrame(loop); if (document.hidden || busy) return; const gone = ms - last; if (gone < 1000 / (view.settled ? pace.rungs[pace.at].fps : 30) - 3 || !anew && !clock.running && view.settled && --stale < 0 && gone < 240) return
     const began = performance.now(); busy = true; try { picture(ms, gone) } finally { done(began).then((took) => { busy = false; if (took !== null && !building && !(stage.line.length && took < 100) && pace.took(took)) anew = true }) } }
   // before the curtain opens: get everything ready, then try a few pictures, light ones first, to find out what this computer can do

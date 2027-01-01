@@ -32,6 +32,7 @@ In oil, the street is painted from a picture without anybody on it, so its strok
 | `season.js` | what the date changes: which picture, the weather and the kinds of day to order, how white a spot is, how far the streets are plowed, how many people and in what clothes, tables outside, garlands |
 | `wish.js` | takes a wish for another season along when the page opens again |
 | `garlands.js`, `snow.js` | December's garlands, going up, lit and coming down; falling snow |
+| `cat.js`, `puss.js`, `fur.js` | the library's cat: how she moves, her places on the roof and her habits, and her fur: a few round bones under one soft skin, drawn by the graphics card, with her stripes and white paws worked out from where on her a point is |
 | `daybook.js` | the name of an hour, and what is worth seeing on a day |
 | `day.js` | where the sun stands, sky color, lamps, haze, and who has a light on, for any minute |
 | `shade.js` | the sun's shadows: city and trees (redrawn as the sun moves), people and cars (every frame) |
