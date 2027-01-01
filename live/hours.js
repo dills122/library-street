@@ -14,7 +14,9 @@ export const open = (where, h) => { const o = OPEN[where]; h = ((h % 24) + 24) %
 const LONG = { table: 1.1 }, on = (T, id, n, long) => roll(id, n, 'in') < T((n + .5 - roll(id, 'phase')) * long)
 /** would the guests of a table like to be out there? */
 export const wants = (id, h) => on(diners, id, Math.floor(h / LONG.table + roll(id, 'phase')), LONG.table)
-/** somebody who comes and goes: 0 away, 1 here, fading for a few seconds in between. kind: table or knot. rate: how fast the day runs */
+/** the same for anybody: would they like to be there in their n-th turn, how long one is in hours, and when those turns begin for them */
+export const wish = (kind, id, n) => on(kind === 'table' ? diners : walkers, id, n, turnOf(kind)), turnOf = (kind) => LONG[kind] ?? .3, phase = (id) => roll(id, 'phase')
+/** somebody who comes and goes, when the day runs too fast to watch anybody walk up: 0 away, 1 here, fading for a few seconds in between. kind: table or knot. rate: how fast the day runs */
 export function here(kind, id, h, rate = 1) {
   const T = kind === 'table' ? diners : walkers, long = LONG[kind] ?? .3, u = h / long + roll(id, 'phase'), b = Math.floor(u), soft = Math.min(.25, 3 * Math.max(1, rate) / 3600 / long), at = (n) => on(T, id, n, long) ? 1 : 0
   const k = u - b; return k < soft ? at(b - 1) + (at(b) - at(b - 1)) * ease(k / soft) : at(b)

@@ -30,6 +30,7 @@ function bend(a, b, l1, l2, dir) { const d = [b[0] - a[0], b[1] - a[1], b[2] - a
 const SHOE = lin('#1a1512'), DARK = lin('#15161a'), PHONE = [.55, .75, 1.]
 /** one person. s: where and doing what; w: what they look like */
 export function person(B, s, w) {
+  B.met?.push({ who: w, x: s.x, y: s.y, z: s.z ?? 0, k: B.fade ?? 1, go: s.go ?? 0, rides: s.low > 0 }) // for kit/page/crowd/watch.mjs, which sees to it that nobody comes from nowhere
   const k = w.k ?? 1, cs = Math.cos(s.d), sn = Math.sin(s.d), Z = s.z ?? 0, tw = s.twist ?? 0, lean = (s.lean ?? 0) + (w.lean ?? 0)
   // u to their left, h up, f forward
   const P = (u, h, f) => [s.x + (cs * f - sn * u) * k, s.y + (sn * f + cs * u) * k, Z + h * k], side = [-sn, cs, 0], cap = (a, b, ra, rb, c, fl = 1, g = 0) => B.cap(a, b, ra * k, rb * k, c, fl, side, g)

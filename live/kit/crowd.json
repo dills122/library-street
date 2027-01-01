@@ -1,0 +1,10 @@
+{
+  "component": "crowd",
+  "version": "0.1.0-preview.1",
+  "commit": "feb4f40dfb1766e0b317913f6a2aa915baa2fc5c",
+  "files": {
+    "page/crowd/visitors.js": "6bd442cb2997891a078b8cbf9bf08a134a981f80e658143b86dcf1400eaef418",
+    "page/crowd/watch.mjs": "e5d9c52c9d4eb7c145a2cf05aa46ee63c271b0078e8687aa16b55efb7f9ab5c0",
+    "page/crowd/browser.mjs": "afac862f5f6963d657059aac87f5ca4fea5ce12eacdd73767480b0fb4ba966c7"
+  }
+}

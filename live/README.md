@@ -4,6 +4,7 @@ The painted view from the Hudson's terrace, moving, at any hour of any day of th
 
     node serve.mjs 4330                                          # then open http://127.0.0.1:4330
     node --test tests/*.test.mjs                                 # the clockwork: lights, lanes, train, people, guests, pieces
+    node kit/page/crowd/watch.mjs [summer|autumn|winter|spring]  # nobody may appear or vanish where they can be seen; before publishing anything that touches people
     node check.mjs [walk|day|detail|calm|halo|slide|speed|load|seasons|melt] # a day of people, a day of light, windows surviving the brush, paint flicker, paint disturbed by passing cars, paint that jumps or washes out when the view moves (hardest with SEASON=winter SKY=snow), time per frame, first load, going from season to season, snow that melts in the right order (SEASON=winter)
     node look.mjs outdir 1600x900 name:5000:.79,.315,.14::21.45  # one picture: moment, center x, center y, height seen, then the hour
     SEASON=winter SKY=clear node look.mjs …                      # the same in another season, on the day season.js has for the tools; SEASON works for check.mjs too
@@ -43,7 +44,8 @@ In oil, the street is painted from a picture without anybody on it, so its strok
 | `inside.js` | the garage's floors: cars turn in from Gratiot, work their way up floor by floor and take a space on one of them; whoever parks on the roof has come the same way |
 | `hours.js` | how full the street is at each hour, and when each shop has its lights on (made up) |
 | `spots.js` | doors, corners, and the ways people take |
-| `routes.mjs` | finds walkable ways round everything on the ground → `data/routes.json`; from each shop's door to its chairs → `data/ways.json`; where to wait at each crossing → `data/waits.json` |
+| `routes.mjs` | finds walkable ways round everything on the ground → `data/routes.json`; from each shop's door to its chairs → `data/ways.json`; from places nobody can see into to the corners and benches where people stop → `data/stops.json`; where to wait at each crossing → `data/waits.json` |
+| `kit/page/crowd/`, `crowd.config.mjs` | friends who walk up to talk and people who sit down on a bench, from the SDK; and its check, with this street's doors and days |
 | `cast.js`, `diners.js` | who is out: walks, pauses, talk, dogs, crossing lights; guests who come out, sit down, eat and go back in |
 | `figures.js` | draws people, dogs, cars and the train, lit by light measured in Blender at the spot where they are |
 | `films/`, `card.jpg` | two films made with `film.mjs`, made smaller with ffmpeg; the picture shown when somebody shares a link |
